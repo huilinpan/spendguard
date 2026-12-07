@@ -103,7 +103,7 @@
 - ✅ 3 分钟演示脚本 → `docs/W4-演示脚本.md`
 - ✅ 简历文案 + 面试问答 → `docs/交付物_简历与面试.md`
 - ✅ 部署就绪（`render.yaml` / `requirements.txt` / PORT 支持 / 仓库已初始化并提交）→ `docs/W4-部署指南.md`
-- ⬜ 公网部署（需你把仓库推到 GitHub 并在 Render 点 Blueprint）
+- ✅ 公网部署：https://spendguard-115w.onrender.com （Render Blueprint，四项自检全绿）
 - ⬜ 录屏（需本机操作）
 
 ---
