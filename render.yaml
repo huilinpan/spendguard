@@ -1,0 +1,19 @@
+# Render Blueprint：把仓库连到 Render 后自动创建这个 Web 服务。
+# 仓库根 = 本目录（spendguard/），不要用上层目录，否则路径会错。
+services:
+  - type: web
+    name: spendguard
+    runtime: python
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: pip install -r requirements.txt
+    startCommand: python scripts/serve.py --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      # 措辞层用；不填则自动回退模板（功能不受影响）
+      - key: LLM_API_KEY
+        sync: false

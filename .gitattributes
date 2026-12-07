@@ -1,0 +1,11 @@
+# 先定默认：源码与文档统一 LF
+* text=auto eol=lf
+
+# 再覆盖：数据集靠 sha256 校验，禁止任何换行转换（后写的规则优先）
+data/eval/** -text
+*.jsonl -text
+
+# 二进制
+*.pdf binary
+*.png binary
+*.jpg binary

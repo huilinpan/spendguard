@@ -1,0 +1,18 @@
+[project]
+name = "spendguard"
+version = "0.1.0"
+description = "企业支出合规 Agent：合同 → 采购订单 → 收货 → 发票 → 付款，三方匹配"
+requires-python = ">=3.12"
+dependencies = ["pydantic>=2.7"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+pythonpath = ["src"]

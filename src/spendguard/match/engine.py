@@ -1,0 +1,394 @@
+"""匹配引擎：纯函数、Decimal、不调用任何模型。
+
+输入 `DocumentSet` + 历史账本，输出 `Verdict`（一组 Finding）。
+
+约定：
+- 每个检测器只负责一类异常，顺序与 `anomaly.py` 的 priority 一致；
+- **不短路**：一次审核可能同时命中多类，全部返回；
+- 阈值一律从矩阵读取（`default_config()`），引擎里不许写魔法数字；
+- 严重度可以在容差内降级（如金额差 0.01 降为 WARN），但**默认值只在矩阵里定义**。
+"""
+
+from __future__ import annotations
+
+from datetime import date, timedelta
+from decimal import Decimal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from ..contracts import (
+    Disposition,
+    DocumentSet,
+    Finding,
+    History,
+    PaymentTrigger,
+    Severity,
+    Verdict,
+    q2,
+)
+from .anomaly import AnomalyCode, spec
+
+
+class MatchConfig(BaseModel):
+    """阈值配置。默认值全部来自异常矩阵，避免两处漂移。"""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    abs_amount_tolerance: Decimal = Field(gt=0)
+    rel_amount_tolerance: Decimal = Field(gt=0)
+    tax_rate_tolerance: Decimal = Field(ge=0)
+    qty_tolerance: Decimal = Field(ge=0)
+    duplicate_window_days: int = Field(ge=1)
+
+
+def default_config() -> MatchConfig:
+    return MatchConfig(
+        abs_amount_tolerance=Decimal(spec(AnomalyCode.AMOUNT_MISMATCH).thresholds["abs_tolerance"]),
+        rel_amount_tolerance=Decimal(spec(AnomalyCode.AMOUNT_MISMATCH).thresholds["rel_tolerance"]),
+        tax_rate_tolerance=Decimal(spec(AnomalyCode.TAX_RATE_MISMATCH).thresholds["tolerance"]),
+        qty_tolerance=Decimal(spec(AnomalyCode.QTY_MISMATCH).thresholds["tolerance"]),
+        duplicate_window_days=int(Decimal(spec(AnomalyCode.DUPLICATE_PAYMENT).thresholds["window_days"])),
+    )
+
+
+def _mk(
+    code: AnomalyCode,
+    *,
+    field_path: str,
+    message: str,
+    severity: Severity | None = None,
+    disposition: Disposition | None = None,
+    expected: str | None = None,
+    actual: str | None = None,
+    delta: str | None = None,
+    clause_no: str | None = None,
+    evidence: tuple[str, ...] = (),
+) -> Finding:
+    s = spec(code)
+    return Finding(
+        code=code.value,
+        severity=severity or s.default_severity,
+        disposition=disposition or s.disposition,
+        field_path=field_path,
+        expected=expected,
+        actual=actual,
+        delta=delta,
+        clause_no=clause_no,
+        evidence=evidence,
+        message=message,
+    )
+
+
+# ---------------------------------------------------------------- 检测器
+
+
+def _detect_supplier(ds: DocumentSet, hist: History, cfg: MatchConfig) -> list[Finding]:
+    ref = ds.contract.supplier
+    out: list[Finding] = []
+    for path, party in (
+        ("invoice.seller", ds.invoice.seller),
+        ("purchase_order.supplier", ds.purchase_order.supplier),
+    ):
+        if not party.same_as(ref):
+            out.append(
+                _mk(
+                    AnomalyCode.SUPPLIER_MISMATCH,
+                    field_path=path,
+                    expected=ref.name,
+                    actual=party.name,
+                    message=f"供应商主体不一致：{party.name} ≠ 合同主体 {ref.name}",
+                    evidence=(ds.contract.doc_id,),
+                )
+            )
+    return out
+
+
+def _detect_currency(ds: DocumentSet, hist: History, cfg: MatchConfig) -> list[Finding]:
+    base = ds.contract.total_amount.currency
+    fields = {
+        "invoice.amount_incl_tax.currency": ds.invoice.amount_incl_tax.currency,
+        "purchase_order.total_amount.currency": ds.purchase_order.total_amount.currency,
+        "payment_request.requested_amount.currency": ds.payment_request.requested_amount.currency,
+    }
+    bad = {k: v for k, v in fields.items() if v != base}
+    if not bad:
+        return []
+    path, actual = next(iter(bad.items()))
+    return [
+        _mk(
+            AnomalyCode.CURRENCY_MISMATCH,
+            field_path=path,
+            expected=base,
+            actual=actual,
+            message=f"币种不一致：合同 {base}，{', '.join(f'{k}={v}' for k, v in bad.items())}",
+        )
+    ]
+
+
+def _detect_contract_expired(ds: DocumentSet, hist: History, cfg: MatchConfig) -> list[Finding]:
+    c, inv = ds.contract, ds.invoice
+    grace = int(Decimal(spec(AnomalyCode.CONTRACT_EXPIRED).thresholds["grace_days"]))
+    if inv.issued_on < c.effective_from:
+        return [
+            _mk(
+                AnomalyCode.CONTRACT_EXPIRED,
+                field_path="contract.effective_from",
+                expected=str(c.effective_from),
+                actual=str(inv.issued_on),
+                message=f"开票日 {inv.issued_on} 早于合同生效日 {c.effective_from}",
+            )
+        ]
+    if c.effective_to is not None and inv.issued_on > c.effective_to + timedelta(days=grace):
+        return [
+            _mk(
+                AnomalyCode.CONTRACT_EXPIRED,
+                field_path="contract.effective_to",
+                expected=str(c.effective_to),
+                actual=str(inv.issued_on),
+                message=f"开票日 {inv.issued_on} 晚于合同失效日 {c.effective_to}",
+            )
+        ]
+    return []
+
+
+def _detect_time_order(ds: DocumentSet, hist: History, cfg: MatchConfig) -> list[Finding]:
+    inv = ds.invoice
+    gr = ds.goods_receipt
+    if gr is not None and inv.issued_on < gr.received_on:
+        return [
+            _mk(
+                AnomalyCode.TIME_ORDER_VIOLATION,
+                field_path="invoice.issued_on",
+                expected=f">= {gr.received_on}",
+                actual=str(inv.issued_on),
+                message=f"开票日 {inv.issued_on} 早于收货日 {gr.received_on}（先票后货需合同支持）",
+            )
+        ]
+    later = [d for d in ds.documents() if d.issued_on > ds.as_of]
+    if later:
+        d = later[0]
+        return [
+            _mk(
+                AnomalyCode.TIME_ORDER_VIOLATION,
+                field_path=f"{d.doc_id}.issued_on",
+                expected=f"<= {ds.as_of}",
+                actual=str(d.issued_on),
+                message=f"单据 {d.doc_id} 的日期 {d.issued_on} 晚于审核时点 {ds.as_of}",
+            )
+        ]
+    return []
+
+
+def _detect_duplicate(ds: DocumentSet, hist: History, cfg: MatchConfig) -> list[Finding]:
+    hits = hist.duplicated(ds.payment_request.invoice_nos, ds.as_of, cfg.duplicate_window_days)
+    if not hits:
+        return []
+    h = hits[0]
+    return [
+        _mk(
+            AnomalyCode.DUPLICATE_PAYMENT,
+            field_path="payment_request.invoice_nos",
+            expected="未付",
+            actual=f"{h.status} @ {h.paid_on}",
+            message=f"发票 {h.invoice_no} 在 {cfg.duplicate_window_days} 天窗口内已有付款记录（{h.status}）",
+            evidence=(h.request_no,) if h.request_no else (),
+        )
+    ]
+
+
+def _detect_missing_acceptance(ds: DocumentSet, hist: History, cfg: MatchConfig) -> list[Finding]:
+    if not ds.contract.requires_acceptance:
+        return []
+    gr = ds.goods_receipt
+    if gr is None or gr.total_accepted == 0:
+        clause = next((c for c in ds.contract.clauses if c.kind.value == "acceptance"), None)
+        return [
+            _mk(
+                AnomalyCode.MISSING_ACCEPTANCE,
+                field_path="goods_receipt",
+                expected="验收记录",
+                actual="无" if gr is None else "实收 0",
+                clause_no=clause.clause_no if clause else None,
+                message="合同要求验收，但无有效验收记录",
+            )
+        ]
+    return []
+
+
+def _detect_qty(ds: DocumentSet, hist: History, cfg: MatchConfig) -> list[Finding]:
+    gr = ds.goods_receipt
+    if gr is None:
+        return []
+    po_qty = sum((li.quantity for li in ds.purchase_order.line_items), Decimal("0"))
+    gr_qty = gr.total_accepted
+    inv_qty = sum((li.quantity for li in ds.invoice.line_items), Decimal("0"))
+    diffs = []
+    if abs(gr_qty - po_qty) > cfg.qty_tolerance:
+        diffs.append(f"实收 {gr_qty} vs 订单 {po_qty}")
+    if abs(inv_qty - po_qty) > cfg.qty_tolerance and inv_qty != 0:
+        diffs.append(f"开票 {inv_qty} vs 订单 {po_qty}")
+    if not diffs:
+        return []
+    return [
+        _mk(
+            AnomalyCode.QTY_MISMATCH,
+            field_path="goods_receipt.lines[].qty_accepted",
+            expected=str(po_qty),
+            actual=str(gr_qty),
+            delta=str(gr_qty - po_qty),
+            message="数量不一致：" + "；".join(diffs),
+        )
+    ]
+
+
+def _detect_amount(ds: DocumentSet, hist: History, cfg: MatchConfig) -> list[Finding]:
+    po_amount = ds.purchase_order.total_amount.amount
+    inv_amount = ds.invoice.amount_incl_tax.amount
+    diff = inv_amount - po_amount
+    abs_diff = abs(diff)
+    if abs_diff == 0:
+        return []
+    rel = abs_diff / po_amount if po_amount else Decimal("1")
+    base = dict(
+        field_path="invoice.amount_incl_tax",
+        expected=str(po_amount),
+        actual=str(inv_amount),
+        delta=str(diff),
+    )
+    if abs_diff <= cfg.abs_amount_tolerance and rel <= cfg.rel_amount_tolerance:
+        return [
+            _mk(
+                AnomalyCode.AMOUNT_MISMATCH,
+                severity=Severity.WARN,
+                disposition=Disposition.PASS,
+                message=f"分币级差异 {diff}（≤{cfg.abs_amount_tolerance}），允许通过并备注",
+                **base,
+            )
+        ]
+    return [_mk(AnomalyCode.AMOUNT_MISMATCH, message=f"金额不符：发票 {inv_amount}，订单 {po_amount}，差 {diff}", **base)]
+
+
+def _detect_tax_rate(ds: DocumentSet, hist: History, cfg: MatchConfig) -> list[Finding]:
+    c_rate = ds.contract.tax_rate
+    i_rate = ds.invoice.tax_rate
+    if c_rate is None:
+        return []
+    if abs(c_rate - i_rate) <= cfg.tax_rate_tolerance:
+        return []
+    clause = next((c for c in ds.contract.clauses if c.kind.value == "invoice"), None)
+    return [
+        _mk(
+            AnomalyCode.TAX_RATE_MISMATCH,
+            field_path="invoice.tax_rate",
+            expected=str(c_rate),
+            actual=str(i_rate),
+            delta=str(i_rate - c_rate),
+            clause_no=clause.clause_no if clause else None,
+            message=f"税率不符：合同 {c_rate}，发票 {i_rate}",
+        )
+    ]
+
+
+def _detect_cumulative(ds: DocumentSet, hist: History, cfg: MatchConfig) -> list[Finding]:
+    total = ds.contract.total_amount.amount
+    committed = hist.committed_amount()
+    requested = ds.payment_request.requested_amount.amount
+    projected = committed + requested
+    if projected - total <= cfg.abs_amount_tolerance:
+        return []
+    return [
+        _mk(
+            AnomalyCode.CUMULATIVE_OVER_CONTRACT,
+            field_path="payment_request.requested_amount",
+            expected=str(total),
+            actual=str(projected),
+            delta=str(projected - total),
+            message=f"累计超合同额：已占用 {committed} + 本次 {requested} = {projected} > {total}",
+        )
+    ]
+
+
+def due_amount(ds: DocumentSet) -> Decimal:
+    """按付款条件计算截至 as_of 的应付额度。
+
+    ADVANCE：始终应付；
+    DELIVERY / ACCEPTANCE：有收货单且 收货日 + 天数 <= as_of 时应付；
+    INVOICE：开票日 + 天数 <= as_of 时应付；
+    FIXED_DATE / MONTHLY：没有锚点日期，MVP 不计入（W2 再接合同日期）。
+    """
+    total = ds.contract.total_amount.amount
+    gr = ds.goods_receipt
+    accrued = Decimal("0")
+    for t in ds.contract.payment_terms:
+        if t.trigger is PaymentTrigger.ADVANCE:
+            accrued += total * t.ratio
+        elif t.trigger in (PaymentTrigger.DELIVERY, PaymentTrigger.ACCEPTANCE):
+            if gr is not None and gr.received_on + timedelta(days=t.days_after_trigger) <= ds.as_of:
+                accrued += total * t.ratio
+        elif t.trigger is PaymentTrigger.INVOICE:
+            if ds.invoice.issued_on + timedelta(days=t.days_after_trigger) <= ds.as_of:
+                accrued += total * t.ratio
+    return q2(min(accrued, total))
+
+
+def _detect_payment_term(ds: DocumentSet, hist: History, cfg: MatchConfig) -> list[Finding]:
+    requested = ds.payment_request.requested_amount.amount
+    due = due_amount(ds)
+    if requested - due <= cfg.abs_amount_tolerance:
+        return []
+    return [
+        _mk(
+            AnomalyCode.PAYMENT_TERM_VIOLATION,
+            field_path="payment_request.requested_amount",
+            expected=str(due),
+            actual=str(requested),
+            delta=str(requested - due),
+            clause_no=next((c.clause_no for c in ds.contract.clauses if c.kind.value == "payment"), None),
+            message=f"付款条件不符：截至 {ds.as_of} 应付 {due}，本次申请 {requested}",
+        )
+    ]
+
+
+# 顺序与矩阵 priority 一致
+DETECTORS = (
+    _detect_supplier,
+    _detect_currency,
+    _detect_contract_expired,
+    _detect_time_order,
+    _detect_duplicate,
+    _detect_missing_acceptance,
+    _detect_qty,
+    _detect_amount,
+    _detect_tax_rate,
+    _detect_cumulative,
+    _detect_payment_term,
+)
+
+
+def evaluate(
+    ds: DocumentSet,
+    history: History | None = None,
+    config: MatchConfig | None = None,
+) -> Verdict:
+    """跑完所有检测器，返回 Verdict。"""
+    cfg = config or default_config()
+    hist = history or History()
+
+    seen: dict[str, Finding] = {}
+    for detector in DETECTORS:
+        for f in detector(ds, hist, cfg):
+            seen.setdefault(f.key(), f)
+
+    findings = sorted(seen.values(), key=lambda f: spec(AnomalyCode(f.code)).priority)
+
+    if not findings:
+        findings = [
+            _mk(
+                AnomalyCode.NORMAL,
+                field_path="document_set",
+                message="11 类异常均未命中，可直接通过",
+                evidence=(ds.case_id,),
+            )
+        ]
+
+    return Verdict(case_id=ds.case_id, findings=tuple(findings))

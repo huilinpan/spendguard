@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SpendGuard · 支出合规审核台</title>
+<style>
+  :root{
+    --bg:#0f1115; --panel:#171a21; --panel2:#1d2129; --line:#2a2f3a;
+    --text:#e6e8ee; --muted:#8b93a7; --green:#3ddc97; --red:#ff6b6b;
+    --amber:#ffb454; --blue:#6aa6ff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  header{display:flex;align-items:baseline;gap:16px;padding:18px 24px;border-bottom:1px solid var(--line);background:var(--panel)}
+  header h1{font-size:16px;margin:0;letter-spacing:.5px}
+  header .sub{color:var(--muted);font-size:12px}
+  header .stats{margin-left:auto;color:var(--muted);font-size:12px}
+  header .stats b{color:var(--text)}
+  main{display:grid;grid-template-columns:340px 1fr;height:calc(100vh - 61px)}
+  aside{border-right:1px solid var(--line);overflow:auto;background:var(--panel)}
+  .filters{display:flex;gap:6px;padding:12px;position:sticky;top:0;background:var(--panel);border-bottom:1px solid var(--line);z-index:2}
+  .filters button{flex:1;padding:6px 8px;border-radius:6px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);cursor:pointer;font-size:12px}
+  .filters button.on{color:var(--text);border-color:var(--blue);background:#1b2433}
+  .case{padding:10px 14px;border-bottom:1px solid #20242c;cursor:pointer;display:flex;gap:8px;align-items:center}
+  .case:hover{background:var(--panel2)}
+  .case.on{background:#1b2433;border-left:3px solid var(--blue);padding-left:11px}
+  .case .id{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--muted);width:74px}
+  .case .amt{margin-left:auto;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--muted)}
+  .dot{width:8px;height:8px;border-radius:50%;flex:none}
+  .dot.bad{background:var(--red)} .dot.ok{background:var(--green)}
+  section{padding:22px 26px;overflow:auto}
+  .verdict{display:flex;gap:14px;align-items:center;padding:16px 18px;border-radius:10px;margin-bottom:18px;border:1px solid var(--line);background:var(--panel)}
+  .verdict.bad{border-color:#4a2730;background:#221820}
+  .verdict.ok{border-color:#1f4a3a;background:#152420}
+  .verdict h2{margin:0;font-size:20px}
+  .verdict .dispo{color:var(--muted);font-size:13px}
+  .verdict .right{margin-left:auto;text-align:right;color:var(--muted);font-size:12px}
+  h3{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin:22px 0 8px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;color:var(--muted);font-weight:500;font-size:12px;padding:6px 8px;border-bottom:1px solid var(--line)}
+  td{padding:8px;border-bottom:1px solid #20242c;vertical-align:top}
+  code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background:#11141a;padding:1px 5px;border-radius:4px}
+  .pill{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11px;border:1px solid var(--line)}
+  .pill.block{color:var(--red);border-color:#4a2730} .pill.warn{color:var(--amber);border-color:#4a3a20} .pill.info{color:var(--muted)}
+  .steps{display:flex;gap:6px;flex-wrap:wrap}
+  .steps span{padding:3px 9px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);font-size:12px;color:var(--muted)}
+  .ev{border-left:3px solid #2f4a6d;padding:8px 12px;margin:8px 0;background:var(--panel);border-radius:0 8px 8px 0}
+  .ev .ref{color:var(--blue);font-size:12px;margin-bottom:4px}
+  .muted{color:var(--muted)}
+  .kv{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+  .kv b{color:var(--text);font-weight:500}
+  pre{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;overflow:auto;font-size:12px;white-space:pre-wrap}
+  .empty{color:var(--muted);padding:40px 0;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <h1>SpendGuard</h1>
+  <span class="sub">企业支出合规 Agent · 三方匹配审核台</span>
+  <span class="stats" id="stats">加载中…</span>
+</header>
+<main>
+  <aside>
+    <div class="filters">
+      <button data-f="all" class="on">全部</button>
+      <button data-f="anomaly">异常</button>
+      <button data-f="normal">正常</button>
+    </div>
+    <div id="list"></div>
+  </aside>
+  <section id="detail"><div class="empty">← 选一条用例</div></section>
+</main>
+<script>
+const fmt = n => Number(n).toLocaleString('zh-CN', {minimumFractionDigits:2, maximumFractionDigits:2});
+let CASES = [], filter = 'all', current = null;
+
+async function boot(){
+  CASES = await (await fetch('/api/cases')).json();
+  const s = await (await fetch('/api/stats')).json();
+  document.getElementById('stats').innerHTML =
+    `用例 <b>${s.total}</b> · 异常 <b>${s.by_group.anomaly||0}</b> · 正常 <b>${s.by_group.normal||0}</b>`;
+  render();
+  const first = CASES.find(c => c.group === 'anomaly');
+  if (first) select(first.case_id);
+}
+
+function render(){
+  const el = document.getElementById('list');
+  const rows = CASES.filter(c => filter === 'all' || c.group === filter);
+  el.innerHTML = rows.map(c => `
+    <div class="case ${c.case_id===current?'on':''}" data-id="${c.case_id}">
+      <span class="dot ${c.blocking?'bad':'ok'}"></span>
+      <span class="id">${c.case_id}</span>
+      <span class="muted" style="font-size:11px">${c.difficulty}</span>
+      <span class="amt">¥${fmt(c.amount)}</span>
+    </div>`).join('');
+  el.querySelectorAll('.case').forEach(n => n.onclick = () => select(n.dataset.id));
+}
+
+async function select(id){
+  current = id; render();
+  const el = document.getElementById('detail');
+  el.innerHTML = '<div class="empty">运行中…</div>';
+  const d = await (await fetch('/api/cases/' + id)).json();
+  el.innerHTML = view(d);
+}
+
+function view(d){
+  const bad = !d.can_pay;
+  const findings = d.findings.filter(f => f.code !== 'normal');
+  const rows = findings.map(f => `
+    <tr>
+      <td><code>${f.code}</code></td>
+      <td><span class="pill ${f.severity}">${f.severity}</span></td>
+      <td><code>${f.field}</code></td>
+      <td>${f.expected ?? '—'}</td>
+      <td><b>${f.actual ?? '—'}</b></td>
+      <td class="muted">${f.message}</td>
+    </tr>`).join('') || '<tr><td colspan="6" class="muted">11 类异常均未命中</td></tr>';
+
+  const ev = d.evidence.map(e => `
+    <div class="ev">
+      <div class="ref">${e.ref}${e.page ? ` · 第 ${e.page} 页` : ''}</div>
+      <div>${e.text}</div>
+    </div>`).join('') || '<div class="muted">本条异常不需要引用条款</div>';
+
+  const audit = d.audit.map(a => `
+    <tr><td>${a.seq}</td><td><code>${a.tool}</code></td><td><code>${a.args_hash}</code></td>
+    <td>${a.cached ? '命中' : '—'}</td><td>${a.elapsed_ms}</td></tr>`).join('');
+
+  return `
+    <div class="verdict ${bad?'bad':'ok'}">
+      <h2>${bad ? '不可付款' : '可付款'}</h2>
+      <div class="dispo">处置建议：${d.disposition}</div>
+      <div class="right">${d.case_id}<br>审核时点 ${d.as_of}</div>
+    </div>
+
+    <div class="kv">
+      <span>合同金额 <b>¥${fmt(d.amount)}</b></span>
+      <span>期望 <b>${d.expected.join(', ')}</b></span>
+      <span>实际 <b>${d.actual.join(', ')}</b></span>
+      <span>${d.match ? '✅ 一致' : '❌ 不一致'}</span>
+    </div>
+
+    <h3>流转</h3>
+    <div class="steps">${d.steps.map(s=>`<span>${s}</span>`).join('')}</div>
+
+    <h3>判定明细</h3>
+    <table><thead><tr><th>异常码</th><th>级别</th><th>字段</th><th>期望</th><th>实际</th><th>说明</th></tr></thead>
+    <tbody>${rows}</tbody></table>
+
+    <h3>依据</h3>
+    ${ev}
+
+    <h3>审计（工具调用）</h3>
+    <table><thead><tr><th>#</th><th>工具</th><th>参数哈希</th><th>缓存</th><th>耗时 ms</th></tr></thead>
+    <tbody>${audit}</tbody></table>
+
+    <h3>完整报告</h3>
+    <pre>${d.report.replace(/</g,'&lt;')}</pre>
+  `;
+}
+
+document.querySelectorAll('.filters button').forEach(b => b.onclick = () => {
+  filter = b.dataset.f;
+  document.querySelectorAll('.filters button').forEach(x => x.classList.toggle('on', x===b));
+  render();
+});
+
+boot();
+</script>
+</body>
+</html>

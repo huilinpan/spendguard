@@ -1,0 +1,274 @@
+"""12 类异常的判定矩阵（单一事实来源）。
+
+设计原则：
+- **数据化**：一个异常码一个 `AnomalySpec`，阈值、处置、误报风险都写在数据里，
+  不许散落在 if-else 中（ROADMAP 风险 #1）。
+- **可生成文档**：`docs/异常判定矩阵.md` 由 `scripts/dump_matrix.py` 从本文件生成，
+  文档不手改，避免代码与文档漂移。
+- **不含判定实现**：本文件只描述"什么算异常、算多严重"；
+  具体判定在 `match/engine.py`，实现必须引用这里的阈值。
+"""
+
+from __future__ import annotations
+
+from decimal import Decimal
+from enum import Enum
+from typing import Mapping
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from ..contracts.enums import ClauseKind, Disposition, Severity
+
+MATRIX_VERSION = "2026.12.1"
+
+
+class AnomalyCode(str, Enum):
+    """异常码。前 11 个是异常，`NORMAL` 是对照组。"""
+
+    AMOUNT_MISMATCH = "amount_mismatch"
+    QTY_MISMATCH = "qty_mismatch"
+    SUPPLIER_MISMATCH = "supplier_mismatch"
+    TAX_RATE_MISMATCH = "tax_rate_mismatch"
+    PAYMENT_TERM_VIOLATION = "payment_term_violation"
+    DUPLICATE_PAYMENT = "duplicate_payment"
+    TIME_ORDER_VIOLATION = "time_order_violation"
+    CONTRACT_EXPIRED = "contract_expired"
+    CUMULATIVE_OVER_CONTRACT = "cumulative_over_contract"
+    CURRENCY_MISMATCH = "currency_mismatch"
+    MISSING_ACCEPTANCE = "missing_acceptance"
+    NORMAL = "normal"
+
+
+ANOMALY_CODES: tuple[AnomalyCode, ...] = tuple(AnomalyCode)
+EXCEPTION_CODES: tuple[AnomalyCode, ...] = tuple(c for c in ANOMALY_CODES if c is not AnomalyCode.NORMAL)
+
+
+class AnomalySpec(BaseModel):
+    """一类异常的完整定义。"""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    code: AnomalyCode
+    title: str
+    priority: int = Field(ge=1, le=99, description="判定顺序，越小越先判")
+    default_severity: Severity
+    disposition: Disposition
+    remediable: bool = Field(description="能否通过补材料解决")
+    clause_kind: ClauseKind | None = None
+    depends_on: tuple[str, ...] = Field(description="依赖的单据字段路径")
+    rule: str = Field(description="判定规则（人话）")
+    thresholds: Mapping[str, str] = Field(default_factory=dict, description="阈值，Decimal 字符串")
+    false_positive_risk: str = Field(description="什么情况下会误报")
+    example: str = Field(description="一条具体的正例")
+
+    @field_validator("thresholds")
+    @classmethod
+    def _thresholds_decimal(cls, v: Mapping[str, str]) -> Mapping[str, str]:
+        for k, raw in v.items():
+            try:
+                Decimal(raw)
+            except Exception as exc:  # noqa: BLE001
+                raise ValueError(f"阈值 {k}={raw!r} 不是合法 Decimal") from exc
+        return v
+
+
+ANOMALY_SPECS: dict[AnomalyCode, AnomalySpec] = {
+    AnomalyCode.AMOUNT_MISMATCH: AnomalySpec(
+        code=AnomalyCode.AMOUNT_MISMATCH,
+        title="金额不符",
+        priority=8,
+        default_severity=Severity.BLOCK,
+        disposition=Disposition.MANUAL,
+        remediable=False,
+        clause_kind=ClauseKind.PAYMENT,
+        depends_on=("invoice.amount_incl_tax", "po.total_amount", "contract.total_amount"),
+        rule="发票价税合计与订单应付金额比对：绝对差 ≤ 0.01 视为分币级舍入，降级为 WARN；超过则 BLOCK。"
+        "相对差超过 0.1% 时无论绝对差多少都 BLOCK。",
+        thresholds={"abs_tolerance": "0.01", "rel_tolerance": "0.001"},
+        false_positive_risk="合同价含运费/包装费但订单未含；分批交货按批开票；框架合同下单价随行就市",
+        example="发票 120,000.00，订单 115,000.00，差 5,000.00（4.35%）→ BLOCK",
+    ),
+    AnomalyCode.QTY_MISMATCH: AnomalySpec(
+        code=AnomalyCode.QTY_MISMATCH,
+        title="数量不符",
+        priority=7,
+        default_severity=Severity.BLOCK,
+        disposition=Disposition.REMEDIATE,
+        remediable=True,
+        clause_kind=ClauseKind.DELIVERY,
+        depends_on=("goods_receipt.lines[].qty_accepted", "invoice.line_items[].quantity", "po.line_items[].quantity"),
+        rule="按行号比对三方数量：实收（实收−拒收）、发票数量、订单数量。任一不为零差异即 BLOCK；"
+        "允许分批到货，但累计实收不得超过订单数量。",
+        thresholds={"tolerance": "0"},
+        false_positive_risk="行号错位（供应商合并行）；赠品/备件未下单随货发出；四舍五入到小数点后 4 位",
+        example="订单 10 台，实收 9 台，发票开 10 台 → BLOCK（可补收货单后重审）",
+    ),
+    AnomalyCode.SUPPLIER_MISMATCH: AnomalySpec(
+        code=AnomalyCode.SUPPLIER_MISMATCH,
+        title="供应商主体不一致",
+        priority=1,
+        default_severity=Severity.BLOCK,
+        disposition=Disposition.MANUAL,
+        remediable=False,
+        clause_kind=None,
+        depends_on=("contract.supplier", "po.supplier", "invoice.seller", "payment_request.applicant"),
+        rule="统一社会信用代码优先比对；无代码时用归一化名称（去后缀/全角/标点）与别名集合求交集。不一致即 BLOCK。",
+        thresholds={},
+        false_positive_risk="集团内不同法人签约与开票；供应商更名；经销商代开票",
+        example="合同「北京云启科技有限公司」，发票「北京云启科技」→ 归一化后一致，仅提示；"
+        "若为「北京云启信息技术有限公司」→ BLOCK",
+    ),
+    AnomalyCode.TAX_RATE_MISMATCH: AnomalySpec(
+        code=AnomalyCode.TAX_RATE_MISMATCH,
+        title="税率不符",
+        priority=9,
+        default_severity=Severity.BLOCK,
+        disposition=Disposition.MANUAL,
+        remediable=False,
+        clause_kind=ClauseKind.INVOICE,
+        depends_on=("invoice.tax_rate", "contract.tax_rate"),
+        rule="发票税率与合同约定税率比对，绝对差 > 0.0001 即 BLOCK。合同未约定税率时不判。",
+        thresholds={"tolerance": "0.0001"},
+        false_positive_risk="混合税率（货物 13% + 服务 6%）合并开票；简易计税；小规模纳税人 3% 征收率",
+        example="合同 13%，发票 9% → BLOCK",
+    ),
+    AnomalyCode.PAYMENT_TERM_VIOLATION: AnomalySpec(
+        code=AnomalyCode.PAYMENT_TERM_VIOLATION,
+        title="付款条件不符",
+        priority=11,
+        default_severity=Severity.BLOCK,
+        disposition=Disposition.MANUAL,
+        remediable=False,
+        clause_kind=ClauseKind.PAYMENT,
+        depends_on=("contract.payment_terms", "payment_request.requested_amount", "goods_receipt.received_on"),
+        rule="本次申请金额不得超过按付款条件累计应付的额度；触发事件未发生或未到期的分期不得支付。",
+        thresholds={"ratio_tolerance": "0.001", "date_tolerance_days": "0"},
+        false_positive_risk="合同有补充协议调整付款比例；提前付款经特批；质保金单独结算",
+        example="合同约定「验收后 30 天付 60%」，验收次日即申请 100% → BLOCK",
+    ),
+    AnomalyCode.DUPLICATE_PAYMENT: AnomalySpec(
+        code=AnomalyCode.DUPLICATE_PAYMENT,
+        title="重复付款",
+        priority=5,
+        default_severity=Severity.BLOCK,
+        disposition=Disposition.REJECT,
+        remediable=False,
+        clause_kind=None,
+        depends_on=("invoice.invoice_no", "invoice.invoice_code", "payment_request.invoice_nos"),
+        rule="同一发票号（或发票代码+号码）在窗口期内已存在已支付/在途记录，或同一付款申请覆盖同一发票两次，即 BLOCK 并建议拒绝。",
+        thresholds={"window_days": "180"},
+        false_positive_risk="红冲后重开（票号不同但业务相同）；部分付款分次申请（应按累计金额判断而非票号判重）",
+        example="INV-2026-0007 已于上月付款，本月再次申请 → REJECT",
+    ),
+    AnomalyCode.TIME_ORDER_VIOLATION: AnomalySpec(
+        code=AnomalyCode.TIME_ORDER_VIOLATION,
+        title="时序倒置",
+        priority=4,
+        default_severity=Severity.BLOCK,
+        disposition=Disposition.MANUAL,
+        remediable=False,
+        clause_kind=ClauseKind.DELIVERY,
+        depends_on=("invoice.issued_on", "goods_receipt.received_on", "contract.effective_from", "document_set.as_of"),
+        rule="开票日早于收货日、开票日早于合同生效日、或任一单据日期晚于审核时点 as_of，均 BLOCK。",
+        thresholds={"tolerance_days": "0"},
+        false_positive_risk="预付/分期开票（先票后货属合法但需合同支持）；跨月补录；时区导致的日期差 1 天",
+        example="收货日 2026-11-20，开票日 2026-11-10 → BLOCK",
+    ),
+    AnomalyCode.CONTRACT_EXPIRED: AnomalySpec(
+        code=AnomalyCode.CONTRACT_EXPIRED,
+        title="合同过期或未生效",
+        priority=3,
+        default_severity=Severity.BLOCK,
+        disposition=Disposition.MANUAL,
+        remediable=False,
+        clause_kind=None,
+        depends_on=("contract.effective_from", "contract.effective_to", "invoice.issued_on"),
+        rule="以开票日判定：早于生效日或晚于失效日（含宽限期）即 BLOCK。",
+        thresholds={"grace_days": "0"},
+        false_positive_risk="合同续签在途；框架协议+年度订单模式；失效日当天开票属有效",
+        example="合同有效期至 2026-06-30，发票 2026-09-12 → BLOCK",
+    ),
+    AnomalyCode.CUMULATIVE_OVER_CONTRACT: AnomalySpec(
+        code=AnomalyCode.CUMULATIVE_OVER_CONTRACT,
+        title="累计超合同额",
+        priority=10,
+        default_severity=Severity.BLOCK,
+        disposition=Disposition.MANUAL,
+        remediable=False,
+        clause_kind=ClauseKind.PAYMENT,
+        depends_on=("contract.total_amount", "history.paid_amount", "payment_request.requested_amount"),
+        rule="历史已付 + 本次申请 > 合同总额（含容差）即 BLOCK。",
+        thresholds={"abs_tolerance": "0.01"},
+        false_positive_risk="补充协议增加金额；含税/不含税口径混用；合同总额未含运费",
+        example="合同 120,000，已付 110,000，本次申请 20,000 → BLOCK",
+    ),
+    AnomalyCode.CURRENCY_MISMATCH: AnomalySpec(
+        code=AnomalyCode.CURRENCY_MISMATCH,
+        title="币种不一致",
+        priority=2,
+        default_severity=Severity.BLOCK,
+        disposition=Disposition.MANUAL,
+        remediable=False,
+        clause_kind=None,
+        depends_on=("invoice.amount_incl_tax.currency", "po.total_amount.currency", "contract.total_amount.currency"),
+        rule="合同、订单、发票、付款申请的币种必须一致；不一致即 BLOCK，不做隐式汇率换算。",
+        thresholds={},
+        false_positive_risk="合同外币计价、发票按人民币开具（需汇率条款）；跨境业务",
+        example="合同 CNY，发票 USD → BLOCK",
+    ),
+    AnomalyCode.MISSING_ACCEPTANCE: AnomalySpec(
+        code=AnomalyCode.MISSING_ACCEPTANCE,
+        title="缺少验收",
+        priority=6,
+        default_severity=Severity.BLOCK,
+        disposition=Disposition.REMEDIATE,
+        remediable=True,
+        clause_kind=ClauseKind.ACCEPTANCE,
+        depends_on=("contract.requires_acceptance", "goods_receipt.lines", "contract.clauses"),
+        rule="合同要求验收（requires_acceptance=True 或存在 acceptance 条款），但无收货/验收记录，"
+        "或验收数量不足即 BLOCK；补齐验收单后可重审。",
+        thresholds={},
+        false_positive_risk="服务类合同无实物收货；验收以邮件确认为准未入系统",
+        example="设备类合同要求验收，系统内无收货单 → BLOCK（补收货单后可过）",
+    ),
+    AnomalyCode.NORMAL: AnomalySpec(
+        code=AnomalyCode.NORMAL,
+        title="正常（对照组）",
+        priority=99,
+        default_severity=Severity.INFO,
+        disposition=Disposition.PASS,
+        remediable=False,
+        clause_kind=None,
+        depends_on=(),
+        rule="上述 11 类均未命中时输出 NORMAL，代表可直接通过。",
+        thresholds={},
+        false_positive_risk="无（但对照组被误判为异常即为误报，是核心指标之一）",
+        example="五单齐全、金额数量税率供应商一致、验收已完成 → PASS",
+    ),
+}
+
+
+def spec(code: AnomalyCode) -> AnomalySpec:
+    return ANOMALY_SPECS[code]
+
+
+def by_priority() -> tuple[AnomalySpec, ...]:
+    """按判定顺序返回（NORMAL 永远最后）。"""
+    return tuple(sorted(ANOMALY_SPECS.values(), key=lambda s: s.priority))
+
+
+def blocking_codes() -> tuple[AnomalyCode, ...]:
+    return tuple(c for c, s in ANOMALY_SPECS.items() if s.default_severity is Severity.BLOCK)
+
+
+__all__ = [
+    "ANOMALY_CODES",
+    "ANOMALY_SPECS",
+    "EXCEPTION_CODES",
+    "MATRIX_VERSION",
+    "AnomalyCode",
+    "AnomalySpec",
+    "blocking_codes",
+    "by_priority",
+    "spec",
+]

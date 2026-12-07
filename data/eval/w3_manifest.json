@@ -1,0 +1,33 @@
+{
+  "count": 150,
+  "sha256": "b8251676c997630a128c105c89e82a420f8a673af25bdcd91f1010b7b3c841b9",
+  "by_group": {
+    "normal": 45,
+    "anomaly": 105
+  },
+  "by_difficulty": {
+    "easy": 94,
+    "hard": 26,
+    "medium": 30
+  },
+  "by_group_difficulty": {
+    "normal/easy": 34,
+    "normal/hard": 11,
+    "anomaly/easy": 60,
+    "anomaly/medium": 30,
+    "anomaly/hard": 15
+  },
+  "by_code": {
+    "supplier_mismatch": 20,
+    "currency_mismatch": 10,
+    "contract_expired": 7,
+    "time_order_violation": 8,
+    "duplicate_payment": 15,
+    "missing_acceptance": 7,
+    "qty_mismatch": 21,
+    "amount_mismatch": 23,
+    "tax_rate_mismatch": 13,
+    "cumulative_over_contract": 15,
+    "payment_term_violation": 7
+  }
+}
