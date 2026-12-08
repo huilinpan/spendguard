@@ -1,4 +1,4 @@
-"""红队用例：这些场景**当前会被放行**，是已知缺陷的证据，不是系统能力。
+﻿"""红队用例：这些场景**当前会被放行**，是已知缺陷的证据，不是系统能力。
 
 设计要点：
 - `known_issue=True` 表示"缺陷仍未修"，测试断言它**必须继续复现**；
@@ -90,7 +90,14 @@ def _p28_gr_before_po() -> DocumentSet:
 
 
 def _p29_split_payment() -> tuple[DocumentSet, History]:
-    hist = History(records=(paid("INV-OLD-1", "1999.00", datetime.date(2026, 2, 1)),))
+    # 拆分判定需要供应商维度，补上
+    hist = History(
+        records=(
+            paid("INV-OLD-1", "1999.00", datetime.date(2026, 3, 1)).model_copy(
+                update={"supplier": "北京云启科技有限公司"}
+            ),
+        )
+    )
     ds = make_document_set(
         case_id="RT-P29",
         payment_request=make_payment(requested_amount=Money.of("1999.00")),
@@ -153,6 +160,7 @@ def build() -> list[RedTeamCase]:
             history=hist_p29,
             expected_codes=("split_payment",),
             fix_batch=3,
+            known_issue=False,
             note="需要对历史做供应商维度聚合",
         ),
         RedTeamCase(

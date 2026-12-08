@@ -1,0 +1,22 @@
+{
+  "count": 24,
+  "sha256": "52a82b5a29cfeead6541c17f986e420557b865c7f148301077fe50725e544785",
+  "by_loss_type": {
+    "错抬头（票开给别家）": 4,
+    "超发票付款": 4,
+    "同票重复申请": 4,
+    "倒签（先收货后补单）": 4,
+    "过期合同开票": 4,
+    "拆分规避审批": 4
+  },
+  "consistency_codes": [
+    "amount_mismatch",
+    "cumulative_over_contract",
+    "currency_mismatch",
+    "missing_acceptance",
+    "payment_term_violation",
+    "qty_mismatch",
+    "supplier_mismatch",
+    "tax_rate_mismatch"
+  ]
+}

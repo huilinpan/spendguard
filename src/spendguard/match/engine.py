@@ -39,15 +39,20 @@ class MatchConfig(BaseModel):
     tax_rate_tolerance: Decimal = Field(ge=0)
     qty_tolerance: Decimal = Field(ge=0)
     duplicate_window_days: int = Field(ge=1)
+    split_approval_line: Decimal = Field(gt=0)
+    split_window_days: int = Field(ge=1)
 
 
 def default_config() -> MatchConfig:
+    split = spec(AnomalyCode.SPLIT_PAYMENT).thresholds
     return MatchConfig(
         abs_amount_tolerance=Decimal(spec(AnomalyCode.AMOUNT_MISMATCH).thresholds["abs_tolerance"]),
         rel_amount_tolerance=Decimal(spec(AnomalyCode.AMOUNT_MISMATCH).thresholds["rel_tolerance"]),
         tax_rate_tolerance=Decimal(spec(AnomalyCode.TAX_RATE_MISMATCH).thresholds["tolerance"]),
         qty_tolerance=Decimal(spec(AnomalyCode.QTY_MISMATCH).thresholds["tolerance"]),
         duplicate_window_days=int(Decimal(spec(AnomalyCode.DUPLICATE_PAYMENT).thresholds["window_days"])),
+        split_approval_line=Decimal(split["approval_line"]),
+        split_window_days=int(Decimal(split["window_days"])),
     )
 
 
@@ -410,6 +415,44 @@ def _detect_over_invoice(ds: DocumentSet, hist: History, cfg: MatchConfig) -> li
     ]
 
 
+def _detect_split_payment(ds: DocumentSet, hist: History, cfg: MatchConfig) -> list[Finding]:
+    """同一供应商 30 天内多笔小额，合计越过审批线 = 拆分规避。
+
+    判据是"**每一笔单独看都合法**"，所以它不会被任何单笔规则发现。
+    """
+    from ..contracts.documents import normalize_party_name
+
+    requested = ds.payment_request.requested_amount.amount
+    if requested >= cfg.split_approval_line:
+        return []  # 本身就超线，会走正常审批，不算拆分
+
+    supplier = ds.contract.supplier.normalized
+    recent = [
+        r
+        for r in hist.within(ds.as_of, cfg.split_window_days)
+        if r.supplier and normalize_party_name(r.supplier) == supplier
+    ]
+    history_total = sum((r.amount.amount for r in recent), Decimal("0"))
+    total = history_total + requested
+    if total < cfg.split_approval_line or not recent:
+        return []
+
+    return [
+        _mk(
+            AnomalyCode.SPLIT_PAYMENT,
+            field_path="payment_request.requested_amount",
+            expected=f"< {cfg.split_approval_line}",
+            actual=str(total),
+            delta=str(total - cfg.split_approval_line),
+            message=(
+                f"同一供应商近 {cfg.split_window_days} 天已付 {history_total} + 本次 {requested} "
+                f"= {total}，达到审批线 {cfg.split_approval_line}，疑似拆分规避"
+            ),
+            evidence=tuple(r.request_no for r in recent if r.request_no),
+        )
+    ]
+
+
 # 顺序与矩阵 priority 一致
 DETECTORS = (
     _detect_supplier,
@@ -425,6 +468,7 @@ DETECTORS = (
     _detect_payment_term,
     _detect_buyer,
     _detect_over_invoice,
+    _detect_split_payment,
 )
 
 

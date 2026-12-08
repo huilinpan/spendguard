@@ -1,12 +1,12 @@
-﻿# SpendGuard
+# SpendGuard
 
 **企业支出合规 Agent：从合同到付款，做三方匹配。**
 
 输入一套单据（合同 → 采购订单 → 收货单 → 发票 → 付款申请），输出：
 **能不能付；不能付是哪一条不一致；依据合同第几条第几款；阻断还是提示。**
 
-> 当前阶段：**W4 完成**。5 类单据契约、13 类异常矩阵、匹配引擎、取证 Agent、150 条冻结评测集、
-> 半真实 holdout、零依赖审核台，**535 条测试**。
+> 当前阶段：**W4 完成**。5 类单据契约、14 类异常矩阵、匹配引擎、取证 Agent、150 条冻结评测集、
+> 半真实 holdout、零依赖审核台，**590 条测试**。
 >
 > **在线 Demo**：https://spendguard-115w.onrender.com （免费实例休眠后首次访问需 30–60 秒）
 > **仓库**：https://github.com/huilinpan/spendguard
@@ -18,13 +18,25 @@
 | 里程碑 | 状态 | 验收 |
 |---|---|---|
 | W1 契约层 | ✅ 完成 | 5 类单据 Pydantic schema + 引用完整性校验 |
-| W1 异常矩阵 | ✅ 完成 | 13 类异常数据化（含红队新增 2 类），文档自动生成 |
+| W1 异常矩阵 | ✅ 完成 | 14 类异常数据化（含红队新增 3 类），文档自动生成 |
 | W1 匹配引擎 | ✅ 完成 | **30/30 构造用例**、11/11 异常覆盖 |
 | W2 取证 Agent | ✅ 完成 | 状态图 + 4 条治理（白名单/预算/幂等/审计），30/30 端到端 |
 | W3 评测集 | ✅ 完成 | 150 条冻结集（sha 校验）+ 基线 150/150 + 误报 0/45 |
 | W4 真实数据 | ✅ 完成 | 19 份真实 PDF 验证边界 + 3 份合同半真实 holdout 33/33、页码 12/12 |
 | W4 产品化 | ✅ 完成 | 零依赖审核台 + 3 分钟演示脚本 + 简历问答 |
 | 公网部署 / 视频 | ⬜ 待做 | 需本机录屏与部署账号 |
+
+## 评测：三套件，三种问题
+
+| 套件 | 测什么 | 结果 | 报告 |
+|---|---|---|---|
+| W3 注入集（150） | 数字对不上能不能发现 | **150/150**，误报 0/45 | `docs/W3-基线.md` |
+| **真实性套件（24）** | **数字全对、事情是假的** | **24/24**，纯净 24/24 | `docs/W5-真实性套件.md` |
+| 半真实 holdout（42） | 真实合同字段下是否成立 | 42/42，证据页码 12/12 | `docs/W4-半真实Holdout.md` |
+
+> 红队评审发现：系统原本擅长"发现不一致"，不擅长"发现不该付"。
+> 真实性套件就是针对后者的独立度量——**这是本项目最值钱的一组数字**。
+> 六条红队缺陷已修 5 条，剩 1 条（合同缺税率）属外部依赖，见 `BACKLOG.md`。
 
 ## 目录
 
@@ -37,7 +49,7 @@ src/spendguard/
   cases/         # 30 条构造用例 + 150 条注入评测集 + 33 条半真实 holdout
   app/           # 审核台 API + 前端
   testing/       # 单据工厂
-tests/           # 535 条测试
+tests/           # 590 条测试
 scripts/         # 服务 / 评测 / 文档生成
 docs/            # 基线、holdout、演示脚本、简历问答
 app/static/      # 单页审核台（原生 JS，无构建）
@@ -52,7 +64,7 @@ $libs = 'C:\Users\hp\Documents\deepseek-harness\default-workspace\work\_tools\.p
 $py   = 'C:\Users\hp\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe'
 $env:PYTHONPATH = $libs
 
-& $py -m pytest -q -p no:cacheprovider          # 535 passed
+& $py -m pytest -q -p no:cacheprovider          # 590 passed
 & $py scripts/serve.py --port 8080               # 审核台 http://127.0.0.1:8080
 & $py scripts/run_case.py W1-C06                 # 跑一条用例，打印报告 + 审计
 & $py scripts/run_case.py W1-C06 --narrate       # 追加"人话版"（有 key 才真调模型）

@@ -219,6 +219,36 @@ def inject_over_invoice(ds: DocumentSet, h: History) -> Mutation:
     return Mutation(_ds(ds, contract=con, payment_request=pay), h, (AnomalyCode.OVER_INVOICE_AMOUNT,))
 
 
+def inject_split_payment(ds: DocumentSet, h: History) -> Mutation:
+    """历史已付 1,999 + 本次 1,999，两笔单独看都低于 2,000 审批线。"""
+    record = PaidRecord(
+        invoice_no="INV-OLD-999",
+        paid_on=ds.invoice.issued_on - timedelta(days=10),
+        amount=Money(amount=D("1999.00"), currency="CNY"),
+        request_no="PAY-OLD-999",
+        supplier=ds.contract.supplier.name,
+    )
+    pay = _pay(ds.payment_request, requested_amount=Money(amount=D("1999.00"), currency="CNY"))
+    return Mutation(_ds(ds, payment_request=pay), _add_history(h, record), (AnomalyCode.SPLIT_PAYMENT,))
+
+
+def inject_dup_in_request(ds: DocumentSet, h: History) -> Mutation:
+    """同一次申请里把同一张发票写两遍（账本还没更新时也能发现）。"""
+    inv_no = ds.invoice.invoice_no
+    pay = _pay(ds.payment_request, invoice_nos=(inv_no, inv_no))
+    return Mutation(_ds(ds, payment_request=pay), h, (AnomalyCode.DUPLICATE_PAYMENT,))
+
+
+def inject_gr_before_po(ds: DocumentSet, h: History) -> Mutation:
+    """先收货、后补订单（倒签）。金额数量全都对得上，只是顺序不对。"""
+    gr = ds.goods_receipt
+    assert gr is not None
+    po = ds.purchase_order
+    created = gr.received_on + timedelta(days=3)
+    po2 = type(po)(**{**po.model_dump(), "created_on": created, "approved_on": created + timedelta(days=1)})
+    return Mutation(_ds(ds, purchase_order=po2), h, (AnomalyCode.TIME_ORDER_VIOLATION,))
+
+
 SINGLE_INJECTORS: dict[AnomalyCode, Callable[[DocumentSet, History], Mutation]] = {
     AnomalyCode.SUPPLIER_MISMATCH: inject_supplier,
     AnomalyCode.CURRENCY_MISMATCH: inject_currency,
@@ -233,4 +263,16 @@ SINGLE_INJECTORS: dict[AnomalyCode, Callable[[DocumentSet, History], Mutation]] 
     AnomalyCode.PAYMENT_TERM_VIOLATION: inject_payment_term,
     AnomalyCode.BUYER_MISMATCH: inject_buyer,
     AnomalyCode.OVER_INVOICE_AMOUNT: inject_over_invoice,
+    AnomalyCode.SPLIT_PAYMENT: inject_split_payment,
+}
+
+
+# 真实性套件专用：不参与 W3 的循环注入（避免同一码重复占位）
+AUTH_INJECTORS: dict[AnomalyCode, Callable[[DocumentSet, History], Mutation]] = {
+    AnomalyCode.BUYER_MISMATCH: inject_buyer,
+    AnomalyCode.OVER_INVOICE_AMOUNT: inject_over_invoice,
+    AnomalyCode.DUPLICATE_PAYMENT: inject_dup_in_request,
+    AnomalyCode.TIME_ORDER_VIOLATION: inject_gr_before_po,
+    AnomalyCode.CONTRACT_EXPIRED: inject_expired,
+    AnomalyCode.SPLIT_PAYMENT: inject_split_payment,
 }

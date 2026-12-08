@@ -1,4 +1,4 @@
-"""半真实 holdout 的回归测试。
+﻿"""半真实 holdout 的回归测试。
 
 真实合同侧只保留"人工核定过的字段"，所以这些测试是**数据契约**级别的：
 一旦有人改了标注或构造逻辑，检出率和证据页码会立刻红。
@@ -28,9 +28,9 @@ def test_three_real_contracts() -> None:
     }
 
 
-def test_case_count_is_39() -> None:
-    # 3 份合同 ×（1 基线 + 12 类注入），税率类跳过
-    assert len(CASES) == 39
+def test_case_count_is_42() -> None:
+    # 3 份合同 ×（1 基线 + 13 类注入），税率类跳过
+    assert len(CASES) == 42
 
 
 def test_real_amounts_are_preserved() -> None:

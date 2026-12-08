@@ -1,4 +1,4 @@
-"""用例库自身的自检：数量、分布、覆盖、期望一致性。
+﻿"""用例库自身的自检：数量、分布、覆盖、期望一致性。
 
 这些断言防的是"悄悄改题"——用例集一变形，后面所有数字都不可比。
 """
@@ -37,6 +37,7 @@ def test_every_exception_code_is_covered() -> None:
     legacy_codes = set(EXCEPTION_CODES) - {
         AnomalyCode.BUYER_MISMATCH,
         AnomalyCode.OVER_INVOICE_AMOUNT,
+        AnomalyCode.SPLIT_PAYMENT,
     }
     covered = {code for c in ALL_CASES for code in c.expected_codes}
     assert legacy_codes <= covered, f"缺少覆盖：{legacy_codes - covered}"

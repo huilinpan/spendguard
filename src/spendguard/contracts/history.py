@@ -26,6 +26,7 @@ class PaidRecord(BaseModel):
     amount: Money
     request_no: str = ""
     status: Literal["paid", "in_flight"] = "paid"
+    supplier: str | None = Field(default=None, description="收款供应商名，用于拆分付款聚合")
 
 
 class History(BaseModel):

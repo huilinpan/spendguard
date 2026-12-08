@@ -19,7 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from ..contracts.enums import ClauseKind, Disposition, Severity
 
-MATRIX_VERSION = "2026.12.2"
+MATRIX_VERSION = "2026.12.3"
 
 
 class AnomalyCode(str, Enum):
@@ -38,6 +38,7 @@ class AnomalyCode(str, Enum):
     MISSING_ACCEPTANCE = "missing_acceptance"
     BUYER_MISMATCH = "buyer_mismatch"
     OVER_INVOICE_AMOUNT = "over_invoice_amount"
+    SPLIT_PAYMENT = "split_payment"
     NORMAL = "normal"
 
 
@@ -260,6 +261,26 @@ ANOMALY_SPECS: dict[AnomalyCode, AnomalySpec] = {
         thresholds={"abs_tolerance": "0.01"},
         false_positive_risk="一张发票分次付款（应比累计已付而非单次）；合同约定预付/定金先付；多张发票合并申请",
         example="发票价税合计 120,000，申请付款 150,000 → BLOCK",
+    ),
+    AnomalyCode.SPLIT_PAYMENT: AnomalySpec(
+        code=AnomalyCode.SPLIT_PAYMENT,
+        title="拆分付款规避审批",
+        priority=14,
+        default_severity=Severity.BLOCK,
+        disposition=Disposition.MANUAL,
+        remediable=False,
+        clause_kind=None,
+        depends_on=(
+            "payment_request.requested_amount",
+            "history.records[].amount",
+            "history.records[].supplier",
+            "contract.supplier",
+        ),
+        rule="同一供应商在 30 天窗口内，历史已付 + 本次申请达到审批线（2,000），"
+        "但每一笔单独看都低于审批线时，视为拆分规避。本次申请本身已超审批线的不判。",
+        thresholds={"approval_line": "2000", "window_days": "30"},
+        false_positive_risk="月结/订阅类正常分期；同一供应商不同合同的独立小额采购；账本缺供应商字段时无法聚合",
+        example="历史已付 1,999 + 本次 1,999 = 3,998 ≥ 2,000 → BLOCK",
     ),
     AnomalyCode.NORMAL: AnomalySpec(
         code=AnomalyCode.NORMAL,

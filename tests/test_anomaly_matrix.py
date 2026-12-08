@@ -1,4 +1,4 @@
-"""异常判定矩阵的完整性测试。
+﻿"""异常判定矩阵的完整性测试。
 
 矩阵是单一事实来源：一旦漏码、重码、阈值非法，这里必须挂。
 """
@@ -22,8 +22,8 @@ from spendguard.match.anomaly import (
 
 
 def test_code_counts() -> None:
-    assert len(ANOMALY_CODES) == 14
-    assert len(EXCEPTION_CODES) == 13
+    assert len(ANOMALY_CODES) == 15
+    assert len(EXCEPTION_CODES) == 14
     assert AnomalyCode.NORMAL not in EXCEPTION_CODES
 
 
@@ -65,10 +65,10 @@ def test_thresholds_are_decimal_strings() -> None:
 
 
 def test_all_exceptions_default_to_block() -> None:
-    """13 类异常默认全是阻断；AMOUNT_MISMATCH 只有在容差内才降级为 WARN，
+    """14 类异常默认全是阻断；AMOUNT_MISMATCH 只有在容差内才降级为 WARN，
     那是引擎的判定结果，不改这里的默认值。"""
     blocking = blocking_codes()
-    assert len(blocking) == 13
+    assert len(blocking) == 14
     assert set(blocking) == set(EXCEPTION_CODES)
     assert AnomalyCode.NORMAL not in blocking
 
@@ -104,4 +104,5 @@ def test_exception_has_clause_or_explicit_none(code: AnomalyCode) -> None:
             AnomalyCode.DUPLICATE_PAYMENT,
             AnomalyCode.CONTRACT_EXPIRED,
             AnomalyCode.CURRENCY_MISMATCH,
+            AnomalyCode.SPLIT_PAYMENT,
         }

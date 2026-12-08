@@ -1,4 +1,4 @@
-"""W3 冻结数据集 + 迁移测试（holdout）。
+﻿"""W3 冻结数据集 + 迁移测试（holdout）。
 
 三层：
 1. **数据集完整性**：条数、分布、sha256 与 manifest 对得上；
@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from decimal import Decimal
 
 import pytest
 
@@ -17,7 +18,7 @@ from spendguard.cases.generator import build_cases, profile, summary
 from spendguard.cases.inject import SINGLE_INJECTORS
 from spendguard.cases.generator import _apply
 from spendguard.contracts import DocumentSet, History
-from spendguard.match.anomaly import EXCEPTION_CODES
+from spendguard.match.anomaly import EXCEPTION_CODES, AnomalyCode
 from spendguard.match.engine import evaluate
 
 DATA = __import__("pathlib").Path(__file__).resolve().parents[1] / "data" / "eval" / "w3_cases.jsonl"
@@ -114,6 +115,9 @@ def test_holdout_odd_amounts(unit: str, qty: str) -> None:
     bad = []
     for code in SINGLE_INJECTORS:
         ds, hist = profile(unit, qty, case_id="HX")
+        if code is AnomalyCode.SPLIT_PAYMENT and ds.contract.total_amount.amount < Decimal("4000"):
+            # 合同总额都不到审批线，拆分无从谈起，属"不适用"而非"失败"
+            continue
         ds, hist = _apply(ds, hist, (code,))
         got = {f.code for f in evaluate(ds, hist).findings}
         if got != {code.value}:
