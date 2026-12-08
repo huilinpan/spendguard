@@ -1,4 +1,4 @@
-# SpendGuard
+﻿# SpendGuard
 
 **企业支出合规 Agent：从合同到付款，做三方匹配。**
 
@@ -6,7 +6,7 @@
 **能不能付；不能付是哪一条不一致；依据合同第几条第几款；阻断还是提示。**
 
 > 当前阶段：**W4 完成**。5 类单据契约、12 类异常矩阵、匹配引擎、取证 Agent、150 条冻结评测集、
-> 半真实 holdout、零依赖审核台，**515 条测试**。
+> 半真实 holdout、零依赖审核台，**527 条测试**。
 >
 > **在线 Demo**：https://spendguard-115w.onrender.com （免费实例休眠后首次访问需 30–60 秒）
 > **仓库**：https://github.com/huilinpan/spendguard
@@ -37,7 +37,7 @@ src/spendguard/
   cases/         # 30 条构造用例 + 150 条注入评测集 + 33 条半真实 holdout
   app/           # 审核台 API + 前端
   testing/       # 单据工厂
-tests/           # 515 条测试
+tests/           # 527 条测试
 scripts/         # 服务 / 评测 / 文档生成
 docs/            # 基线、holdout、演示脚本、简历问答
 app/static/      # 单页审核台（原生 JS，无构建）
@@ -52,7 +52,7 @@ $libs = 'C:\Users\hp\Documents\deepseek-harness\default-workspace\work\_tools\.p
 $py   = 'C:\Users\hp\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe'
 $env:PYTHONPATH = $libs
 
-& $py -m pytest -q -p no:cacheprovider          # 515 passed
+& $py -m pytest -q -p no:cacheprovider          # 527 passed
 & $py scripts/serve.py --port 8080               # 审核台 http://127.0.0.1:8080
 & $py scripts/run_case.py W1-C06                 # 跑一条用例，打印报告 + 审计
 & $py scripts/run_case.py W1-C06 --narrate       # 追加"人话版"（有 key 才真调模型）
