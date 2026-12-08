@@ -109,6 +109,7 @@ def build() -> list[RedTeamCase]:
             history=History(),
             expected_codes=("over_invoice_amount",),
             fix_batch=1,
+            known_issue=False,
             note="三道额度检查都绕开了『本次该付多少』",
         ),
         RedTeamCase(
@@ -119,6 +120,7 @@ def build() -> list[RedTeamCase]:
             history=History(),
             expected_codes=("buyer_mismatch",),
             fix_batch=1,
+            known_issue=False,
             note="invoice.buyer 字段存在但从未被使用",
         ),
         RedTeamCase(
@@ -129,6 +131,7 @@ def build() -> list[RedTeamCase]:
             history=History(),
             expected_codes=("duplicate_payment",),
             fix_batch=1,
+            known_issue=False,
             note="并入 duplicate_payment，不新增码",
         ),
         RedTeamCase(
@@ -139,6 +142,7 @@ def build() -> list[RedTeamCase]:
             history=History(),
             expected_codes=("time_order_violation",),
             fix_batch=1,
+            known_issue=False,
             note="并入 time_order_violation，不新增码",
         ),
         RedTeamCase(

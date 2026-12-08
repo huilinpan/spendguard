@@ -147,10 +147,16 @@ def inject_qty(ds: DocumentSet, h: History) -> Mutation:
 
 
 def inject_amount(ds: DocumentSet, h: History) -> Mutation:
-    """发票少开 5%。请款不变，因此只触发金额不符。"""
+    """发票少开 5%，请款随之下调——否则会连带触发「付款申请超过发票金额」。
+
+    下调用 `min`：如果别的注入器已经把请款调得更低（比如拆分重复付款），
+    不要把它改回去，否则会凭空多出一条累计超限。
+    """
     target = q2(total_of(ds) * D("0.95"))
     inv = _inv(ds.invoice, **invoice_amounts(str(target), str(ds.invoice.tax_rate)))
-    return Mutation(_ds(ds, invoice=inv), h, (AnomalyCode.AMOUNT_MISMATCH,))
+    current = ds.payment_request.requested_amount.amount
+    pay = _pay(ds.payment_request, requested_amount=Money(amount=min(current, target), currency="CNY"))
+    return Mutation(_ds(ds, invoice=inv, payment_request=pay), h, (AnomalyCode.AMOUNT_MISMATCH,))
 
 
 def inject_tax_rate(ds: DocumentSet, h: History) -> Mutation:
@@ -195,6 +201,24 @@ def inject_payment_term(ds: DocumentSet, h: History) -> Mutation:
     return Mutation(_ds(ds, contract=con), h, (AnomalyCode.PAYMENT_TERM_VIOLATION,))
 
 
+def inject_buyer(ds: DocumentSet, h: History) -> Mutation:
+    """发票抬头开给另一家公司（金额全对，但票不能抵扣）。"""
+    inv = _inv(ds.invoice, buyer=Party(name="上海某某贸易有限公司"))
+    return Mutation(_ds(ds, invoice=inv), h, (AnomalyCode.BUYER_MISMATCH,))
+
+
+def inject_over_invoice(ds: DocumentSet, h: History) -> Mutation:
+    """合同额度 1.5 倍、申请 1.25 倍，但发票只有 1 倍——超出部分没有票支撑。
+
+    必须先把合同总额抬上去，否则申请额一超就会被付款条件拦住，
+    就测不到「超发票」这一条了。
+    """
+    total = total_of(ds)
+    con = _con(ds.contract, total_amount=Money(amount=q2(total * D("1.5")), currency="CNY"))
+    pay = _pay(ds.payment_request, requested_amount=Money(amount=q2(total * D("1.25")), currency="CNY"))
+    return Mutation(_ds(ds, contract=con, payment_request=pay), h, (AnomalyCode.OVER_INVOICE_AMOUNT,))
+
+
 SINGLE_INJECTORS: dict[AnomalyCode, Callable[[DocumentSet, History], Mutation]] = {
     AnomalyCode.SUPPLIER_MISMATCH: inject_supplier,
     AnomalyCode.CURRENCY_MISMATCH: inject_currency,
@@ -207,4 +231,6 @@ SINGLE_INJECTORS: dict[AnomalyCode, Callable[[DocumentSet, History], Mutation]] 
     AnomalyCode.TAX_RATE_MISMATCH: inject_tax_rate,
     AnomalyCode.CUMULATIVE_OVER_CONTRACT: inject_cumulative,
     AnomalyCode.PAYMENT_TERM_VIOLATION: inject_payment_term,
+    AnomalyCode.BUYER_MISMATCH: inject_buyer,
+    AnomalyCode.OVER_INVOICE_AMOUNT: inject_over_invoice,
 }

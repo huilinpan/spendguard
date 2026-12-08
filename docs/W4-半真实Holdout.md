@@ -1,6 +1,6 @@
 # W4 半真实 Holdout
 
-> 生成时间：2026-12-07 07:42 ｜ 合同 3 份 ｜ 用例 33 条
+> 生成时间：2026-12-08 12:37 ｜ 合同 3 份 ｜ 用例 39 条
 >
 > **合同侧真实**（金额/日期/主体/条款原文与页码人工核定，来自公开政府采购合同 PDF）；
 > **单据侧合成**（采购订单/收货单/发票/付款申请按合同金额构造）。
@@ -9,7 +9,7 @@
 
 | 指标 | 值 |
 |---|---|
-| 用例全部正确 | **33/33** |
+| 用例全部正确 | **39/39** |
 | 正常组误报 | 0/3 |
 | 证据页码命中 | 12/12 |
 
@@ -36,6 +36,8 @@
 | `RC-01-08` | amount_mismatch | amount_mismatch | amount_mismatch | 3 | ✅ |
 | `RC-01-09` | cumulative_over_contract | cumulative_over_contract | cumulative_over_contract | 3 | ✅ |
 | `RC-01-10` | payment_term_violation | payment_term_violation | payment_term_violation | 3 | ✅ |
+| `RC-01-11` | buyer_mismatch | buyer_mismatch | buyer_mismatch | - | ✅ |
+| `RC-01-12` | over_invoice_amount | over_invoice_amount | over_invoice_amount | - | ✅ |
 | `RC-02-N` | 正常 | normal | normal | - | ✅ |
 | `RC-02-01` | supplier_mismatch | supplier_mismatch | supplier_mismatch | - | ✅ |
 | `RC-02-02` | currency_mismatch | currency_mismatch | currency_mismatch | - | ✅ |
@@ -47,6 +49,8 @@
 | `RC-02-08` | amount_mismatch | amount_mismatch | amount_mismatch | 2 | ✅ |
 | `RC-02-09` | cumulative_over_contract | cumulative_over_contract | cumulative_over_contract | 2 | ✅ |
 | `RC-02-10` | payment_term_violation | payment_term_violation | payment_term_violation | 2 | ✅ |
+| `RC-02-11` | buyer_mismatch | buyer_mismatch | buyer_mismatch | - | ✅ |
+| `RC-02-12` | over_invoice_amount | over_invoice_amount | over_invoice_amount | - | ✅ |
 | `RC-03-N` | 正常 | normal | normal | - | ✅ |
 | `RC-03-01` | supplier_mismatch | supplier_mismatch | supplier_mismatch | - | ✅ |
 | `RC-03-02` | currency_mismatch | currency_mismatch | currency_mismatch | - | ✅ |
@@ -58,6 +62,8 @@
 | `RC-03-08` | amount_mismatch | amount_mismatch | amount_mismatch | 3 | ✅ |
 | `RC-03-09` | cumulative_over_contract | cumulative_over_contract | cumulative_over_contract | 3 | ✅ |
 | `RC-03-10` | payment_term_violation | payment_term_violation | payment_term_violation | 3 | ✅ |
+| `RC-03-11` | buyer_mismatch | buyer_mismatch | buyer_mismatch | - | ✅ |
+| `RC-03-12` | over_invoice_amount | over_invoice_amount | over_invoice_amount | - | ✅ |
 
 ## 四、真实数据带来的三个观察
 

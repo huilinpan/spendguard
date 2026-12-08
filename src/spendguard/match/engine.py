@@ -164,6 +164,19 @@ def _detect_time_order(ds: DocumentSet, hist: History, cfg: MatchConfig) -> list
                 message=f"开票日 {inv.issued_on} 早于收货日 {gr.received_on}（先票后货需合同支持）",
             )
         ]
+    # 收货早于下单 = 补单/倒签，常见于先干活后补流程
+    if gr is not None and gr.received_on < ds.purchase_order.created_on:
+        return [
+            _mk(
+                AnomalyCode.TIME_ORDER_VIOLATION,
+                field_path="purchase_order.created_on",
+                expected=f"<= {gr.received_on}",
+                actual=str(ds.purchase_order.created_on),
+                message=(
+                    f"收货日 {gr.received_on} 早于订单创建日 {ds.purchase_order.created_on}（先收货后补单）"
+                ),
+            )
+        ]
     later = [d for d in ds.documents() if d.issued_on > ds.as_of]
     if later:
         d = later[0]
@@ -180,7 +193,20 @@ def _detect_time_order(ds: DocumentSet, hist: History, cfg: MatchConfig) -> list
 
 
 def _detect_duplicate(ds: DocumentSet, hist: History, cfg: MatchConfig) -> list[Finding]:
-    hits = hist.duplicated(ds.payment_request.invoice_nos, ds.as_of, cfg.duplicate_window_days)
+    nos = ds.payment_request.invoice_nos
+    # 先查"本次申请内部"重复：账本可能延迟，但请求自己就矛盾
+    if len(set(nos)) < len(nos):
+        dup = sorted({n for n in nos if nos.count(n) > 1})
+        return [
+            _mk(
+                AnomalyCode.DUPLICATE_PAYMENT,
+                field_path="payment_request.invoice_nos",
+                expected="每张发票只出现一次",
+                actual=f"{len(nos)} 条记录含重复：{dup}",
+                message=f"同一发票在本次申请内重复出现：{dup}",
+            )
+        ]
+    hits = hist.duplicated(nos, ds.as_of, cfg.duplicate_window_days)
     if not hits:
         return []
     h = hits[0]
@@ -349,6 +375,41 @@ def _detect_payment_term(ds: DocumentSet, hist: History, cfg: MatchConfig) -> li
     ]
 
 
+def _detect_buyer(ds: DocumentSet, hist: History, cfg: MatchConfig) -> list[Finding]:
+    """发票抬头必须是合同甲方：抬头错了，票不能抵扣，钱还可能付错主体。"""
+    inv, con = ds.invoice.buyer, ds.contract.buyer
+    if inv.same_as(con):
+        return []
+    return [
+        _mk(
+            AnomalyCode.BUYER_MISMATCH,
+            field_path="invoice.buyer",
+            expected=con.name,
+            actual=inv.name,
+            message=f"发票购买方与合同甲方不一致：{inv.name} ≠ {con.name}",
+        )
+    ]
+
+
+def _detect_over_invoice(ds: DocumentSet, hist: History, cfg: MatchConfig) -> list[Finding]:
+    """本次申请不得超出发票价税合计。"""
+    invoice_amount = ds.invoice.amount_incl_tax.amount
+    requested = ds.payment_request.requested_amount.amount
+    diff = requested - invoice_amount
+    if diff <= cfg.abs_amount_tolerance:
+        return []
+    return [
+        _mk(
+            AnomalyCode.OVER_INVOICE_AMOUNT,
+            field_path="payment_request.requested_amount",
+            expected=str(invoice_amount),
+            actual=str(requested),
+            delta=str(diff),
+            message=f"付款申请 {requested} 超过发票价税合计 {invoice_amount}，多出 {diff}",
+        )
+    ]
+
+
 # 顺序与矩阵 priority 一致
 DETECTORS = (
     _detect_supplier,
@@ -362,6 +423,8 @@ DETECTORS = (
     _detect_tax_rate,
     _detect_cumulative,
     _detect_payment_term,
+    _detect_buyer,
+    _detect_over_invoice,
 )
 
 

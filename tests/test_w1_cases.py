@@ -29,8 +29,17 @@ def test_ids_are_unique() -> None:
 
 
 def test_every_exception_code_is_covered() -> None:
+    """W1 是 2026-11 的 30 条构造集，覆盖当时矩阵的 11 类。
+
+    2026-12 新增的 `buyer_mismatch` / `over_invoice_amount` 由 W3 的 150 条覆盖
+    （见 `test_w3_dataset.py`），这里不做回溯补题，避免改历史基线。
+    """
+    legacy_codes = set(EXCEPTION_CODES) - {
+        AnomalyCode.BUYER_MISMATCH,
+        AnomalyCode.OVER_INVOICE_AMOUNT,
+    }
     covered = {code for c in ALL_CASES for code in c.expected_codes}
-    assert set(EXCEPTION_CODES) <= covered, f"缺少覆盖：{set(EXCEPTION_CODES) - covered}"
+    assert legacy_codes <= covered, f"缺少覆盖：{legacy_codes - covered}"
 
 
 def test_single_cases_have_exactly_one_exception() -> None:

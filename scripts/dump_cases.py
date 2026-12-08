@@ -52,7 +52,12 @@ def main(check_only: bool = False) -> int:
         "",
         f"- 用例分布：" + "、".join(f"{k} {v}" for k, v in by_group.items()),
         f"- 难度分布：" + "、".join(f"{k} {v}" for k, v in by_difficulty.items()),
-        f"- 异常类型覆盖：**{len(covered & set(EXCEPTION_CODES))}/{len(EXCEPTION_CODES)}**",
+        f"- 异常类型覆盖：**{len(covered & set(EXCEPTION_CODES))}/{len(EXCEPTION_CODES)}**"
+        + (
+            "（W1 集定稿于 2026-11，新增的 buyer_mismatch / over_invoice_amount 由 W3 的 150 条覆盖）"
+            if len(covered & set(EXCEPTION_CODES)) < len(EXCEPTION_CODES)
+            else ""
+        ),
         "",
         "## 二、逐条结果",
         "",

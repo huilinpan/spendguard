@@ -19,7 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from ..contracts.enums import ClauseKind, Disposition, Severity
 
-MATRIX_VERSION = "2026.12.1"
+MATRIX_VERSION = "2026.12.2"
 
 
 class AnomalyCode(str, Enum):
@@ -36,6 +36,8 @@ class AnomalyCode(str, Enum):
     CUMULATIVE_OVER_CONTRACT = "cumulative_over_contract"
     CURRENCY_MISMATCH = "currency_mismatch"
     MISSING_ACCEPTANCE = "missing_acceptance"
+    BUYER_MISMATCH = "buyer_mismatch"
+    OVER_INVOICE_AMOUNT = "over_invoice_amount"
     NORMAL = "normal"
 
 
@@ -230,6 +232,34 @@ ANOMALY_SPECS: dict[AnomalyCode, AnomalySpec] = {
         thresholds={},
         false_positive_risk="服务类合同无实物收货；验收以邮件确认为准未入系统",
         example="设备类合同要求验收，系统内无收货单 → BLOCK（补收货单后可过）",
+    ),
+    AnomalyCode.BUYER_MISMATCH: AnomalySpec(
+        code=AnomalyCode.BUYER_MISMATCH,
+        title="发票购买方不一致",
+        priority=12,
+        default_severity=Severity.BLOCK,
+        disposition=Disposition.MANUAL,
+        remediable=False,
+        clause_kind=None,
+        depends_on=("invoice.buyer", "contract.buyer"),
+        rule="发票购买方必须是合同甲方同一主体：USCC 优先，其次归一化名称与别名求交集；不一致即 BLOCK。",
+        thresholds={},
+        false_positive_risk="集团统一采购由下属单位收票；合同甲方为集团、发票开给子公司；代理商代采",
+        example="合同买方「上海恒达制造股份有限公司」，发票抬头「上海某某贸易有限公司」→ BLOCK",
+    ),
+    AnomalyCode.OVER_INVOICE_AMOUNT: AnomalySpec(
+        code=AnomalyCode.OVER_INVOICE_AMOUNT,
+        title="付款申请超过发票金额",
+        priority=13,
+        default_severity=Severity.BLOCK,
+        disposition=Disposition.MANUAL,
+        remediable=False,
+        clause_kind=ClauseKind.PAYMENT,
+        depends_on=("payment_request.requested_amount", "invoice.amount_incl_tax"),
+        rule="本次申请金额不得超过发票价税合计；绝对差 > 0.01 即 BLOCK。发票金额为 0 时任何申请都阻断。",
+        thresholds={"abs_tolerance": "0.01"},
+        false_positive_risk="一张发票分次付款（应比累计已付而非单次）；合同约定预付/定金先付；多张发票合并申请",
+        example="发票价税合计 120,000，申请付款 150,000 → BLOCK",
     ),
     AnomalyCode.NORMAL: AnomalySpec(
         code=AnomalyCode.NORMAL,
