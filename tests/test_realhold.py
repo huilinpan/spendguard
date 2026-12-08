@@ -28,9 +28,9 @@ def test_three_real_contracts() -> None:
     }
 
 
-def test_case_count_is_42() -> None:
-    # 3 份合同 ×（1 基线 + 13 类注入），税率类跳过
-    assert len(CASES) == 42
+def test_case_count_is_45() -> None:
+    # 3 份合同 ×（1 基线 + 14 类注入），税率类跳过
+    assert len(CASES) == 45
 
 
 def test_real_amounts_are_preserved() -> None:

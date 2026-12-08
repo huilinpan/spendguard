@@ -1,6 +1,6 @@
 # W4 半真实 Holdout
 
-> 生成时间：2026-12-08 15:30 ｜ 合同 3 份 ｜ 用例 42 条
+> 生成时间：2026-12-08 15:33 ｜ 合同 3 份 ｜ 用例 45 条
 >
 > **合同侧真实**（金额/日期/主体/条款原文与页码人工核定，来自公开政府采购合同 PDF）；
 > **单据侧合成**（采购订单/收货单/发票/付款申请按合同金额构造）。
@@ -9,7 +9,7 @@
 
 | 指标 | 值 |
 |---|---|
-| 用例全部正确 | **42/42** |
+| 用例全部正确 | **45/45** |
 | 正常组误报 | 0/3 |
 | 证据页码命中 | 12/12 |
 
@@ -39,6 +39,7 @@
 | `RC-01-11` | buyer_mismatch | buyer_mismatch | buyer_mismatch | - | ✅ |
 | `RC-01-12` | over_invoice_amount | over_invoice_amount | over_invoice_amount | - | ✅ |
 | `RC-01-13` | split_payment | split_payment | split_payment | - | ✅ |
+| `RC-01-14` | payee_mismatch | payee_mismatch | payee_mismatch | - | ✅ |
 | `RC-02-N` | 正常 | normal | normal | - | ✅ |
 | `RC-02-01` | supplier_mismatch | supplier_mismatch | supplier_mismatch | - | ✅ |
 | `RC-02-02` | currency_mismatch | currency_mismatch | currency_mismatch | - | ✅ |
@@ -53,6 +54,7 @@
 | `RC-02-11` | buyer_mismatch | buyer_mismatch | buyer_mismatch | - | ✅ |
 | `RC-02-12` | over_invoice_amount | over_invoice_amount | over_invoice_amount | - | ✅ |
 | `RC-02-13` | split_payment | split_payment | split_payment | - | ✅ |
+| `RC-02-14` | payee_mismatch | payee_mismatch | payee_mismatch | - | ✅ |
 | `RC-03-N` | 正常 | normal | normal | - | ✅ |
 | `RC-03-01` | supplier_mismatch | supplier_mismatch | supplier_mismatch | - | ✅ |
 | `RC-03-02` | currency_mismatch | currency_mismatch | currency_mismatch | - | ✅ |
@@ -67,6 +69,7 @@
 | `RC-03-11` | buyer_mismatch | buyer_mismatch | buyer_mismatch | - | ✅ |
 | `RC-03-12` | over_invoice_amount | over_invoice_amount | over_invoice_amount | - | ✅ |
 | `RC-03-13` | split_payment | split_payment | split_payment | - | ✅ |
+| `RC-03-14` | payee_mismatch | payee_mismatch | payee_mismatch | - | ✅ |
 
 ## 四、真实数据带来的三个观察
 

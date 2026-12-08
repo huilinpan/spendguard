@@ -22,8 +22,8 @@ from spendguard.match.anomaly import (
 
 
 def test_code_counts() -> None:
-    assert len(ANOMALY_CODES) == 15
-    assert len(EXCEPTION_CODES) == 14
+    assert len(ANOMALY_CODES) == 16
+    assert len(EXCEPTION_CODES) == 15
     assert AnomalyCode.NORMAL not in EXCEPTION_CODES
 
 
@@ -65,10 +65,10 @@ def test_thresholds_are_decimal_strings() -> None:
 
 
 def test_all_exceptions_default_to_block() -> None:
-    """14 类异常默认全是阻断；AMOUNT_MISMATCH 只有在容差内才降级为 WARN，
+    """15 类异常默认全是阻断；AMOUNT_MISMATCH 只有在容差内才降级为 WARN，
     那是引擎的判定结果，不改这里的默认值。"""
     blocking = blocking_codes()
-    assert len(blocking) == 14
+    assert len(blocking) == 15
     assert set(blocking) == set(EXCEPTION_CODES)
     assert AnomalyCode.NORMAL not in blocking
 

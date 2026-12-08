@@ -1,4 +1,4 @@
-"""异常注入器：在**结构合法**的单据集上精确制造一类异常。
+﻿"""异常注入器：在**结构合法**的单据集上精确制造一类异常。
 
 关键设计：注入器只改"该改的那个字段"，保证其余部分依然自洽（否则会被契约层直接拒掉，
 或者连带触发别的异常，把 ground truth 弄脏）。
@@ -22,6 +22,7 @@ from ..contracts import (
     Money,
     PaidRecord,
     Party,
+    PayeeAccount,
     PaymentRequest,
     PaymentTerm,
     PaymentTrigger,
@@ -249,6 +250,23 @@ def inject_gr_before_po(ds: DocumentSet, h: History) -> Mutation:
     return Mutation(_ds(ds, purchase_order=po2), h, (AnomalyCode.TIME_ORDER_VIOLATION,))
 
 
+def inject_payee(ds: DocumentSet, h: History) -> Mutation:
+    """合同约定账户 vs 本次打款账户不一致（典型 BEC：供应商邮箱被盗后改账号）。"""
+    agreed = PayeeAccount(
+        bank_name="工商银行北京分行",
+        account_no="6222020000000001",
+        account_name=ds.contract.supplier.name,
+    )
+    actual = PayeeAccount(
+        bank_name="建设银行上海分行",
+        account_no="6227000000000002",
+        account_name=ds.contract.supplier.name,
+    )
+    con = _con(ds.contract, payee_account=agreed)
+    pay = _pay(ds.payment_request, payee_account=actual)
+    return Mutation(_ds(ds, contract=con, payment_request=pay), h, (AnomalyCode.PAYEE_MISMATCH,))
+
+
 SINGLE_INJECTORS: dict[AnomalyCode, Callable[[DocumentSet, History], Mutation]] = {
     AnomalyCode.SUPPLIER_MISMATCH: inject_supplier,
     AnomalyCode.CURRENCY_MISMATCH: inject_currency,
@@ -264,6 +282,7 @@ SINGLE_INJECTORS: dict[AnomalyCode, Callable[[DocumentSet, History], Mutation]] 
     AnomalyCode.BUYER_MISMATCH: inject_buyer,
     AnomalyCode.OVER_INVOICE_AMOUNT: inject_over_invoice,
     AnomalyCode.SPLIT_PAYMENT: inject_split_payment,
+    AnomalyCode.PAYEE_MISMATCH: inject_payee,
 }
 
 
@@ -275,4 +294,5 @@ AUTH_INJECTORS: dict[AnomalyCode, Callable[[DocumentSet, History], Mutation]] = 
     AnomalyCode.TIME_ORDER_VIOLATION: inject_gr_before_po,
     AnomalyCode.CONTRACT_EXPIRED: inject_expired,
     AnomalyCode.SPLIT_PAYMENT: inject_split_payment,
+    AnomalyCode.PAYEE_MISMATCH: inject_payee,
 }

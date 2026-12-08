@@ -345,7 +345,8 @@ def due_amount(ds: DocumentSet) -> Decimal:
     ADVANCE：始终应付；
     DELIVERY / ACCEPTANCE：有收货单且 收货日 + 天数 <= as_of 时应付；
     INVOICE：开票日 + 天数 <= as_of 时应付；
-    FIXED_DATE / MONTHLY：没有锚点日期，MVP 不计入（W2 再接合同日期）。
+    FIXED_DATE：锚点日期 + 天数 <= as_of 时应付（锚点缺失则不计，避免凭空给额度）；
+    MONTHLY：没有可靠的月度锚点，MVP 不计入。
     """
     total = ds.contract.total_amount.amount
     gr = ds.goods_receipt
@@ -358,6 +359,9 @@ def due_amount(ds: DocumentSet) -> Decimal:
                 accrued += total * t.ratio
         elif t.trigger is PaymentTrigger.INVOICE:
             if ds.invoice.issued_on + timedelta(days=t.days_after_trigger) <= ds.as_of:
+                accrued += total * t.ratio
+        elif t.trigger is PaymentTrigger.FIXED_DATE:
+            if t.anchor_date is not None and t.anchor_date + timedelta(days=t.days_after_trigger) <= ds.as_of:
                 accrued += total * t.ratio
     return q2(min(accrued, total))
 
@@ -453,6 +457,28 @@ def _detect_split_payment(ds: DocumentSet, hist: History, cfg: MatchConfig) -> l
     ]
 
 
+def _detect_payee(ds: DocumentSet, hist: History, cfg: MatchConfig) -> list[Finding]:
+    """收款账户必须与合同一致——账户变更诈骗是单笔损失最大的一类。"""
+    agreed = ds.contract.payee_account
+    actual = ds.payment_request.payee_account
+    if agreed is None or actual is None:
+        return []  # 缺一侧不判，交给批次 4 的软校验报"数据不完整"
+    if agreed.same_as(actual):
+        return []
+    return [
+        _mk(
+            AnomalyCode.PAYEE_MISMATCH,
+            field_path="payment_request.payee_account",
+            expected=f"{agreed.bank_name} {agreed.masked}",
+            actual=f"{actual.bank_name} {actual.masked}",
+            message=(
+                f"收款账户与合同不一致：合同为 {agreed.bank_name} {agreed.masked}，"
+                f"本次打款为 {actual.bank_name} {actual.masked}"
+            ),
+        )
+    ]
+
+
 # 顺序与矩阵 priority 一致
 DETECTORS = (
     _detect_supplier,
@@ -469,6 +495,7 @@ DETECTORS = (
     _detect_buyer,
     _detect_over_invoice,
     _detect_split_payment,
+    _detect_payee,
 )
 
 

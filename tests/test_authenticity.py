@@ -1,4 +1,4 @@
-"""真实性套件测试：既要拦住，也不能污染一致性判定。"""
+﻿"""真实性套件测试：既要拦住，也不能污染一致性判定。"""
 
 from __future__ import annotations
 
@@ -17,9 +17,9 @@ MANIFEST = DATA.parent / "authenticity_manifest.json"
 
 
 def test_case_count_and_types() -> None:
-    assert len(AUTH_CASES) == 24
-    assert len(LOSS_TYPES) == 6
-    assert len({c.case_id for c in AUTH_CASES}) == 24
+    assert len(AUTH_CASES) == 28
+    assert len(LOSS_TYPES) == 7
+    assert len({c.case_id for c in AUTH_CASES}) == 28
 
 
 def test_dataset_sha_matches_manifest() -> None:

@@ -1,4 +1,4 @@
-"""数据契约层：五类单据 + 金额 + 结论。"""
+﻿"""数据契约层：五类单据 + 金额 + 结论。"""
 
 from .documents import (
     Clause,
@@ -9,6 +9,7 @@ from .documents import (
     Invoice,
     LineItem,
     Party,
+    PayeeAccount,
     PaymentRequest,
     PaymentTerm,
     PurchaseOrder,
@@ -38,6 +39,7 @@ __all__ = [
     "Money",
     "PaidRecord",
     "Party",
+    "PayeeAccount",
     "PaymentRequest",
     "PaymentTerm",
     "PaymentTrigger",

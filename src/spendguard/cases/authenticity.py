@@ -1,4 +1,4 @@
-"""真实性套件：**数字全部对得上、但事情是假的**。
+﻿"""真实性套件：**数字全部对得上、但事情是假的**。
 
 与 W3 注入集的区别：
 - W3 测「不一致能不能被发现」（金额差、数量差、税率差…）；
@@ -39,6 +39,7 @@ LOSS_TYPES: dict[AnomalyCode, str] = {
     AnomalyCode.TIME_ORDER_VIOLATION: "倒签（先收货后补单）",
     AnomalyCode.CONTRACT_EXPIRED: "过期合同开票",
     AnomalyCode.SPLIT_PAYMENT: "拆分规避审批",
+    AnomalyCode.PAYEE_MISMATCH: "账户变更（诈骗）",
 }
 
 

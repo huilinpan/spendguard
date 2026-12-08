@@ -115,6 +115,31 @@ class PaymentTerm(BaseModel):
     trigger: PaymentTrigger
     days_after_trigger: int = Field(default=0, ge=0, le=3650)
     cap_amount: Money | None = None
+    anchor_date: date | None = Field(
+        default=None,
+        description="FIXED_DATE / MONTHLY 类条款的锚点日期（如租赁期满日）；无锚点则无法计入应付",
+    )
+
+
+class PayeeAccount(BaseModel):
+    """收款账户。比对用 account_no + 归一化户名，展示一律脱敏。"""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    bank_name: str = Field(min_length=1, max_length=100)
+    account_no: str = Field(pattern=r"^\d{8,32}$")
+    account_name: str = Field(min_length=1, max_length=200)
+
+    @property
+    def masked(self) -> str:
+        tail = self.account_no[-4:]
+        return "*" * max(0, len(self.account_no) - 4) + tail
+
+    def same_as(self, other: "PayeeAccount") -> bool:
+        return (
+            self.account_no == other.account_no
+            and normalize_party_name(self.account_name) == normalize_party_name(other.account_name)
+        )
 
 
 class ReceiptLine(BaseModel):
@@ -171,6 +196,9 @@ class Contract(DocBase):
     tax_rate: Rate | None = None
     payment_terms: tuple[PaymentTerm, ...] = ()
     requires_acceptance: bool = True
+    payee_account: PayeeAccount | None = Field(
+        default=None, description="合同约定的收款账户；付款账户与它不一致是重点风控项"
+    )
     clauses: tuple[Clause, ...] = ()
     line_items: tuple[LineItem, ...] = ()
 
@@ -292,6 +320,9 @@ class PaymentRequest(DocBase):
     contract_no: str | None = None
     requested_amount: Money
     bank_account_tail: str | None = Field(default=None, pattern=r"^\d{4}$")
+    payee_account: PayeeAccount | None = Field(
+        default=None, description="本次实际要打款的账户；与合同约定不一致需拦截"
+    )
 
 
 # ---------------------------------------------------------------- 单据集

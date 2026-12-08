@@ -38,6 +38,7 @@ def test_every_exception_code_is_covered() -> None:
         AnomalyCode.BUYER_MISMATCH,
         AnomalyCode.OVER_INVOICE_AMOUNT,
         AnomalyCode.SPLIT_PAYMENT,
+        AnomalyCode.PAYEE_MISMATCH,
     }
     covered = {code for c in ALL_CASES for code in c.expected_codes}
     assert legacy_codes <= covered, f"缺少覆盖：{legacy_codes - covered}"

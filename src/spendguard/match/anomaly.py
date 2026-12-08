@@ -19,7 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from ..contracts.enums import ClauseKind, Disposition, Severity
 
-MATRIX_VERSION = "2026.12.3"
+MATRIX_VERSION = "2026.12.4"
 
 
 class AnomalyCode(str, Enum):
@@ -39,6 +39,7 @@ class AnomalyCode(str, Enum):
     BUYER_MISMATCH = "buyer_mismatch"
     OVER_INVOICE_AMOUNT = "over_invoice_amount"
     SPLIT_PAYMENT = "split_payment"
+    PAYEE_MISMATCH = "payee_mismatch"
     NORMAL = "normal"
 
 
@@ -281,6 +282,21 @@ ANOMALY_SPECS: dict[AnomalyCode, AnomalySpec] = {
         thresholds={"approval_line": "2000", "window_days": "30"},
         false_positive_risk="月结/订阅类正常分期；同一供应商不同合同的独立小额采购；账本缺供应商字段时无法聚合",
         example="历史已付 1,999 + 本次 1,999 = 3,998 ≥ 2,000 → BLOCK",
+    ),
+    AnomalyCode.PAYEE_MISMATCH: AnomalySpec(
+        code=AnomalyCode.PAYEE_MISMATCH,
+        title="收款账户与合同不符",
+        priority=15,
+        default_severity=Severity.BLOCK,
+        disposition=Disposition.MANUAL,
+        remediable=False,
+        clause_kind=ClauseKind.PAYMENT,
+        depends_on=("contract.payee_account", "payment_request.payee_account"),
+        rule="付款申请的收款账号与户名必须与合同约定一致（账号精确、户名归一化后比对）；"
+        "任一侧缺失时不判定（属数据不完整，另由软校验处理）。",
+        thresholds={},
+        false_positive_risk="合同期内供应商正常变更账户并已备案；集团统一收付由母公司代收；账户升级换号",
+        example="合同账户尾号 0001，付款申请尾号 0002 → BLOCK",
     ),
     AnomalyCode.NORMAL: AnomalySpec(
         code=AnomalyCode.NORMAL,
