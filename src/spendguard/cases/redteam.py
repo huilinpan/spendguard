@@ -1,4 +1,4 @@
-﻿"""红队用例：这些场景**当前会被放行**，是已知缺陷的证据，不是系统能力。
+"""红队用例：这些场景**当前会被放行**，是已知缺陷的证据，不是系统能力。
 
 设计要点：
 - `known_issue=True` 表示"缺陷仍未修"，测试断言它**必须继续复现**；
@@ -171,6 +171,7 @@ def build() -> list[RedTeamCase]:
             history=History(),
             expected_codes=("data_incomplete",),
             fix_batch=4,
+            known_issue=False,
             note="契约层无法凭空产生税率，转成『数据不完整』提示",
         ),
     ]

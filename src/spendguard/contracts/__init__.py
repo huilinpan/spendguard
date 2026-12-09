@@ -17,12 +17,15 @@ from .documents import (
     content_hash,
     normalize_party_name,
 )
+from .approval import Approval, ApprovalLog
 from .enums import ClauseKind, Disposition, DocType, PaymentTrigger, Severity
 from .findings import Finding, Verdict
 from .history import History, PaidRecord
 from .money import Currency, Money, q2
 
 __all__ = [
+    "Approval",
+    "ApprovalLog",
     "Clause",
     "ClauseKind",
     "Contract",

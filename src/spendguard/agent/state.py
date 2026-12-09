@@ -46,6 +46,9 @@ class AgentResult(BaseModel):
     audit: tuple[dict[str, Any], ...]
     budget_calls: int
     budget_tokens: int
+    quality: tuple[Finding, ...] = Field(
+        default=(), description="数据质量提示（INFO）：哪些检查因缺字段被跳过"
+    )
 
     @property
     def codes(self) -> set[str]:

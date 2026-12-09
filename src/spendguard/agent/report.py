@@ -24,6 +24,7 @@ def render_report(
     disposition: Disposition,
     audit_calls: int = 0,
     budget_calls: int = 0,
+    quality: tuple[Finding, ...] = (),
 ) -> str:
     blocking = [f for f in findings if f.severity is Severity.BLOCK]
     lines = [
@@ -58,6 +59,12 @@ def render_report(
         for e in evidence:
             page = f"（第 {e.page} 页）" if e.page else ""
             lines.append(f"- **{e.ref}**{page}：{e.text}")
+        lines.append("")
+
+    if quality:
+        lines += ["## 数据质量（未执行的检查）", ""]
+        for q in quality:
+            lines.append(f"- `{q.field_path}`：{q.message}")
         lines.append("")
 
     return "\n".join(lines)

@@ -19,7 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from ..contracts.enums import ClauseKind, Disposition, Severity
 
-MATRIX_VERSION = "2026.12.4"
+MATRIX_VERSION = "2026.12.5"
 
 
 class AnomalyCode(str, Enum):
@@ -40,11 +40,20 @@ class AnomalyCode(str, Enum):
     OVER_INVOICE_AMOUNT = "over_invoice_amount"
     SPLIT_PAYMENT = "split_payment"
     PAYEE_MISMATCH = "payee_mismatch"
+    DATA_INCOMPLETE = "data_incomplete"
+    DATA_INVALID = "data_invalid"
     NORMAL = "normal"
 
 
 ANOMALY_CODES: tuple[AnomalyCode, ...] = tuple(AnomalyCode)
-EXCEPTION_CODES: tuple[AnomalyCode, ...] = tuple(c for c in ANOMALY_CODES if c is not AnomalyCode.NORMAL)
+
+# 数据质量类：不判"业务对错"，只说明"这条没查成"。不影响阻断与否。
+QUALITY_CODES: tuple[AnomalyCode, ...] = (AnomalyCode.DATA_INCOMPLETE, AnomalyCode.DATA_INVALID)
+
+# 业务异常：用于覆盖率统计与评测召回
+EXCEPTION_CODES: tuple[AnomalyCode, ...] = tuple(
+    c for c in ANOMALY_CODES if c is not AnomalyCode.NORMAL and c not in QUALITY_CODES
+)
 
 
 class AnomalySpec(BaseModel):
@@ -297,6 +306,36 @@ ANOMALY_SPECS: dict[AnomalyCode, AnomalySpec] = {
         thresholds={},
         false_positive_risk="合同期内供应商正常变更账户并已备案；集团统一收付由母公司代收；账户升级换号",
         example="合同账户尾号 0001，付款申请尾号 0002 → BLOCK",
+    ),
+    AnomalyCode.DATA_INCOMPLETE: AnomalySpec(
+        code=AnomalyCode.DATA_INCOMPLETE,
+        title="数据不完整（相关检查已跳过）",
+        priority=90,
+        default_severity=Severity.INFO,
+        disposition=Disposition.PASS,
+        remediable=False,
+        clause_kind=None,
+        depends_on=("contract.tax_rate", "contract.payee_account", "payment_request.payee_account"),
+        rule="关键字段缺失导致某项检查无法执行时，如实标出「哪一项没查」，但不阻断付款。"
+        "缺失不等于异常，沉默才是风险。",
+        thresholds={},
+        false_positive_risk="老合同本就没有税率/账户字段；数据来自不同系统版本",
+        example="合同未约定税率 → 税率一致性未校验（不影响本单通过）",
+    ),
+    AnomalyCode.DATA_INVALID: AnomalySpec(
+        code=AnomalyCode.DATA_INVALID,
+        title="单据结构非法（无法进入判定）",
+        priority=91,
+        default_severity=Severity.BLOCK,
+        disposition=Disposition.MANUAL,
+        remediable=True,
+        clause_kind=None,
+        depends_on=("document_set",),
+        rule="单据无法通过契约校验（缺字段、类型错、引用断裂）时，转成一条可读的发现项，"
+        "而不是抛异常让整条链路中断。",
+        thresholds={},
+        false_positive_risk="上游系统字段变更未同步；脏数据清洗不彻底",
+        example="收货单的订单号与订单不一致 → 无法匹配，转人工补数据",
     ),
     AnomalyCode.NORMAL: AnomalySpec(
         code=AnomalyCode.NORMAL,

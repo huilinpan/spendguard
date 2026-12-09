@@ -1,4 +1,4 @@
-"""红队用例回归：断言"已知缺陷仍在复现"，修复后会主动报警。
+﻿"""红队用例回归：断言"已知缺陷仍在复现"，修复后会主动报警。
 
 规则：
 - `known_issue=True`  → 断言缺陷**仍被放行**（期望码未被命中）
@@ -13,13 +13,13 @@ from __future__ import annotations
 import pytest
 
 from spendguard.cases.redteam import BY_ID, REDTEAM_CASES
-from spendguard.match.engine import evaluate
+from spendguard.match.softcheck import assess
 
 IDS = [c.case_id for c in REDTEAM_CASES]
 
 
 def _hits(case) -> set[str]:
-    actual = {f.code for f in evaluate(case.document_set, case.history).findings}
+    actual = {f.code for f in assess(case.document_set, case.history).findings}
     return set(case.expected_codes) & actual
 
 

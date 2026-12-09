@@ -12,6 +12,7 @@ from typing import Any
 
 from ..contracts import Disposition, DocumentSet, Finding, History, Verdict
 from ..match.anomaly import AnomalyCode
+from ..match.softcheck import incomplete_findings
 from .harness import AuditRecord, Budget, Harness
 from .minigraph import CompiledGraph, Checkpointer, StateGraph
 from .report import render_report
@@ -80,6 +81,7 @@ def build_graph(h: Harness, checkpointer: Checkpointer | None = None) -> Compile
         return {"disposition": verdict.top_disposition, "steps": _step(state, "decide")}
 
     def commit(state: dict[str, Any]) -> dict[str, Any]:
+        quality = tuple(incomplete_findings(state["document_set"]))
         report = render_report(
             case_id=state["case_id"],
             findings=tuple(state.get("findings", [])),
@@ -87,8 +89,9 @@ def build_graph(h: Harness, checkpointer: Checkpointer | None = None) -> Compile
             disposition=state["disposition"],
             audit_calls=len(h.records),
             budget_calls=h.budget.max_calls,
+            quality=quality,
         )
-        return {"report": report, "steps": _step(state, "commit")}
+        return {"report": report, "quality": quality, "steps": _step(state, "commit")}
 
     g = StateGraph()
     g.add_node("intake", intake)
@@ -143,6 +146,7 @@ def run_case(
         audit=tuple(r.model_dump() for r in harness.records),
         budget_calls=harness.budget.calls,
         budget_tokens=harness.budget.tokens,
+        quality=tuple(state.get("quality", ())),
     )
 
 

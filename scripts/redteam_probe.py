@@ -1,4 +1,4 @@
-"""红队探针：打印 6 个已知缺陷的当前状态（放行 / 已拦）。
+﻿"""红队探针：打印 6 个已知缺陷的当前状态（放行 / 已拦）。
 
     python scripts/redteam_probe.py            # 表格
     python scripts/redteam_probe.py --strict   # 有已修复项时返回非 0（CI 用）
@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from spendguard.cases.redteam import REDTEAM_CASES  # noqa: E402
-from spendguard.match.engine import evaluate  # noqa: E402
+from spendguard.match.softcheck import assess  # noqa: E402
 
 
 def main(strict: bool = False) -> int:
@@ -29,7 +29,7 @@ def main(strict: bool = False) -> int:
     flipped: list[str] = []
     fixed: list[str] = []
     for c in REDTEAM_CASES:
-        actual = {f.code for f in evaluate(c.document_set, c.history).findings}
+        actual = {f.code for f in assess(c.document_set, c.history).findings}
         hit = set(c.expected_codes) & actual
         blocked = hit == set(c.expected_codes)
         state = "✅ 已拦" if blocked else "❌ 放行"

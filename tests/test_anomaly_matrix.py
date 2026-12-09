@@ -22,7 +22,7 @@ from spendguard.match.anomaly import (
 
 
 def test_code_counts() -> None:
-    assert len(ANOMALY_CODES) == 16
+    assert len(ANOMALY_CODES) == 18
     assert len(EXCEPTION_CODES) == 15
     assert AnomalyCode.NORMAL not in EXCEPTION_CODES
 
@@ -68,15 +68,20 @@ def test_all_exceptions_default_to_block() -> None:
     """15 类异常默认全是阻断；AMOUNT_MISMATCH 只有在容差内才降级为 WARN，
     那是引擎的判定结果，不改这里的默认值。"""
     blocking = blocking_codes()
-    assert len(blocking) == 15
-    assert set(blocking) == set(EXCEPTION_CODES)
+    # DATA_INVALID 也阻断（数据坏了不能付），但它属于质量类，不进 EXCEPTION_CODES
+    assert set(blocking) == set(EXCEPTION_CODES) | {AnomalyCode.DATA_INVALID}
+    assert len(blocking) == 16
     assert AnomalyCode.NORMAL not in blocking
 
 
 def test_only_qty_and_acceptance_are_remediable() -> None:
     """可补正的只有两类；其余必须人工或拒绝，这是处置建议的硬约束。"""
     remediable = {c for c, s in ANOMALY_SPECS.items() if s.remediable}
-    assert remediable == {AnomalyCode.QTY_MISMATCH, AnomalyCode.MISSING_ACCEPTANCE}
+    assert remediable == {
+        AnomalyCode.QTY_MISMATCH,
+        AnomalyCode.MISSING_ACCEPTANCE,
+        AnomalyCode.DATA_INVALID,
+    }
 
 
 def test_every_spec_declares_dependencies() -> None:
