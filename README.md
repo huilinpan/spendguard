@@ -1,4 +1,4 @@
-﻿# SpendGuard
+# SpendGuard
 
 **企业支出合规 Agent：从合同到付款，做三方匹配。**
 
@@ -10,6 +10,8 @@
 >
 > **在线 Demo**：https://spendguard-115w.onrender.com （免费实例休眠后首次访问需 30–60 秒）
 > **仓库**：https://github.com/huilinpan/spendguard
+> **配套项目 [SpendKit](https://github.com/huilinpan/spendkit)**：把本项目的审核能力发布成标准 MCP Server（6 工具），
+> Claude / Cline / Cherry Studio 可直接接入 —— **本仓库是工具的使用方，SpendKit 是工具的供给方。**
 >
 > 本地启动：`python scripts/serve.py --port 8080` → http://127.0.0.1:8080
 
