@@ -86,6 +86,31 @@ $env:PYTHONPATH = $libs
 > 换到你自己有 Python 的机器时：`pip install pydantic pytest` 后直接 `pytest` 即可，
 > `pyproject.toml` 里已配置 `pythonpath = ["src"]`。
 
+## MCP 服务：把审核能力交给别的 Agent
+
+同一套引擎，通过标准 MCP 协议对外暴露，Claude / Cline / Cherry Studio 等客户端可直接接入：
+
+```bash
+PYTHONPATH=src python -m spendguard.mcp                      # stdio（客户端拉起）
+PYTHONPATH=src python -m spendguard.mcp --http --port 8099   # Streamable HTTP
+```
+
+| 工具 | 作用 |
+|---|---|
+| `review_document_set` | 跑完整五单审核，返回能否付款、逐条问题、合同依据 |
+| `cite_clause` | 按条款号取原文 + 页码 |
+| `list_anomaly_codes` | 异常矩阵（码 / 优先级 / 严重度 / 规则） |
+| `normalize_money` | 金额归一（含中文大写） |
+
+三个资源（用例列表 / 单条完整结果 / 异常矩阵）+ 一个提示词（标准审核流程）。
+
+**关键点：工具背后就是本仓库的引擎**——不是另写一套演示逻辑。
+`tests/test_mcp_tools.py` 里有一条测试专门断言"MCP 输出 == 审核台 API 输出"，防止两条路径漂移。
+
+> 2026.12 合并说明：这部分能力原先是一个独立仓库 SpendKit，因为它的业务判定是本项目的精简复刻，
+> 两套逻辑并存会带来口径漂移风险，故合并进来、删掉演示工具（`check_budget` / `verify_invoice`
+> 底层是假数据）、并让工具直接调真引擎。
+
 ## 两条设计红线
 
 1. **契约层不裁决业务**：金额不符、数量不符不在这里报错，交给 `match/` 产出 Finding。

@@ -115,6 +115,14 @@ def get_case(case_id: str) -> dict[str, Any]:
     }
 
 
+def load_documents(case_id: str) -> tuple[DocumentSet, History]:
+    """按 case_id 取出契约化的单据与历史账本。
+
+    供 MCP 层等外部消费者使用（工具需要读合同条款原文，而 list/get_case 只给判定结果）。
+    """
+    rec = _record(case_id)
+    return DocumentSet.model_validate(rec["document_set"]), History.model_validate(rec["history"])
+
 def run_narrative(case_id: str) -> dict[str, Any]:
     rec = _record(case_id)
     ds = DocumentSet.model_validate(rec["document_set"])
