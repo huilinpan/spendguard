@@ -1,5 +1,7 @@
 # SpendGuard
 
+[![CI](https://github.com/huilinpan/spendguard/actions/workflows/ci.yml/badge.svg)](https://github.com/huilinpan/spendguard/actions/workflows/ci.yml)
+
 **企业支出合规 Agent：从合同到付款，做三方匹配。**
 
 输入一套单据（合同 → 采购订单 → 收货单 → 发票 → 付款申请），输出：
