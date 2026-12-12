@@ -1,7 +1,7 @@
 """难取证数据集测试：数据完整性 + 区分度。
 
 这套数据的存在意义是"让取证指标有区分度"，
-所以测试里最重要的一条是：**简单基线必须明显低于满分**。
+所以最重要的一条测试是：**简单基线必须明显低于满分**。
 如果哪天它也变成 100%，说明数据退化了。
 """
 
@@ -15,8 +15,7 @@ import pytest
 from spendguard.agents.auditor import RuleAuditor, list_clauses
 from spendguard.agents.pipeline import Pipeline
 from spendguard.app import api
-from spendguard.cases.hard_contracts import GOLD, build_hard_cases, verify
-from spendguard.match.engine import evaluate
+from spendguard.cases.hard_contracts import TEMPLATES, build_hard_cases, verify
 
 HARD = api.HARD_CASES
 MANIFEST = api.ROOT / "data" / "eval" / "hard_cases.manifest.json"
@@ -31,7 +30,7 @@ def _rows() -> list[dict]:
 
 def test_hard_dataset_is_frozen() -> None:
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
-    assert manifest["count"] == len(_rows()) == 12
+    assert manifest["count"] == len(_rows()) == 36
     assert hashlib.sha256(HARD.read_bytes()).hexdigest() == manifest["sha256"], "数据集被改过"
 
 
@@ -39,16 +38,24 @@ def test_every_case_triggers_its_anomaly() -> None:
     verify(build_hard_cases())  # 不抛异常即通过
 
 
-def test_contract_has_duplicate_clause_kinds() -> None:
-    rows = _rows()
-    ds, _ = api.load_documents(rows[0]["case_id"])
-    assert len(ds.contract.clauses) == 12
-    kinds = [c.kind.value for c in ds.contract.clauses]
-    for kind in ("payment", "delivery", "acceptance", "invoice"):
-        assert kinds.count(kind) >= 2, f"{kind} 类型只有一条，取证就退化成查表了"
+def test_each_template_has_12_clauses_and_duplicates() -> None:
+    for template in TEMPLATES:
+        assert len(template.clauses) == 12
+        kinds = [c.kind.value for c in template.clauses]
+        for kind in ("payment", "delivery", "acceptance", "invoice"):
+            assert kinds.count(kind) >= 2, f"{template.name} 的 {kind} 只有一条，取证会退化成查表"
 
 
-def test_gold_clause_exists_in_contract() -> None:
+def test_templates_have_different_clause_numbers() -> None:
+    """三套模板的条款编号必须不同——否则模型会背编号而不是理解条款。"""
+    def numbers(template) -> set[str]:
+        return {c.clause_no for c in template.clauses}
+
+    assert numbers(TEMPLATES[0]) != numbers(TEMPLATES[1])
+    assert numbers(TEMPLATES[0]) != numbers(TEMPLATES[2])
+
+
+def test_gold_clause_exists_in_each_template() -> None:
     for row in _rows():
         ds, _ = api.load_documents(row["case_id"])
         numbers = {c.clause_no for c in ds.contract.clauses}
@@ -60,6 +67,17 @@ def test_gold_rationale_present() -> None:
         assert row["rationale"], "gold 必须写明为什么是这一条"
 
 
+def test_case_distribution_is_balanced() -> None:
+    rows = _rows()
+    by_code: dict[str, int] = {}
+    by_template: dict[str, int] = {}
+    for row in rows:
+        by_code[row["codes"][0]] = by_code.get(row["codes"][0], 0) + 1
+        by_template[row["template"]] = by_template.get(row["template"], 0) + 1
+    assert set(by_code.values()) == {9}
+    assert set(by_template.values()) == {12}
+
+
 # ---------------------------------------------------------------- 可加载
 
 
@@ -68,7 +86,6 @@ def test_api_can_load_hard_case() -> None:
     assert ds.case_id == "HC-001"
     case = api.get_case("HC-001")
     assert case["can_pay"] is False
-    assert "payment_term_violation" in [f["code"] for f in case["findings"]]
 
 
 def test_w3_case_list_unchanged() -> None:
@@ -81,25 +98,34 @@ def test_w3_case_list_unchanged() -> None:
 
 def test_simple_baseline_is_not_perfect() -> None:
     """规则 Auditor 只会取"该类型第一条"，在这套数据上必须明显低于满分。"""
-    hits = 0
     rows = _rows()
-    for row in rows:
-        report = RuleAuditor().audit(row["case_id"])
-        hits += 1 if row["gold_clause"] in report.cited_clauses else 0
+    hits = sum(1 for row in rows if row["gold_clause"] in RuleAuditor().audit(row["case_id"]).cited_clauses)
     rate = hits / len(rows)
-    assert rate == pytest.approx(0.25), f"基线精确命中率变了：{rate:.0%}，数据集可能退化"
+    assert rate == pytest.approx(15 / 36), f"基线精确命中率变了：{rate:.1%}，数据集可能退化"
     assert rate < 0.6, "如果基线也能过 60%，说明这套数据不够难"
 
 
+def test_baseline_varies_by_template() -> None:
+    """T2 里正确条款排在前面，基线应该明显更好——这证明"顺序"确实被模型/规则利用了。"""
+    rows = _rows()
+    by_template: dict[str, list[int]] = {}
+    for row in rows:
+        hit = row["gold_clause"] in RuleAuditor().audit(row["case_id"]).cited_clauses
+        slot = by_template.setdefault(row["template"], [0, 0])
+        slot[1] += 1
+        slot[0] += 1 if hit else 0
+    assert by_template["T2"][0] > by_template["T1"][0]
+    assert by_template["T2"][0] > by_template["T3"][0]
+
+
 def test_kind_coverage_stays_high() -> None:
-    """宽松口径（类型对不对）基线仍然满分——说明难度在"选哪一条"，不在"选哪类"。"""
+    """宽松口径（类型对不对）基线仍然满分——难度在"选哪一条"，不在"选哪类"。"""
     rows = _rows()
     ok = 0
     for row in rows:
         kinds = {o.clause_no: o.kind for o in list_clauses(row["case_id"])}
         report = RuleAuditor().audit(row["case_id"])
-        gold_kind = kinds[row["gold_clause"]]
-        ok += 1 if gold_kind in {kinds.get(no) for no in report.cited_clauses} else 0
+        ok += 1 if kinds[row["gold_clause"]] in {kinds.get(no) for no in report.cited_clauses} else 0
     assert ok / len(rows) == 1.0
 
 

@@ -1,0 +1,164 @@
+{
+  "policy": "hybrid",
+  "model": "glm-5.4",
+  "runs": 2,
+  "cases": 36,
+  "exact_all_mean": 0.9444,
+  "exact_all_range": [
+    0.9167,
+    0.9722
+  ],
+  "exact_audited_mean": 0.9444,
+  "exact_audited_range": [
+    0.9167,
+    0.9722
+  ],
+  "kind_audited_mean": 1.0,
+  "skipped_mean": 0,
+  "invalid_total": 1,
+  "avg_steps_mean": 3.51,
+  "per_run": [
+    {
+      "cases": 36,
+      "audited": 36,
+      "skipped": 0,
+      "exact_all": 0.9166666666666666,
+      "exact_audited": 0.9166666666666666,
+      "kind_audited": 1.0,
+      "invalid": 0,
+      "avg_cited": 1.5277777777777777,
+      "avg_steps": 3.5277777777777777,
+      "escalate": 0,
+      "by_code": {
+        "payment_term_violation": {
+          "hit": 7,
+          "total": 9
+        },
+        "tax_rate_mismatch": {
+          "hit": 9,
+          "total": 9
+        },
+        "qty_mismatch": {
+          "hit": 8,
+          "total": 9
+        },
+        "missing_acceptance": {
+          "hit": 9,
+          "total": 9
+        }
+      },
+      "by_template": {
+        "T1": {
+          "hit": 12,
+          "total": 12
+        },
+        "T2": {
+          "hit": 11,
+          "total": 12
+        },
+        "T3": {
+          "hit": 10,
+          "total": 12
+        }
+      },
+      "misses": [
+        {
+          "case_id": "HC-014",
+          "template": "T2",
+          "gold": "4.1",
+          "gold_kind": "payment",
+          "cited": [
+            "4.2"
+          ],
+          "cited_kinds": [
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-026",
+          "template": "T3",
+          "gold": "5.2",
+          "gold_kind": "payment",
+          "cited": [
+            "5.1"
+          ],
+          "cited_kinds": [
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-033",
+          "template": "T3",
+          "gold": "6.2",
+          "gold_kind": "delivery",
+          "cited": [
+            "6.1",
+            "5.1"
+          ],
+          "cited_kinds": [
+            "delivery",
+            "payment"
+          ]
+        }
+      ]
+    },
+    {
+      "cases": 36,
+      "audited": 36,
+      "skipped": 0,
+      "exact_all": 0.9722222222222222,
+      "exact_audited": 0.9722222222222222,
+      "kind_audited": 1.0,
+      "invalid": 1,
+      "avg_cited": 1.5,
+      "avg_steps": 3.5,
+      "escalate": 0,
+      "by_code": {
+        "payment_term_violation": {
+          "hit": 8,
+          "total": 9
+        },
+        "tax_rate_mismatch": {
+          "hit": 9,
+          "total": 9
+        },
+        "qty_mismatch": {
+          "hit": 9,
+          "total": 9
+        },
+        "missing_acceptance": {
+          "hit": 9,
+          "total": 9
+        }
+      },
+      "by_template": {
+        "T1": {
+          "hit": 11,
+          "total": 12
+        },
+        "T2": {
+          "hit": 12,
+          "total": 12
+        },
+        "T3": {
+          "hit": 12,
+          "total": 12
+        }
+      },
+      "misses": [
+        {
+          "case_id": "HC-003",
+          "template": "T1",
+          "gold": "3.2",
+          "gold_kind": "payment",
+          "cited": [
+            "3.1"
+          ],
+          "cited_kinds": [
+            "payment"
+          ]
+        }
+      ]
+    }
+  ]
+}

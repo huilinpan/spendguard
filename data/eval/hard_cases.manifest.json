@@ -1,11 +1,11 @@
 {
   "version": "2026.12.1",
-  "count": 12,
-  "sha256": "45e796ed70f0b72bbfd8fe14074b606c7aed795660eecbb9791a71819ee595b5",
+  "count": 36,
+  "sha256": "68de6460e8eb0112dec90339cc71863c179bd780c490a02df62a754c02b2ed88",
   "by_code": {
-    "payment_term_violation": 4,
-    "qty_mismatch": 2,
-    "tax_rate_mismatch": 3,
-    "missing_acceptance": 3
+    "qty_mismatch": 9,
+    "tax_rate_mismatch": 9,
+    "payment_term_violation": 9,
+    "missing_acceptance": 9
   }
 }

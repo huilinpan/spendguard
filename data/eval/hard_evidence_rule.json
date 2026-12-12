@@ -1,139 +1,987 @@
 {
   "policy": "rule",
   "model": "rule",
-  "cases": 12,
-  "exact_gold_hit": 0.25,
-  "kind_coverage": 1.0,
-  "invalid_citations": 0,
-  "avg_cited": 1.42,
-  "avg_steps": 3.42,
-  "escalate": 0,
-  "by_code": {
-    "payment_term_violation": {
-      "hit": 0,
-      "total": 4
-    },
-    "tax_rate_mismatch": {
-      "hit": 0,
-      "total": 3
-    },
-    "qty_mismatch": {
-      "hit": 0,
-      "total": 2
-    },
-    "missing_acceptance": {
-      "hit": 3,
-      "total": 3
-    }
-  },
-  "misses": [
+  "runs": 3,
+  "cases": 36,
+  "exact_all_mean": 0.4167,
+  "exact_all_range": [
+    0.4167,
+    0.4167
+  ],
+  "exact_audited_mean": 0.4167,
+  "exact_audited_range": [
+    0.4167,
+    0.4167
+  ],
+  "kind_audited_mean": 1.0,
+  "skipped_mean": 0,
+  "invalid_total": 0,
+  "avg_steps_mean": 3.5,
+  "per_run": [
     {
-      "case_id": "HC-001",
-      "gold": "3.2",
-      "gold_kind": "payment",
-      "cited": [
-        "3.1"
-      ],
-      "cited_kinds": [
-        "payment"
+      "cases": 36,
+      "audited": 36,
+      "skipped": 0,
+      "exact_all": 0.4166666666666667,
+      "exact_audited": 0.4166666666666667,
+      "kind_audited": 1.0,
+      "invalid": 0,
+      "avg_cited": 1.5,
+      "avg_steps": 3.5,
+      "escalate": 0,
+      "by_code": {
+        "payment_term_violation": {
+          "hit": 3,
+          "total": 9
+        },
+        "tax_rate_mismatch": {
+          "hit": 3,
+          "total": 9
+        },
+        "qty_mismatch": {
+          "hit": 3,
+          "total": 9
+        },
+        "missing_acceptance": {
+          "hit": 6,
+          "total": 9
+        }
+      },
+      "by_template": {
+        "T1": {
+          "hit": 3,
+          "total": 12
+        },
+        "T2": {
+          "hit": 9,
+          "total": 12
+        },
+        "T3": {
+          "hit": 3,
+          "total": 12
+        }
+      },
+      "misses": [
+        {
+          "case_id": "HC-001",
+          "template": "T1",
+          "gold": "3.2",
+          "gold_kind": "payment",
+          "cited": [
+            "3.1"
+          ],
+          "cited_kinds": [
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-002",
+          "template": "T1",
+          "gold": "3.2",
+          "gold_kind": "payment",
+          "cited": [
+            "3.1"
+          ],
+          "cited_kinds": [
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-003",
+          "template": "T1",
+          "gold": "3.2",
+          "gold_kind": "payment",
+          "cited": [
+            "3.1"
+          ],
+          "cited_kinds": [
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-004",
+          "template": "T1",
+          "gold": "6.2",
+          "gold_kind": "invoice",
+          "cited": [
+            "6.1",
+            "3.1"
+          ],
+          "cited_kinds": [
+            "invoice",
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-005",
+          "template": "T1",
+          "gold": "6.2",
+          "gold_kind": "invoice",
+          "cited": [
+            "6.1",
+            "3.1"
+          ],
+          "cited_kinds": [
+            "invoice",
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-006",
+          "template": "T1",
+          "gold": "6.2",
+          "gold_kind": "invoice",
+          "cited": [
+            "6.1",
+            "3.1"
+          ],
+          "cited_kinds": [
+            "invoice",
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-007",
+          "template": "T1",
+          "gold": "4.2",
+          "gold_kind": "delivery",
+          "cited": [
+            "4.1",
+            "3.1"
+          ],
+          "cited_kinds": [
+            "delivery",
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-008",
+          "template": "T1",
+          "gold": "4.2",
+          "gold_kind": "delivery",
+          "cited": [
+            "4.1",
+            "3.1"
+          ],
+          "cited_kinds": [
+            "delivery",
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-009",
+          "template": "T1",
+          "gold": "4.2",
+          "gold_kind": "delivery",
+          "cited": [
+            "4.1",
+            "3.1"
+          ],
+          "cited_kinds": [
+            "delivery",
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-022",
+          "template": "T2",
+          "gold": "8.2",
+          "gold_kind": "acceptance",
+          "cited": [
+            "8.1"
+          ],
+          "cited_kinds": [
+            "acceptance"
+          ]
+        },
+        {
+          "case_id": "HC-023",
+          "template": "T2",
+          "gold": "8.2",
+          "gold_kind": "acceptance",
+          "cited": [
+            "8.1"
+          ],
+          "cited_kinds": [
+            "acceptance"
+          ]
+        },
+        {
+          "case_id": "HC-024",
+          "template": "T2",
+          "gold": "8.2",
+          "gold_kind": "acceptance",
+          "cited": [
+            "8.1"
+          ],
+          "cited_kinds": [
+            "acceptance"
+          ]
+        },
+        {
+          "case_id": "HC-025",
+          "template": "T3",
+          "gold": "5.2",
+          "gold_kind": "payment",
+          "cited": [
+            "5.1"
+          ],
+          "cited_kinds": [
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-026",
+          "template": "T3",
+          "gold": "5.2",
+          "gold_kind": "payment",
+          "cited": [
+            "5.1"
+          ],
+          "cited_kinds": [
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-027",
+          "template": "T3",
+          "gold": "5.2",
+          "gold_kind": "payment",
+          "cited": [
+            "5.1"
+          ],
+          "cited_kinds": [
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-028",
+          "template": "T3",
+          "gold": "8.2",
+          "gold_kind": "invoice",
+          "cited": [
+            "8.1",
+            "5.1"
+          ],
+          "cited_kinds": [
+            "invoice",
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-029",
+          "template": "T3",
+          "gold": "8.2",
+          "gold_kind": "invoice",
+          "cited": [
+            "8.1",
+            "5.1"
+          ],
+          "cited_kinds": [
+            "invoice",
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-030",
+          "template": "T3",
+          "gold": "8.2",
+          "gold_kind": "invoice",
+          "cited": [
+            "8.1",
+            "5.1"
+          ],
+          "cited_kinds": [
+            "invoice",
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-031",
+          "template": "T3",
+          "gold": "6.2",
+          "gold_kind": "delivery",
+          "cited": [
+            "6.1",
+            "5.1"
+          ],
+          "cited_kinds": [
+            "delivery",
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-032",
+          "template": "T3",
+          "gold": "6.2",
+          "gold_kind": "delivery",
+          "cited": [
+            "6.1",
+            "5.1"
+          ],
+          "cited_kinds": [
+            "delivery",
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-033",
+          "template": "T3",
+          "gold": "6.2",
+          "gold_kind": "delivery",
+          "cited": [
+            "6.1",
+            "5.1"
+          ],
+          "cited_kinds": [
+            "delivery",
+            "payment"
+          ]
+        }
       ]
     },
     {
-      "case_id": "HC-002",
-      "gold": "3.2",
-      "gold_kind": "payment",
-      "cited": [
-        "3.1"
-      ],
-      "cited_kinds": [
-        "payment"
+      "cases": 36,
+      "audited": 36,
+      "skipped": 0,
+      "exact_all": 0.4166666666666667,
+      "exact_audited": 0.4166666666666667,
+      "kind_audited": 1.0,
+      "invalid": 0,
+      "avg_cited": 1.5,
+      "avg_steps": 3.5,
+      "escalate": 0,
+      "by_code": {
+        "payment_term_violation": {
+          "hit": 3,
+          "total": 9
+        },
+        "tax_rate_mismatch": {
+          "hit": 3,
+          "total": 9
+        },
+        "qty_mismatch": {
+          "hit": 3,
+          "total": 9
+        },
+        "missing_acceptance": {
+          "hit": 6,
+          "total": 9
+        }
+      },
+      "by_template": {
+        "T1": {
+          "hit": 3,
+          "total": 12
+        },
+        "T2": {
+          "hit": 9,
+          "total": 12
+        },
+        "T3": {
+          "hit": 3,
+          "total": 12
+        }
+      },
+      "misses": [
+        {
+          "case_id": "HC-001",
+          "template": "T1",
+          "gold": "3.2",
+          "gold_kind": "payment",
+          "cited": [
+            "3.1"
+          ],
+          "cited_kinds": [
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-002",
+          "template": "T1",
+          "gold": "3.2",
+          "gold_kind": "payment",
+          "cited": [
+            "3.1"
+          ],
+          "cited_kinds": [
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-003",
+          "template": "T1",
+          "gold": "3.2",
+          "gold_kind": "payment",
+          "cited": [
+            "3.1"
+          ],
+          "cited_kinds": [
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-004",
+          "template": "T1",
+          "gold": "6.2",
+          "gold_kind": "invoice",
+          "cited": [
+            "6.1",
+            "3.1"
+          ],
+          "cited_kinds": [
+            "invoice",
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-005",
+          "template": "T1",
+          "gold": "6.2",
+          "gold_kind": "invoice",
+          "cited": [
+            "6.1",
+            "3.1"
+          ],
+          "cited_kinds": [
+            "invoice",
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-006",
+          "template": "T1",
+          "gold": "6.2",
+          "gold_kind": "invoice",
+          "cited": [
+            "6.1",
+            "3.1"
+          ],
+          "cited_kinds": [
+            "invoice",
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-007",
+          "template": "T1",
+          "gold": "4.2",
+          "gold_kind": "delivery",
+          "cited": [
+            "4.1",
+            "3.1"
+          ],
+          "cited_kinds": [
+            "delivery",
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-008",
+          "template": "T1",
+          "gold": "4.2",
+          "gold_kind": "delivery",
+          "cited": [
+            "4.1",
+            "3.1"
+          ],
+          "cited_kinds": [
+            "delivery",
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-009",
+          "template": "T1",
+          "gold": "4.2",
+          "gold_kind": "delivery",
+          "cited": [
+            "4.1",
+            "3.1"
+          ],
+          "cited_kinds": [
+            "delivery",
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-022",
+          "template": "T2",
+          "gold": "8.2",
+          "gold_kind": "acceptance",
+          "cited": [
+            "8.1"
+          ],
+          "cited_kinds": [
+            "acceptance"
+          ]
+        },
+        {
+          "case_id": "HC-023",
+          "template": "T2",
+          "gold": "8.2",
+          "gold_kind": "acceptance",
+          "cited": [
+            "8.1"
+          ],
+          "cited_kinds": [
+            "acceptance"
+          ]
+        },
+        {
+          "case_id": "HC-024",
+          "template": "T2",
+          "gold": "8.2",
+          "gold_kind": "acceptance",
+          "cited": [
+            "8.1"
+          ],
+          "cited_kinds": [
+            "acceptance"
+          ]
+        },
+        {
+          "case_id": "HC-025",
+          "template": "T3",
+          "gold": "5.2",
+          "gold_kind": "payment",
+          "cited": [
+            "5.1"
+          ],
+          "cited_kinds": [
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-026",
+          "template": "T3",
+          "gold": "5.2",
+          "gold_kind": "payment",
+          "cited": [
+            "5.1"
+          ],
+          "cited_kinds": [
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-027",
+          "template": "T3",
+          "gold": "5.2",
+          "gold_kind": "payment",
+          "cited": [
+            "5.1"
+          ],
+          "cited_kinds": [
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-028",
+          "template": "T3",
+          "gold": "8.2",
+          "gold_kind": "invoice",
+          "cited": [
+            "8.1",
+            "5.1"
+          ],
+          "cited_kinds": [
+            "invoice",
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-029",
+          "template": "T3",
+          "gold": "8.2",
+          "gold_kind": "invoice",
+          "cited": [
+            "8.1",
+            "5.1"
+          ],
+          "cited_kinds": [
+            "invoice",
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-030",
+          "template": "T3",
+          "gold": "8.2",
+          "gold_kind": "invoice",
+          "cited": [
+            "8.1",
+            "5.1"
+          ],
+          "cited_kinds": [
+            "invoice",
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-031",
+          "template": "T3",
+          "gold": "6.2",
+          "gold_kind": "delivery",
+          "cited": [
+            "6.1",
+            "5.1"
+          ],
+          "cited_kinds": [
+            "delivery",
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-032",
+          "template": "T3",
+          "gold": "6.2",
+          "gold_kind": "delivery",
+          "cited": [
+            "6.1",
+            "5.1"
+          ],
+          "cited_kinds": [
+            "delivery",
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-033",
+          "template": "T3",
+          "gold": "6.2",
+          "gold_kind": "delivery",
+          "cited": [
+            "6.1",
+            "5.1"
+          ],
+          "cited_kinds": [
+            "delivery",
+            "payment"
+          ]
+        }
       ]
     },
     {
-      "case_id": "HC-003",
-      "gold": "3.2",
-      "gold_kind": "payment",
-      "cited": [
-        "3.1"
-      ],
-      "cited_kinds": [
-        "payment"
-      ]
-    },
-    {
-      "case_id": "HC-004",
-      "gold": "3.2",
-      "gold_kind": "payment",
-      "cited": [
-        "3.1"
-      ],
-      "cited_kinds": [
-        "payment"
-      ]
-    },
-    {
-      "case_id": "HC-005",
-      "gold": "6.2",
-      "gold_kind": "invoice",
-      "cited": [
-        "6.1",
-        "3.1"
-      ],
-      "cited_kinds": [
-        "invoice",
-        "payment"
-      ]
-    },
-    {
-      "case_id": "HC-006",
-      "gold": "6.2",
-      "gold_kind": "invoice",
-      "cited": [
-        "6.1",
-        "3.1"
-      ],
-      "cited_kinds": [
-        "invoice",
-        "payment"
-      ]
-    },
-    {
-      "case_id": "HC-007",
-      "gold": "6.2",
-      "gold_kind": "invoice",
-      "cited": [
-        "6.1",
-        "3.1"
-      ],
-      "cited_kinds": [
-        "invoice",
-        "payment"
-      ]
-    },
-    {
-      "case_id": "HC-008",
-      "gold": "4.2",
-      "gold_kind": "delivery",
-      "cited": [
-        "4.1",
-        "3.1"
-      ],
-      "cited_kinds": [
-        "delivery",
-        "payment"
-      ]
-    },
-    {
-      "case_id": "HC-009",
-      "gold": "4.2",
-      "gold_kind": "delivery",
-      "cited": [
-        "4.1",
-        "3.1"
-      ],
-      "cited_kinds": [
-        "delivery",
-        "payment"
+      "cases": 36,
+      "audited": 36,
+      "skipped": 0,
+      "exact_all": 0.4166666666666667,
+      "exact_audited": 0.4166666666666667,
+      "kind_audited": 1.0,
+      "invalid": 0,
+      "avg_cited": 1.5,
+      "avg_steps": 3.5,
+      "escalate": 0,
+      "by_code": {
+        "payment_term_violation": {
+          "hit": 3,
+          "total": 9
+        },
+        "tax_rate_mismatch": {
+          "hit": 3,
+          "total": 9
+        },
+        "qty_mismatch": {
+          "hit": 3,
+          "total": 9
+        },
+        "missing_acceptance": {
+          "hit": 6,
+          "total": 9
+        }
+      },
+      "by_template": {
+        "T1": {
+          "hit": 3,
+          "total": 12
+        },
+        "T2": {
+          "hit": 9,
+          "total": 12
+        },
+        "T3": {
+          "hit": 3,
+          "total": 12
+        }
+      },
+      "misses": [
+        {
+          "case_id": "HC-001",
+          "template": "T1",
+          "gold": "3.2",
+          "gold_kind": "payment",
+          "cited": [
+            "3.1"
+          ],
+          "cited_kinds": [
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-002",
+          "template": "T1",
+          "gold": "3.2",
+          "gold_kind": "payment",
+          "cited": [
+            "3.1"
+          ],
+          "cited_kinds": [
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-003",
+          "template": "T1",
+          "gold": "3.2",
+          "gold_kind": "payment",
+          "cited": [
+            "3.1"
+          ],
+          "cited_kinds": [
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-004",
+          "template": "T1",
+          "gold": "6.2",
+          "gold_kind": "invoice",
+          "cited": [
+            "6.1",
+            "3.1"
+          ],
+          "cited_kinds": [
+            "invoice",
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-005",
+          "template": "T1",
+          "gold": "6.2",
+          "gold_kind": "invoice",
+          "cited": [
+            "6.1",
+            "3.1"
+          ],
+          "cited_kinds": [
+            "invoice",
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-006",
+          "template": "T1",
+          "gold": "6.2",
+          "gold_kind": "invoice",
+          "cited": [
+            "6.1",
+            "3.1"
+          ],
+          "cited_kinds": [
+            "invoice",
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-007",
+          "template": "T1",
+          "gold": "4.2",
+          "gold_kind": "delivery",
+          "cited": [
+            "4.1",
+            "3.1"
+          ],
+          "cited_kinds": [
+            "delivery",
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-008",
+          "template": "T1",
+          "gold": "4.2",
+          "gold_kind": "delivery",
+          "cited": [
+            "4.1",
+            "3.1"
+          ],
+          "cited_kinds": [
+            "delivery",
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-009",
+          "template": "T1",
+          "gold": "4.2",
+          "gold_kind": "delivery",
+          "cited": [
+            "4.1",
+            "3.1"
+          ],
+          "cited_kinds": [
+            "delivery",
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-022",
+          "template": "T2",
+          "gold": "8.2",
+          "gold_kind": "acceptance",
+          "cited": [
+            "8.1"
+          ],
+          "cited_kinds": [
+            "acceptance"
+          ]
+        },
+        {
+          "case_id": "HC-023",
+          "template": "T2",
+          "gold": "8.2",
+          "gold_kind": "acceptance",
+          "cited": [
+            "8.1"
+          ],
+          "cited_kinds": [
+            "acceptance"
+          ]
+        },
+        {
+          "case_id": "HC-024",
+          "template": "T2",
+          "gold": "8.2",
+          "gold_kind": "acceptance",
+          "cited": [
+            "8.1"
+          ],
+          "cited_kinds": [
+            "acceptance"
+          ]
+        },
+        {
+          "case_id": "HC-025",
+          "template": "T3",
+          "gold": "5.2",
+          "gold_kind": "payment",
+          "cited": [
+            "5.1"
+          ],
+          "cited_kinds": [
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-026",
+          "template": "T3",
+          "gold": "5.2",
+          "gold_kind": "payment",
+          "cited": [
+            "5.1"
+          ],
+          "cited_kinds": [
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-027",
+          "template": "T3",
+          "gold": "5.2",
+          "gold_kind": "payment",
+          "cited": [
+            "5.1"
+          ],
+          "cited_kinds": [
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-028",
+          "template": "T3",
+          "gold": "8.2",
+          "gold_kind": "invoice",
+          "cited": [
+            "8.1",
+            "5.1"
+          ],
+          "cited_kinds": [
+            "invoice",
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-029",
+          "template": "T3",
+          "gold": "8.2",
+          "gold_kind": "invoice",
+          "cited": [
+            "8.1",
+            "5.1"
+          ],
+          "cited_kinds": [
+            "invoice",
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-030",
+          "template": "T3",
+          "gold": "8.2",
+          "gold_kind": "invoice",
+          "cited": [
+            "8.1",
+            "5.1"
+          ],
+          "cited_kinds": [
+            "invoice",
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-031",
+          "template": "T3",
+          "gold": "6.2",
+          "gold_kind": "delivery",
+          "cited": [
+            "6.1",
+            "5.1"
+          ],
+          "cited_kinds": [
+            "delivery",
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-032",
+          "template": "T3",
+          "gold": "6.2",
+          "gold_kind": "delivery",
+          "cited": [
+            "6.1",
+            "5.1"
+          ],
+          "cited_kinds": [
+            "delivery",
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-033",
+          "template": "T3",
+          "gold": "6.2",
+          "gold_kind": "delivery",
+          "cited": [
+            "6.1",
+            "5.1"
+          ],
+          "cited_kinds": [
+            "delivery",
+            "payment"
+          ]
+        }
       ]
     }
   ]

@@ -1,54 +1,303 @@
 {
   "policy": "model",
   "model": "glm-5.4",
-  "cases": 12,
-  "exact_gold_hit": 0.75,
-  "kind_coverage": 0.8333,
-  "invalid_citations": 0,
-  "avg_cited": 1.33,
-  "avg_steps": 3.6,
-  "escalate": 0,
-  "by_code": {
-    "payment_term_violation": {
-      "hit": 3,
-      "total": 4
-    },
-    "tax_rate_mismatch": {
-      "hit": 3,
-      "total": 3
-    },
-    "qty_mismatch": {
-      "hit": 2,
-      "total": 2
-    },
-    "missing_acceptance": {
-      "hit": 1,
-      "total": 1
-    }
-  },
-  "misses": [
+  "runs": 3,
+  "cases": 36,
+  "exact_all_mean": 0.787,
+  "exact_all_range": [
+    0.75,
+    0.8056
+  ],
+  "exact_audited_mean": 0.9556,
+  "exact_audited_range": [
+    0.9,
+    1.0
+  ],
+  "kind_audited_mean": 1.0,
+  "skipped_mean": 6.33,
+  "invalid_total": 0,
+  "avg_steps_mean": 3.66,
+  "per_run": [
     {
-      "case_id": "HC-004",
-      "gold": "3.2",
-      "gold_kind": "payment",
-      "cited": [
-        "3.1"
-      ],
-      "cited_kinds": [
-        "payment"
+      "cases": 36,
+      "audited": 29,
+      "skipped": 7,
+      "exact_all": 0.8055555555555556,
+      "exact_audited": 1.0,
+      "kind_audited": 1.0,
+      "invalid": 0,
+      "avg_cited": 1.6896551724137931,
+      "avg_steps": 3.689655172413793,
+      "escalate": 0,
+      "by_code": {
+        "payment_term_violation": {
+          "hit": 9,
+          "total": 9
+        },
+        "tax_rate_mismatch": {
+          "hit": 9,
+          "total": 9
+        },
+        "qty_mismatch": {
+          "hit": 9,
+          "total": 9
+        },
+        "missing_acceptance": {
+          "hit": 2,
+          "total": 2
+        }
+      },
+      "by_template": {
+        "T1": {
+          "hit": 10,
+          "total": 10
+        },
+        "T2": {
+          "hit": 9,
+          "total": 9
+        },
+        "T3": {
+          "hit": 10,
+          "total": 10
+        }
+      },
+      "misses": [
+        {
+          "case_id": "HC-011",
+          "reason": "未进入审核",
+          "gold": "5.1"
+        },
+        {
+          "case_id": "HC-012",
+          "reason": "未进入审核",
+          "gold": "5.1"
+        },
+        {
+          "case_id": "HC-022",
+          "reason": "未进入审核",
+          "gold": "8.2"
+        },
+        {
+          "case_id": "HC-023",
+          "reason": "未进入审核",
+          "gold": "8.2"
+        },
+        {
+          "case_id": "HC-024",
+          "reason": "未进入审核",
+          "gold": "8.2"
+        },
+        {
+          "case_id": "HC-034",
+          "reason": "未进入审核",
+          "gold": "7.1"
+        },
+        {
+          "case_id": "HC-035",
+          "reason": "未进入审核",
+          "gold": "7.1"
+        }
       ]
     },
     {
-      "case_id": "HC-010",
-      "reason": "未进入审核",
-      "cited": [],
-      "gold": "5.1"
+      "cases": 36,
+      "audited": 30,
+      "skipped": 6,
+      "exact_all": 0.8055555555555556,
+      "exact_audited": 0.9666666666666667,
+      "kind_audited": 1.0,
+      "invalid": 0,
+      "avg_cited": 1.6666666666666667,
+      "avg_steps": 3.6666666666666665,
+      "escalate": 0,
+      "by_code": {
+        "payment_term_violation": {
+          "hit": 8,
+          "total": 9
+        },
+        "tax_rate_mismatch": {
+          "hit": 9,
+          "total": 9
+        },
+        "qty_mismatch": {
+          "hit": 9,
+          "total": 9
+        },
+        "missing_acceptance": {
+          "hit": 3,
+          "total": 3
+        }
+      },
+      "by_template": {
+        "T1": {
+          "hit": 10,
+          "total": 10
+        },
+        "T2": {
+          "hit": 10,
+          "total": 10
+        },
+        "T3": {
+          "hit": 9,
+          "total": 10
+        }
+      },
+      "misses": [
+        {
+          "case_id": "HC-010",
+          "reason": "未进入审核",
+          "gold": "5.1"
+        },
+        {
+          "case_id": "HC-011",
+          "reason": "未进入审核",
+          "gold": "5.1"
+        },
+        {
+          "case_id": "HC-022",
+          "reason": "未进入审核",
+          "gold": "8.2"
+        },
+        {
+          "case_id": "HC-024",
+          "reason": "未进入审核",
+          "gold": "8.2"
+        },
+        {
+          "case_id": "HC-025",
+          "template": "T3",
+          "gold": "5.2",
+          "gold_kind": "payment",
+          "cited": [
+            "5.1"
+          ],
+          "cited_kinds": [
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-034",
+          "reason": "未进入审核",
+          "gold": "7.1"
+        },
+        {
+          "case_id": "HC-035",
+          "reason": "未进入审核",
+          "gold": "7.1"
+        }
+      ]
     },
     {
-      "case_id": "HC-011",
-      "reason": "未进入审核",
-      "cited": [],
-      "gold": "5.1"
+      "cases": 36,
+      "audited": 30,
+      "skipped": 6,
+      "exact_all": 0.75,
+      "exact_audited": 0.9,
+      "kind_audited": 1.0,
+      "invalid": 0,
+      "avg_cited": 1.6333333333333333,
+      "avg_steps": 3.6333333333333333,
+      "escalate": 0,
+      "by_code": {
+        "payment_term_violation": {
+          "hit": 6,
+          "total": 9
+        },
+        "tax_rate_mismatch": {
+          "hit": 9,
+          "total": 9
+        },
+        "qty_mismatch": {
+          "hit": 9,
+          "total": 9
+        },
+        "missing_acceptance": {
+          "hit": 3,
+          "total": 3
+        }
+      },
+      "by_template": {
+        "T1": {
+          "hit": 8,
+          "total": 10
+        },
+        "T2": {
+          "hit": 9,
+          "total": 10
+        },
+        "T3": {
+          "hit": 10,
+          "total": 10
+        }
+      },
+      "misses": [
+        {
+          "case_id": "HC-001",
+          "template": "T1",
+          "gold": "3.2",
+          "gold_kind": "payment",
+          "cited": [
+            "3.1"
+          ],
+          "cited_kinds": [
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-003",
+          "template": "T1",
+          "gold": "3.2",
+          "gold_kind": "payment",
+          "cited": [
+            "3.1"
+          ],
+          "cited_kinds": [
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-010",
+          "reason": "未进入审核",
+          "gold": "5.1"
+        },
+        {
+          "case_id": "HC-012",
+          "reason": "未进入审核",
+          "gold": "5.1"
+        },
+        {
+          "case_id": "HC-014",
+          "template": "T2",
+          "gold": "4.1",
+          "gold_kind": "payment",
+          "cited": [
+            "4.2"
+          ],
+          "cited_kinds": [
+            "payment"
+          ]
+        },
+        {
+          "case_id": "HC-023",
+          "reason": "未进入审核",
+          "gold": "8.2"
+        },
+        {
+          "case_id": "HC-024",
+          "reason": "未进入审核",
+          "gold": "8.2"
+        },
+        {
+          "case_id": "HC-034",
+          "reason": "未进入审核",
+          "gold": "7.1"
+        },
+        {
+          "case_id": "HC-036",
+          "reason": "未进入审核",
+          "gold": "7.1"
+        }
+      ]
     }
   ]
 }
