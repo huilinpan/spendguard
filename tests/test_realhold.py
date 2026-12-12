@@ -1,4 +1,4 @@
-﻿"""半真实 holdout 的回归测试。
+"""半真实 holdout 的回归测试。
 
 真实合同侧只保留"人工核定过的字段"，所以这些测试是**数据契约**级别的：
 一旦有人改了标注或构造逻辑，检出率和证据页码会立刻红。
@@ -41,7 +41,7 @@ def test_real_amounts_are_preserved() -> None:
     assert ds.invoice.amount_incl_tax.amount == Decimal("4687000.00")
     rc3 = CONTRACTS["RC-03"]
     ds3, _ = build_base(rc3, "Y")
-    assert ds3.contract.total_amount.amount == Decimal("997000.00")
+    assert ds3.contract.total_amount.amount == Decimal("1020000.00")  # 2026-12-12 修正：997,000 是明细行单价
 
 
 def test_clause_text_and_page_come_from_real_pdf() -> None:
