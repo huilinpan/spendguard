@@ -1,0 +1,47 @@
+{
+  "doc_type": "contract",
+  "provider": "glm",
+  "page_count": 1,
+  "fields": {
+    "contract_no": {
+      "value": "HT-2026-0042",
+      "confidence": 1.0,
+      "page": 1
+    },
+    "supplier_name": {
+      "value": "北京云启科技有限公司",
+      "confidence": 1.0,
+      "page": 1
+    },
+    "buyer_name": {
+      "value": "上海恒达制造股份有限公司",
+      "confidence": 1.0,
+      "page": 1
+    },
+    "total_amount": {
+      "value": "120000.0",
+      "confidence": 1.0,
+      "page": 1
+    },
+    "tax_rate": {
+      "value": "0.13",
+      "confidence": 1.0,
+      "page": 1
+    },
+    "signed_on": {
+      "value": "2026-01-10",
+      "confidence": 1.0,
+      "page": 1
+    },
+    "effective_from": {
+      "value": "2026-01-15",
+      "confidence": 1.0,
+      "page": 1
+    },
+    "effective_to": {
+      "value": "2026-12-31",
+      "confidence": 1.0,
+      "page": 1
+    }
+  }
+}
