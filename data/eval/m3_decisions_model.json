@@ -1,0 +1,42 @@
+{
+  "policy": "model",
+  "model": "glm-5.4",
+  "cases": 20,
+  "route": {
+    "n": 20,
+    "accuracy_plain": 1.0,
+    "balanced_accuracy": 1.0,
+    "per_class_recall": {
+      "audit": 1.0,
+      "manual": 1.0
+    },
+    "manual_recall": 1.0,
+    "pred_distribution": {
+      "audit": 16,
+      "manual": 4
+    },
+    "gold_distribution": {
+      "audit": 16,
+      "manual": 4
+    }
+  },
+  "evidence": {
+    "cases_with_targets": 5,
+    "cases_without_targets": 14,
+    "skipped_by_route": 1,
+    "coverage": 1.0,
+    "partial": 1.0,
+    "invalid_citations": 0,
+    "avg_cited": 1.0
+  },
+  "loop": {
+    "n": 16,
+    "avg_steps": 3.19,
+    "max_steps": 4
+  },
+  "reviewer": {
+    "escalated": 0,
+    "escalate_rate": 0.0
+  },
+  "fallback_signals": 0
+}

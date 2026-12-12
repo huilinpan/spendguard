@@ -1,0 +1,42 @@
+{
+  "policy": "rule",
+  "model": "rule",
+  "cases": 150,
+  "route": {
+    "n": 150,
+    "accuracy_plain": 1.0,
+    "balanced_accuracy": 1.0,
+    "per_class_recall": {
+      "audit": 1.0,
+      "manual": 1.0
+    },
+    "manual_recall": 1.0,
+    "pred_distribution": {
+      "audit": 129,
+      "manual": 21
+    },
+    "gold_distribution": {
+      "audit": 129,
+      "manual": 21
+    }
+  },
+  "evidence": {
+    "cases_with_targets": 42,
+    "cases_without_targets": 99,
+    "skipped_by_route": 9,
+    "coverage": 1.0,
+    "partial": 1.0,
+    "invalid_citations": 0,
+    "avg_cited": 1.05
+  },
+  "loop": {
+    "n": 129,
+    "avg_steps": 2.6,
+    "max_steps": 4
+  },
+  "reviewer": {
+    "escalated": 0,
+    "escalate_rate": 0.0
+  },
+  "fallback_signals": 0
+}

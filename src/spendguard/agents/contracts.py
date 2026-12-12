@@ -15,13 +15,13 @@ from __future__ import annotations
 
 from decimal import Decimal
 from enum import Enum
-from typing import Any, Literal
+from typing import Any, Iterable, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from ..contracts import DocumentSet
 from ..contracts.findings import Finding
-from ..match.anomaly import AnomalyCode
+from ..match.anomaly import AnomalyCode, spec
 
 # 高风险：出现就该直接转人工，不进自动流程
 HIGH_RISK_CODES: frozenset[str] = frozenset(
@@ -170,6 +170,40 @@ def summarize_findings(findings: tuple[Finding, ...] | list[Finding]) -> tuple[F
     return tuple(out)
 
 
+def required_clause_kinds(findings: tuple[Finding, ...] | list[Finding]) -> tuple[str, ...]:
+    """取证 gold：按异常矩阵推导"必须引用哪几类条款"。
+
+    为什么不用 `Finding.clause_no` 当 gold：全量 146 条 findings 里只有 12 条带 clause_no（8%），
+    拿它当标准只能覆盖 12 条，测不出什么。异常矩阵里每条异常都声明了 `clause_kind`
+    （delivery / acceptance / payment / invoice），用「问题类型 → 条款类型」才是可测的。
+    """
+    codes = []
+    for f in findings:
+        code = f.code.value if hasattr(f.code, "value") else str(f.code)
+        if code != AnomalyCode.NORMAL.value:
+            codes.append(code)
+    return required_clause_kinds_from_codes(codes)
+
+
+def required_clause_kinds_from_codes(codes: Iterable[str]) -> tuple[str, ...]:
+    """按异常码推导需要的条款类型（顺序稳定，去重）。未知码直接跳过，不抛错。"""
+    kinds: list[str] = []
+    for code in codes:
+        try:
+            anomaly = AnomalyCode(code)
+        except ValueError:
+            continue
+        if anomaly is AnomalyCode.NORMAL:
+            continue
+        clause_kind = spec(anomaly).clause_kind
+        if clause_kind is None:
+            continue
+        value = clause_kind.value
+        if value not in kinds:
+            kinds.append(value)
+    return tuple(kinds)
+
+
 def meta_as_prompt_payload(meta: CaseMeta) -> dict[str, Any]:
     return meta.model_dump(mode="json")
 
@@ -186,6 +220,8 @@ __all__ = [
     "amount_band",
     "build_case_meta",
     "meta_as_prompt_payload",
+    "required_clause_kinds",
+    "required_clause_kinds_from_codes",
     "route_for",
     "summarize_findings",
 ]
