@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SpendGuard · 上传审核</title>
+<style>
+  :root{--bg:#0f1115;--panel:#171a21;--panel2:#1d2129;--line:#2a2f3a;--text:#e6e8ee;--muted:#8b93a7;
+        --green:#3ddc97;--red:#ff6b6b;--amber:#ffb454;--blue:#6aa6ff}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  header{display:flex;align-items:baseline;gap:16px;padding:16px 24px;border-bottom:1px solid var(--line);background:var(--panel)}
+  header h1{font-size:16px;margin:0}
+  header .sub{color:var(--muted);font-size:12px}
+  header a{color:var(--blue);text-decoration:none;font-size:12px;margin-left:auto}
+  main{display:grid;grid-template-columns:1fr 1fr;gap:0;height:calc(100vh - 57px)}
+  .left,.right{overflow:auto;padding:18px 22px}
+  .left{border-right:1px solid var(--line);background:var(--panel)}
+  h2{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin:16px 0 8px}
+  .drop{border:1px dashed var(--line);border-radius:10px;padding:18px;text-align:center;color:var(--muted)}
+  .drop.on{border-color:var(--blue);color:var(--text)}
+  button{padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--text);cursor:pointer;font-size:13px}
+  button.primary{border-color:var(--blue);background:#1b2433}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  input[type=text]{width:100%;padding:6px 8px;border-radius:6px;border:1px solid var(--line);background:#11141a;color:var(--text);font-size:13px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;color:var(--muted);font-weight:500;font-size:12px;padding:6px 8px;border-bottom:1px solid var(--line)}
+  td{padding:6px 8px;border-bottom:1px solid #20242c;vertical-align:middle}
+  tr.auto{background:transparent}
+  tr.confirm{background:#2a2415}
+  tr.missing{background:#2a1618}
+  .badge{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11px;border:1px solid var(--line)}
+  .badge.auto{color:var(--green);border-color:#1f4a3a}
+  .badge.confirm{color:var(--amber);border-color:#4a3a20}
+  .badge.missing{color:var(--red);border-color:#4a2730}
+  pre{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px;white-space:pre-wrap;font-size:12px;max-height:320px;overflow:auto}
+  .note{color:var(--muted);font-size:12px;margin:8px 0}
+  .verdict{padding:14px 16px;border-radius:10px;margin:12px 0;border:1px solid var(--line)}
+  .verdict.bad{border-color:#4a2730;background:#221820}
+  .verdict.ok{border-color:#1f4a3a;background:#152420}
+  .verdict h3{margin:0;font-size:18px}
+  .err{color:var(--red);font-size:13px;margin:8px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>SpendGuard</h1>
+  <span class="sub">上传合同 → AI 预填 → 人工确认 → 审核</span>
+  <a href="/">← 返回审核台</a>
+</header>
+<main>
+  <section class="left">
+    <h2>1. 上传</h2>
+    <div class="drop" id="drop">
+      <input type="file" id="file" accept=".pdf,.png,.jpg,.jpeg,.docx,.txt" />
+      <p class="note">支持 PDF / 图片 / Word / 文本，单文件 ≤ 15MB</p>
+    </div>
+    <p class="note">图片与扫描件走视觉模型；有文字层的 PDF 走文本模型，速度更快。</p>
+
+    <h2>2. 原文（用于核对）</h2>
+    <pre id="source">上传后显示原文…</pre>
+
+    <h2>说明</h2>
+    <p class="note">
+      其余四单（订单 / 收货 / 发票 / 付款申请）当前<b>按合同自动生成</b>，用于跑通闭环；
+      真实场景应逐单上传抽取。页面上会标注这一点。
+    </p>
+  </section>
+
+  <section class="right">
+    <h2>3. 字段确认</h2>
+    <div id="draftBox"><p class="note">还没有抽取结果。</p></div>
+
+    <h2>4. 提交</h2>
+    <button id="confirm" class="primary" disabled>确认并审核</button>
+    <button id="reset" disabled>重来</button>
+    <div id="msg" class="note"></div>
+    <div id="result"></div>
+  </section>
+</main>
+
+<script>
+let SESSION = null;
+
+const $ = (id) => document.getElementById(id);
+const fileInput = $('file');
+
+function setMsg(text, isError) {
+  const el = $('msg');
+  el.textContent = text || '';
+  el.className = isError ? 'err' : 'note';
+}
+
+fileInput.addEventListener('change', async () => {
+  const file = fileInput.files[0];
+  if (!file) return;
+  if (file.size > 15 * 1024 * 1024) { setMsg('文件超过 15MB', true); return; }
+  setMsg('解析中…（首次调用需要几秒）');
+  $('confirm').disabled = true;
+
+  const b64 = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+
+  try {
+    const resp = await fetch('/api/ingest/extract', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({filename: file.name, content_b64: b64, doc_type: 'contract'}),
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || '解析失败');
+    SESSION = data.session_id;
+    renderDraft(data);
+    setMsg('');
+  } catch (err) {
+    setMsg(String(err.message || err), true);
+  }
+});
+
+function renderDraft(data) {
+  $('source').textContent = data.source_preview || '（该文件没有文字层，无法展示原文）';
+
+  const rows = data.draft.fields.map((f) => `
+    <tr class="${f.tier}">
+      <td>${f.label}</td>
+      <td><input type="text" data-name="${f.name}" value="${f.value ? String(f.value).replace(/"/g, '&quot;') : ''}" /></td>
+      <td><span class="badge ${f.tier}">${f.tier === 'auto' ? '自动' : f.tier === 'confirm' ? '需确认' : '缺失'}</span></td>
+      <td class="note">${(f.confidence * 100).toFixed(0)}%</td>
+    </tr>`).join('');
+
+  const issues = (data.draft.issues || []).map((i) => `<li>${i}</li>`).join('');
+  const notes = (data.notes || []).map((n) => `<li>${n}</li>`).join('');
+
+  $('draftBox').innerHTML = `
+    <p class="note">供应商：${data.provider} ｜ 需要确认：${data.draft.needs_confirmation ? '是' : '否'}
+      ${data.downgraded.length ? ' ｜ 已降级：' + data.downgraded.join(', ') : ''}</p>
+    <table>
+      <thead><tr><th>字段</th><th>值（可修改）</th><th>状态</th><th>置信度</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    ${issues ? `<h2>问题</h2><ul class="note">${issues}</ul>` : ''}
+    ${notes ? `<h2>校验说明</h2><ul class="note">${notes}</ul>` : ''}
+  `;
+  $('confirm').disabled = false;
+  $('reset').disabled = false;
+}
+
+$('confirm').addEventListener('click', async () => {
+  if (!SESSION) return;
+  const values = {};
+  document.querySelectorAll('#draftBox input[data-name]').forEach((el) => { values[el.dataset.name] = el.value; });
+
+  setMsg('提交中…');
+  try {
+    const c = await fetch('/api/ingest/confirm', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({session_id: SESSION, values}),
+    });
+    const cd = await c.json();
+    if (!c.ok) throw new Error(cd.error || '确认失败');
+
+    const a = await fetch('/api/ingest/audit', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({session_id: SESSION}),
+    });
+    const ad = await a.json();
+    if (!a.ok) throw new Error(ad.error || '审核失败');
+
+    renderResult(cd, ad);
+    setMsg('');
+  } catch (err) {
+    setMsg(String(err.message || err), true);
+  }
+});
+
+function renderResult(confirmed, audit) {
+  const bad = !audit.can_pay;
+  const rows = (audit.findings || []).filter(f => f.code !== 'normal').map((f) => `
+    <tr><td><code>${f.code}</code></td><td>${f.severity}</td><td>${f.message}</td></tr>`).join('');
+  const warnings = (audit.warnings || []).map((w) => `<li>${w}</li>`).join('');
+
+  $('result').innerHTML = `
+    <div class="verdict ${bad ? 'bad' : 'ok'}">
+      <h3>${bad ? '不可付款' : '可付款'}</h3>
+      <div class="note">处置建议：${audit.disposition} ｜ 合同 ${confirmed.contract_no} ｜ 金额 ¥${confirmed.amount}</div>
+    </div>
+    ${rows ? `<table><thead><tr><th>异常码</th><th>级别</th><th>说明</th></tr></thead><tbody>${rows}</tbody></table>`
+           : '<p class="note">全部检查通过。</p>'}
+    ${warnings ? `<h2>提示</h2><ul class="note">${warnings}</ul>` : ''}
+    <h2>完整报告</h2>
+    <pre>${(audit.report || '').replace(/</g, '&lt;')}</pre>
+  `;
+}
+
+$('reset').addEventListener('click', () => location.reload());
+</script>
+</body>
+</html>

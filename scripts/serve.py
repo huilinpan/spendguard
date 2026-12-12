@@ -4,7 +4,7 @@
     python scripts/serve.py --host 0.0.0.0 --port $PORT   # 云平台
 
 为什么不用 FastAPI + uvicorn：当前环境没有 uvicorn，且不想为了 demo 卡在依赖上。
-业务逻辑全在 `app/api.py`，换框架只改这一个文件。
+业务逻辑全在 `app/api.py` 与 `app/ingest_api.py`，换框架只改这一个文件。
 """
 
 from __future__ import annotations
@@ -20,7 +20,8 @@ from urllib.parse import unquote, urlparse
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from spendguard.app import api  # noqa: E402
+from spendguard.app import api, ingest_api  # noqa: E402
+from spendguard.ingest.loader import IngestError  # noqa: E402
 
 
 def _static_dir() -> Path:
@@ -33,10 +34,11 @@ def _static_dir() -> Path:
 
 
 STATIC = _static_dir()
+MAX_BODY = 25 * 1024 * 1024  # base64 后会比原文件大 1/3
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "SpendGuard/0.4"
+    server_version = "SpendGuard/0.5"
 
     def log_message(self, fmt: str, *args) -> None:  # 静音默认访问日志
         pass
@@ -52,14 +54,16 @@ class Handler(BaseHTTPRequestHandler):
     def _json(self, payload: object, code: int = 200) -> None:
         self._send(code, json.dumps(payload, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8")
 
+    # ------------------------------------------------------------ GET
     def do_GET(self) -> None:  # noqa: N802
         path = unquote(urlparse(self.path).path)
         try:
             if path in ("/", "/index.html"):
-                html = (STATIC / "index.html").read_bytes()
-                self._send(HTTPStatus.OK, html, "text/html; charset=utf-8")
+                self._send(HTTPStatus.OK, (STATIC / "index.html").read_bytes(), "text/html; charset=utf-8")
+            elif path in ("/ingest", "/ingest.html"):
+                self._send(HTTPStatus.OK, (STATIC / "ingest.html").read_bytes(), "text/html; charset=utf-8")
             elif path == "/api/health":
-                self._json({"ok": True})
+                self._json({"ok": True, "ocr": bool(os.environ.get("ZHIPU_API_KEY") or os.environ.get("GLM_API_KEY"))})
             elif path == "/api/stats":
                 self._json(api.stats())
             elif path == "/api/cases":
@@ -70,17 +74,58 @@ class Handler(BaseHTTPRequestHandler):
                     self._json(api.run_narrative(cid[: -len("/narrative")]))
                 else:
                     self._json(api.get_case(cid))
+            elif path.startswith("/api/ingest/session/"):
+                self._json(ingest_api.get_session(path[len("/api/ingest/session/") :]))
             else:
                 self._json({"error": "not found", "path": path}, 404)
         except KeyError as exc:
             self._json({"error": f"unknown case: {exc}"}, 404)
+        except IngestError as exc:
+            self._json({"error": str(exc)}, 400)
+        except Exception as exc:  # noqa: BLE001
+            self._json({"error": str(exc)}, 500)
+
+    # ------------------------------------------------------------ POST
+    def do_POST(self) -> None:  # noqa: N802
+        path = unquote(urlparse(self.path).path)
+        length = int(self.headers.get("Content-Length") or 0)
+        if length > MAX_BODY:
+            self._json({"error": "请求体过大"}, 413)
+            return
+        raw = self.rfile.read(length) if length else b"{}"
+        try:
+            payload = json.loads(raw.decode("utf-8"))
+        except json.JSONDecodeError:
+            self._json({"error": "请求体不是合法 JSON"}, 400)
+            return
+
+        try:
+            if path == "/api/ingest/extract":
+                result = ingest_api.extract_document(
+                    filename=str(payload.get("filename") or "upload.bin"),
+                    content_b64=str(payload.get("content_b64") or ""),
+                    doc_type=str(payload.get("doc_type") or "contract"),
+                )
+            elif path == "/api/ingest/confirm":
+                result = ingest_api.confirm_document(
+                    str(payload.get("session_id") or ""),
+                    payload.get("values") or {},
+                )
+            elif path == "/api/ingest/audit":
+                result = ingest_api.audit_uploaded(str(payload.get("session_id") or ""))
+            else:
+                self._json({"error": "not found", "path": path}, 404)
+                return
+            self._json(result)
+        except IngestError as exc:
+            self._json({"error": str(exc)}, 400)
         except Exception as exc:  # noqa: BLE001
             self._json({"error": str(exc)}, 500)
 
 
 def serve(host: str = "127.0.0.1", port: int = 8080) -> None:
     httpd = ThreadingHTTPServer((host, port), Handler)
-    print(f"SpendGuard 审核台: http://{host}:{port}  (Ctrl+C 退出)", flush=True)
+    print(f"SpendGuard 审核台: http://{host}:{port}  (上传: /ingest)", flush=True)
     httpd.serve_forever()
 
 

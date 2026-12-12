@@ -86,6 +86,17 @@ $env:PYTHONPATH = $libs
 > 换到你自己有 Python 的机器时：`pip install pydantic pytest` 后直接 `pytest` 即可，
 > `pyproject.toml` 里已配置 `pythonpath = ["src"]`。
 
+## 上传合同：从 PDF 到审核结论
+
+```bash
+PYTHONPATH=src ZHIPU_API_KEY=... python scripts/serve.py --port 8080
+# 打开 http://127.0.0.1:8080/ingest
+```
+
+上传 → AI 预填 → **人工确认**（字段标黄）→ 审核。
+抽取结果不自动进审核：模型给出的置信度不可信，值必须能在原文里找到，否则降级为"需确认"。
+详见 [M2-接入层](docs/M2-接入层.md)。
+
 ## MCP 服务：把审核能力交给别的 Agent
 
 同一套引擎，通过标准 MCP 协议对外暴露，Claude / Cline / Cherry Studio 等客户端可直接接入：
