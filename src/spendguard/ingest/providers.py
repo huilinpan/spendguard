@@ -166,7 +166,13 @@ class ReplayProvider:
         # 补齐 schema 里缺失的字段，避免下游 KeyError
         for name in FIELD_SCHEMA[doc_type]:
             fields.setdefault(name, FieldCandidate(value=None, confidence=0.0))
-        return Extraction(doc_type=doc_type, fields=fields, provider=self.name, page_count=doc.page_count)
+        return Extraction(
+            doc_type=doc_type,
+            fields=fields,
+            provider=self.name,
+            page_count=doc.page_count,
+            notes=tuple(self.payload.get("notes") or ()),
+        )
 
 
 # ---------------------------------------------------------------- GLM

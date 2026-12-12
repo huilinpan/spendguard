@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from .loader import load
+from .verify import verify_against_source
 from .providers import Provider, ReplayProvider
 from .types import DocType, Extraction, FieldCandidate
 
@@ -35,6 +36,7 @@ def to_payload(extraction: Extraction) -> dict[str, Any]:
         "doc_type": extraction.doc_type.value,
         "provider": extraction.provider,
         "page_count": extraction.page_count,
+        "notes": list(extraction.notes),
         "fields": {
             name: {"value": c.value, "confidence": c.confidence, "page": c.page}
             for name, c in extraction.fields.items()
@@ -55,7 +57,9 @@ class ExtractionService:
             return ReplayProvider(payload=cached).extract(_empty_doc(filename), doc_type)
 
         document = load(content, filename)
-        extraction = self.provider.extract(document, doc_type)
+        raw = self.provider.extract(document, doc_type)
+        # 原文校验：模型说的高置信度不算数，值要能在原文里找到
+        extraction, _notes = verify_against_source(raw, document.texts)
         self._write(key, extraction)
         return extraction
 

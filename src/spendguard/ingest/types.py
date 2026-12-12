@@ -70,6 +70,7 @@ class Extraction:
     provider: str
     page_count: int = 0
     cost_cny: Decimal = Decimal("0")
+    notes: tuple[str, ...] = ()
 
     def get(self, name: str) -> FieldCandidate | None:
         return self.fields.get(name)
