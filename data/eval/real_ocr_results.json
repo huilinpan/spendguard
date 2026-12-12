@@ -1,0 +1,167 @@
+{
+  "model": "glm-4-flash",
+  "summary": {
+    "contracts": 3,
+    "usable": 3,
+    "field_counts": {
+      "ok": 13,
+      "wrong": 2,
+      "missing": 0,
+      "na": 0
+    },
+    "field_accuracy": 0.8667,
+    "contracts_key_all_correct": 2,
+    "key_all_rate": 0.6667,
+    "per_field": {
+      "contract_no": {
+        "ok": 3,
+        "wrong": 0,
+        "missing": 0,
+        "na": 0
+      },
+      "party_b": {
+        "ok": 3,
+        "wrong": 0,
+        "missing": 0,
+        "na": 0
+      },
+      "party_a": {
+        "ok": 2,
+        "wrong": 1,
+        "missing": 0,
+        "na": 0
+      },
+      "total_amount": {
+        "ok": 2,
+        "wrong": 1,
+        "missing": 0,
+        "na": 0
+      },
+      "signed_on": {
+        "ok": 3,
+        "wrong": 0,
+        "missing": 0,
+        "na": 0
+      }
+    }
+  },
+  "results": [
+    {
+      "id": "RC-01",
+      "pdf": "fujian_frame_goods.pdf",
+      "exists": true,
+      "fields": {
+        "contract_no": {
+          "gold": "HW-ZJXD-032209",
+          "got": "HW-ZJXD-032209",
+          "confidence": 0.9,
+          "status": "ok"
+        },
+        "party_b": {
+          "gold": "宁德市睿威信息科技有限公司",
+          "got": "宁德市睿威信息科技有限公司",
+          "confidence": 0.9,
+          "status": "ok"
+        },
+        "party_a": {
+          "gold": "周宁县医院",
+          "got": "周宁县医院",
+          "confidence": 0.9,
+          "status": "ok"
+        },
+        "total_amount": {
+          "gold": "23800.00",
+          "got": "23800.0",
+          "confidence": 0.9,
+          "status": "ok"
+        },
+        "signed_on": {
+          "gold": "2025-11-06",
+          "got": "2025-11-06",
+          "confidence": 0.9,
+          "status": "ok"
+        }
+      },
+      "provider": "glm",
+      "pages": 4
+    },
+    {
+      "id": "RC-02",
+      "pdf": "sichuan_chengdu_lease.pdf",
+      "exists": true,
+      "fields": {
+        "contract_no": {
+          "gold": "N5101012025001867-1",
+          "got": "N5101012025001867-1",
+          "confidence": 0.9,
+          "status": "ok"
+        },
+        "party_b": {
+          "gold": "成都金融梦工场投资管理有限公司",
+          "got": "成都金融梦工场投资管理有限公司",
+          "confidence": 0.9,
+          "status": "ok"
+        },
+        "party_a": {
+          "gold": "成都市民营经济发展促进中心",
+          "got": "成都市民营经济发展促进中心（成都市现代产业发展促进中心）",
+          "confidence": 0.9,
+          "status": "ok"
+        },
+        "total_amount": {
+          "gold": "4687000.00",
+          "got": "4687000.0",
+          "confidence": 0.9,
+          "status": "ok"
+        },
+        "signed_on": {
+          "gold": "2025-11-12",
+          "got": "2025-11-12",
+          "confidence": 0.9,
+          "status": "ok"
+        }
+      },
+      "provider": "glm",
+      "pages": 4
+    },
+    {
+      "id": "RC-03",
+      "pdf": "sichuan_scgov_lease.pdf",
+      "exists": true,
+      "fields": {
+        "contract_no": {
+          "gold": "N5100012024003245-1",
+          "got": "N5100012024003245-1",
+          "confidence": 0.9,
+          "status": "ok"
+        },
+        "party_b": {
+          "gold": "安逸酒店集团有限责任公司",
+          "got": "安逸酒店集团有限责任公司",
+          "confidence": 0.9,
+          "status": "ok"
+        },
+        "party_a": {
+          "gold": "四川省人民政府办公厅",
+          "got": "四川省人民政府办公厅机关服务中心",
+          "confidence": 0.9,
+          "status": "wrong"
+        },
+        "total_amount": {
+          "gold": "997000.00",
+          "got": "1020000.0",
+          "confidence": 0.9,
+          "status": "wrong"
+        },
+        "signed_on": {
+          "gold": "2024-12-31",
+          "got": "2024-12-31",
+          "confidence": 0.9,
+          "status": "ok"
+        }
+      },
+      "provider": "glm",
+      "pages": 4
+    }
+  ]
+}

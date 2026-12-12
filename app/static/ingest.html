@@ -53,6 +53,12 @@
 </header>
 <main>
   <p class="note">每份单据单独上传、单独确认。五份都确认后才能审核；金额/日期不一致不拦，交给引擎判——那正是审核要发现的问题。</p>
+  <div class="card" id="batchCard">
+    <h3>批量上传（可选） <span class="state" id="batchState">未选择</span></h3>
+    <input type="file" id="batch" multiple accept=".pdf,.png,.jpg,.jpeg,.docx,.txt" />
+    <p class="note">一次选多份，按文件名归类：合同 / 订单 / 收货 / 发票 / 付款。无法归类的会提示单独上传。</p>
+  </div>
+
   <div id="cards"></div>
 
   <div class="bar">
@@ -101,12 +107,26 @@ async function fileToBase64(file) {
   });
 }
 
-async function onFile(input) {
-  const type = input.dataset.type;
-  const file = input.files[0];
+const TYPE_RULES = [
+  ['invoice', ['发票', 'invoice', 'inv']],
+  ['payment_request', ['付款申请', '付款', 'payment', 'pay']],
+  ['goods_receipt', ['收货', '验收单', 'goods_receipt', 'receipt', 'gr']],
+  ['purchase_order', ['订单', '采购单', 'purchase', 'po']],
+  ['contract', ['合同', '协议', 'contract', 'ht']],
+];
+
+function inferType(filename) {
+  const lower = filename.toLowerCase();
+  for (const [type, keys] of TYPE_RULES) {
+    if (keys.some((k) => lower.includes(k.toLowerCase()))) return type;
+  }
+  return null;
+}
+
+async function loadFile(file, type) {
   if (!file) return;
-  if (file.size > 15 * 1024 * 1024) { setMsg('文件超过 15MB', true); return; }
-  setMsg(`${type} 解析中…`);
+  if (file.size > 15 * 1024 * 1024) { setMsg(`${file.name} 超过 15MB`, true); return; }
+  setMsg(`${file.name}（${type}）解析中…`);
   try {
     const b64 = await fileToBase64(file);
     const resp = await fetch('/api/ingest/extract', {
@@ -120,7 +140,33 @@ async function onFile(input) {
     updateStates();
     setMsg('');
   } catch (err) {
-    setMsg(String(err.message || err), true);
+    setMsg(`${file.name}：${err.message || err}`, true);
+  }
+}
+
+async function onFile(input) {
+  const file = input.files[0];
+  await loadFile(file, input.dataset.type);
+}
+
+async function onBatch(input) {
+  const files = Array.from(input.files || []);
+  if (!files.length) return;
+  $('batchState').textContent = `已选 ${files.length} 份`;
+  $('batchState').className = 'state warn';
+
+  const unknown = [];
+  for (const file of files) {
+    const type = inferType(file.name);
+    if (!type) { unknown.push(file.name); continue; }
+    await loadFile(file, type);
+  }
+  if (unknown.length) {
+    setMsg(`无法按文件名归类：${unknown.join('、')}。请用下方对应卡片单独上传。`, true);
+    $('batchState').textContent = `${files.length - unknown.length}/${files.length} 已解析`;
+  } else {
+    $('batchState').textContent = `${files.length} 份已解析`;
+    $('batchState').className = 'state ok';
   }
 }
 
@@ -216,6 +262,7 @@ function renderResult(audit) {
 
 $('reset').addEventListener('click', () => location.reload());
 renderCards();
+$('batch').addEventListener('change', () => onBatch($('batch')));
 </script>
 </body>
 </html>
