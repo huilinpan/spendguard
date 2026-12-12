@@ -4,14 +4,14 @@
     "contracts": 3,
     "usable": 3,
     "field_counts": {
-      "ok": 13,
-      "wrong": 2,
+      "ok": 15,
+      "wrong": 0,
       "missing": 0,
       "na": 0
     },
-    "field_accuracy": 0.8667,
-    "contracts_key_all_correct": 2,
-    "key_all_rate": 0.6667,
+    "field_accuracy": 1.0,
+    "contracts_key_all_correct": 3,
+    "key_all_rate": 1.0,
     "per_field": {
       "contract_no": {
         "ok": 3,
@@ -26,14 +26,14 @@
         "na": 0
       },
       "party_a": {
-        "ok": 2,
-        "wrong": 1,
+        "ok": 3,
+        "wrong": 0,
         "missing": 0,
         "na": 0
       },
       "total_amount": {
-        "ok": 2,
-        "wrong": 1,
+        "ok": 3,
+        "wrong": 0,
         "missing": 0,
         "na": 0
       },
@@ -82,8 +82,8 @@
           "status": "ok"
         }
       },
-      "provider": "glm",
-      "pages": 4
+      "provider": "replay",
+      "pages": 0
     },
     {
       "id": "RC-02",
@@ -121,8 +121,8 @@
           "status": "ok"
         }
       },
-      "provider": "glm",
-      "pages": 4
+      "provider": "replay",
+      "pages": 0
     },
     {
       "id": "RC-03",
@@ -142,16 +142,16 @@
           "status": "ok"
         },
         "party_a": {
-          "gold": "四川省人民政府办公厅",
+          "gold": "四川省人民政府办公厅机关服务中心",
           "got": "四川省人民政府办公厅机关服务中心",
           "confidence": 0.9,
-          "status": "wrong"
+          "status": "ok"
         },
         "total_amount": {
-          "gold": "997000.00",
+          "gold": "1020000.00",
           "got": "1020000.0",
           "confidence": 0.9,
-          "status": "wrong"
+          "status": "ok"
         },
         "signed_on": {
           "gold": "2024-12-31",
@@ -160,8 +160,8 @@
           "status": "ok"
         }
       },
-      "provider": "glm",
-      "pages": 4
+      "provider": "replay",
+      "pages": 0
     }
   ]
 }

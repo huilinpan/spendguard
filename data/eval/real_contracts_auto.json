@@ -1,0 +1,192 @@
+[
+  {
+    "id": "RA-03",
+    "source_pdf": "fuzhou_renda_property.pdf",
+    "gold_source": "auto",
+    "usable": true,
+    "contract_no": "[350101]FJSJLCZB[CS]2025001",
+    "party_a": "福州市人民代表大会常务委员会办公厅",
+    "party_b": "福州市城市智慧物业有限公司",
+    "total_amount": "1850000.00",
+    "signed_on": null,
+    "evidence": {
+      "contract_no": "[350101]FJSJLCZB[CS]2025001",
+      "party_a": "福州市人民代表大会常务委员会办公厅",
+      "party_b": "福州市城市智慧物业有限公司",
+      "total_amount": "1850000.00"
+    }
+  },
+  {
+    "id": "RA-04",
+    "source_pdf": "harbin_med_equipment.pdf",
+    "gold_source": "auto",
+    "usable": true,
+    "contract_no": "JD-20241212144807",
+    "party_a": "哈尔滨医科大学",
+    "party_b": null,
+    "total_amount": "1200",
+    "signed_on": "2024-12-13",
+    "evidence": {
+      "contract_no": "JD-20241212144807",
+      "party_a": "哈尔滨医科大学",
+      "party_b": "AMBIGUOUS: 黑龙江友联互创科技有 | 黑龙江友联互创科技有限公司",
+      "total_amount": "1200",
+      "signed_on": "2024-12-13"
+    }
+  },
+  {
+    "id": "RA-05",
+    "source_pdf": "harbin_senlinbei_goods.pdf",
+    "gold_source": "auto",
+    "usable": true,
+    "contract_no": "JD-20240911030045",
+    "party_a": null,
+    "party_b": "森林北",
+    "total_amount": "540",
+    "signed_on": "2024-09-11",
+    "evidence": {
+      "contract_no": "JD-20240911030045",
+      "party_a": "AMBIGUOUS: 哈尔滨市委市政府机关 | 哈尔滨市委市政府机关服务中心",
+      "party_b": "森林北",
+      "total_amount": "540",
+      "signed_on": "2024-09-11"
+    }
+  },
+  {
+    "id": "RA-07",
+    "source_pdf": "huhehaote_greening.pdf",
+    "gold_source": "auto",
+    "usable": true,
+    "contract_no": "150101-HSZC-GK-20250076-04",
+    "party_a": "呼和浩特市园林建设服务中心",
+    "party_b": "内蒙古鑫润田商贸有限公司",
+    "total_amount": "226400",
+    "signed_on": null,
+    "evidence": {
+      "contract_no": "150101-HSZC-GK-20250076-04",
+      "party_a": "呼和浩特市园林建设服务中心",
+      "party_b": "内蒙古鑫润田商贸有限公司",
+      "total_amount": "226400"
+    }
+  },
+  {
+    "id": "RA-09",
+    "source_pdf": "neimenggu_toilet.pdf",
+    "gold_source": "auto",
+    "usable": true,
+    "contract_no": "ESZCYQS-G-H-250115-HT-2536058",
+    "party_a": "伊金霍洛旗城乡环卫中心",
+    "party_b": "辽宁甲乙科技股份有限公司",
+    "total_amount": "2689000",
+    "signed_on": "2025-07-25",
+    "evidence": {
+      "contract_no": "ESZCYQS-G-H-250115-HT-2536058",
+      "party_a": "伊金霍洛旗城乡环卫中心",
+      "party_b": "辽宁甲乙科技股份有限公司",
+      "total_amount": "2689000",
+      "signed_on": "2025-07-25"
+    }
+  },
+  {
+    "id": "RA-10",
+    "source_pdf": "putian_housing_platform.pdf",
+    "gold_source": "auto",
+    "usable": true,
+    "contract_no": "[350301]PTYS[GK]2023005",
+    "party_a": "莆田市住房和城乡建设局",
+    "party_b": "福州网盾信息技术有限公司",
+    "total_amount": "81300.00",
+    "signed_on": null,
+    "evidence": {
+      "contract_no": "[350301]PTYS[GK]2023005",
+      "party_a": "莆田市住房和城乡建设局",
+      "party_b": "福州网盾信息技术有限公司",
+      "total_amount": "81300.00"
+    }
+  },
+  {
+    "id": "RA-14",
+    "source_pdf": "sichuan_chengdu_lease.pdf",
+    "gold_source": "auto",
+    "usable": true,
+    "contract_no": "N5101012025001867-1",
+    "party_a": "成都市民营经济发展促进中心",
+    "party_b": "成都金融梦工场投资管理有限公司",
+    "total_amount": "4687000.00",
+    "signed_on": "2025-11-12",
+    "evidence": {
+      "contract_no": "N5101012025001867-1",
+      "party_a": "成都市民营经济发展促进中心",
+      "party_b": "成都金融梦工场投资管理有限公司",
+      "total_amount": "4687000.00",
+      "signed_on": "2025-11-12"
+    }
+  },
+  {
+    "id": "RA-15",
+    "source_pdf": "sichuan_scgov_lease.pdf",
+    "gold_source": "auto",
+    "usable": true,
+    "contract_no": "N5100012024003245-1",
+    "party_a": null,
+    "party_b": null,
+    "total_amount": "1020000.00",
+    "signed_on": "2024-12-31",
+    "evidence": {
+      "contract_no": "N5100012024003245-1",
+      "total_amount": "1020000.00",
+      "signed_on": "2024-12-31"
+    }
+  },
+  {
+    "id": "RA-16",
+    "source_pdf": "xiamen_heshan_property.pdf",
+    "gold_source": "auto",
+    "usable": true,
+    "contract_no": "[350206]JFZB[CS]2025001",
+    "party_a": "厦门市湖里区人民政府禾山街道办事处",
+    "party_b": "厦门住总物业管理有限公司",
+    "total_amount": "1901160.00",
+    "signed_on": null,
+    "evidence": {
+      "contract_no": "[350206]JFZB[CS]2025001",
+      "party_a": "厦门市湖里区人民政府禾山街道办事处",
+      "party_b": "厦门住总物业管理有限公司",
+      "total_amount": "1901160.00"
+    }
+  },
+  {
+    "id": "RA-18",
+    "source_pdf": "zhangzhou_drain_project.pdf",
+    "gold_source": "auto",
+    "usable": true,
+    "contract_no": "GX2025-0030901",
+    "party_a": "漳州市龙文区人民政府蓝田街道办事处",
+    "party_b": "福建国厦建设工程有限公司",
+    "total_amount": "1478000.00",
+    "signed_on": null,
+    "evidence": {
+      "contract_no": "GX2025-0030901",
+      "party_a": "漳州市龙文区人民政府蓝田街道办事处",
+      "party_b": "福建国厦建设工程有限公司",
+      "total_amount": "1478000.00"
+    }
+  },
+  {
+    "id": "RA-19",
+    "source_pdf": "zhangzhou_vocational.pdf",
+    "gold_source": "auto",
+    "usable": true,
+    "contract_no": "[350601]XYX[GK]2025007",
+    "party_a": "漳州职业技术学院",
+    "party_b": "深圳国匠云职业教育科技有限公司",
+    "total_amount": "1679600.00",
+    "signed_on": null,
+    "evidence": {
+      "contract_no": "[350601]XYX[GK]2025007",
+      "party_a": "漳州职业技术学院",
+      "party_b": "深圳国匠云职业教育科技有限公司",
+      "total_amount": "1679600.00"
+    }
+  }
+]

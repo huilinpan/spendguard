@@ -22,7 +22,7 @@ FIELD_SCHEMA: dict[DocType, dict[str, str]] = {
         "contract_no": "合同编号",
         "supplier_name": "乙方（供应商）名称",
         "buyer_name": "甲方（采购方）名称",
-        "total_amount": "合同总金额（只取数字）",
+        "total_amount": "合同总金额（取「合同金额 / 合同总价 / 合计金额」；**不要取单价、明细行「总金额(元)」、预算金额或最高限价**；只取数字）",
         "tax_rate": "增值税税率（如 0.13）",
         "signed_on": "签订日期（YYYY-MM-DD）",
         "effective_from": "生效日期（YYYY-MM-DD）",

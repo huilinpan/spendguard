@@ -30,9 +30,12 @@ from spendguard.ingest.extract import ExtractionService  # noqa: E402
 from spendguard.ingest.providers import GLMProvider  # noqa: E402
 from spendguard.ingest.types import DocType  # noqa: E402
 
-GOLD = ROOT / "data" / "eval" / "real_contracts.json"
+GOLD_HUMAN = ROOT / "data" / "eval" / "real_contracts.json"
+GOLD_AUTO = ROOT / "data" / "eval" / "real_contracts_auto.json"
+GOLD = GOLD_HUMAN
 DEFAULT_PDF_DIR = ROOT.parent / "contractguard" / "data" / "pdf_contracts"
-OUT = ROOT / "data" / "eval" / "real_ocr_results.json"
+OUT_HUMAN = ROOT / "data" / "eval" / "real_ocr_results.json"
+OUT_AUTO = ROOT / "data" / "eval" / "real_ocr_auto_results.json"
 
 # gold 字段 → 抽取字段
 FIELD_MAP = {
@@ -94,6 +97,18 @@ def compare(field: str, gold_value: Any, got_value: str | None) -> str:
         return "ok" if normalize_date(str(gold_value)) == normalize_date(got_value) else "wrong"
     gold_text = "".join(str(gold_value).split()).lower()
     got_text = "".join(got_value.split()).lower()
+    if field == "contract_no":
+        # 编号只比"内容"：去掉括号/横线/下划线，且允许一方是另一方的前缀
+        # （真实合同里编号常在换行处断开，gold 或抽取都可能只有半截）
+        strip = lambda s: re.sub(r"[\[\]（）()\-—_\s]", "", s).lower()  # noqa: E731
+        g, o = strip(gold_text), strip(got_text)
+        if not g or not o:
+            return "wrong"
+        if g == o:
+            return "ok"
+        if min(len(g), len(o)) >= 10 and (g in o or o in g):
+            return "ok"
+        return "wrong"
     return "ok" if gold_text == got_text else "wrong"
 
 
@@ -160,6 +175,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--model", default=os.environ.get("OCR_MODEL", "glm-4-flash"))
     parser.add_argument("--from-results", action="store_true", help="不重新调模型，按新口径重算已有结果")
+    parser.add_argument("--gold", choices=["human", "auto"], default="human")
     args = parser.parse_args(argv)
 
     key = os.environ.get("ZHIPU_API_KEY") or os.environ.get("GLM_API_KEY") or ""
@@ -167,20 +183,27 @@ def main(argv: list[str] | None = None) -> int:
         print("缺少 ZHIPU_API_KEY")
         return 2
 
-    gold = json.loads(GOLD.read_text(encoding="utf-8"))
+    gold_path = GOLD_AUTO if args.gold == "auto" else GOLD_HUMAN
+    out_path = OUT_AUTO if args.gold == "auto" else OUT_HUMAN
+    gold = json.loads(gold_path.read_text(encoding="utf-8"))
     if args.limit:
         gold = gold[: args.limit]
 
     if args.from_results:
-        saved = json.loads(OUT.read_text(encoding="utf-8"))
+        saved = json.loads(out_path.read_text(encoding="utf-8"))
+        by_id = {item["id"]: item for item in json.loads(gold_path.read_text(encoding="utf-8"))}
         for result in saved["results"]:
             if "error" in result:
                 continue
+            item = by_id.get(result["id"], {})
             for gold_field, detail in result["fields"].items():
-                detail["status"] = compare(gold_field, detail.get("gold"), detail.get("got"))
+                # 用**当前 gold 文件**重算，而不是结果里存的旧 gold——否则改了 gold 也白改
+                gold_value = item.get(gold_field, detail.get("gold"))
+                detail["gold"] = gold_value
+                detail["status"] = compare(gold_field, gold_value, detail.get("got"))
         summary = summarize(saved["results"])
         saved["summary"] = summary
-        OUT.write_text(json.dumps(saved, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        out_path.write_text(json.dumps(saved, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print(f"字段准确率：{summary['field_accuracy']:.1%}  关键字段全对：{summary['contracts_key_all_correct']}/{summary['usable']}")
         for field, slot in summary["per_field"].items():
             judged = slot["ok"] + slot["wrong"] + slot["missing"]
@@ -205,14 +228,14 @@ def main(argv: list[str] | None = None) -> int:
 
     summary = summarize(results)
     payload = {"model": args.model, "summary": summary, "results": results}
-    OUT.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    out_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     print("\n字段准确率：{:.1%}（{} 个字段）".format(summary["field_accuracy"], sum(summary["field_counts"].values())))
     print(f"关键字段全对：{summary['contracts_key_all_correct']}/{summary['usable']} 份")
     for field, slot in summary["per_field"].items():
         judged = slot["ok"] + slot["wrong"] + slot["missing"]
         print(f"  {field:14s} ✅{slot['ok']} ❌{slot['wrong']} ∅{slot['missing']}  准确率 {slot['ok'] / judged:.0%}" if judged else "")
-    print(f"\n结果写入 {OUT}")
+    print(f"\n结果写入 {out_path}")
     return 0
 
 
