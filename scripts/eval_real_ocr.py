@@ -139,6 +139,32 @@ def evaluate_one(item: dict[str, Any], pdf_dir: Path, service: ExtractionService
     return outcome
 
 
+WEB_CORPUS = ROOT / "data" / "eval" / "web_contracts.jsonl"
+OUT_WEB = ROOT / "data" / "eval" / "real_ocr_web_results.json"
+
+
+def evaluate_text_item(item: dict[str, Any], service: ExtractionService) -> dict[str, Any]:
+    """文本语料（公开合同公告）：走文本抽取路径，字段与 gold 同源。"""
+    outcome: dict[str, Any] = {"id": item["id"], "pdf": item.get("source", "web"), "exists": True, "fields": {}}
+    try:
+        extraction = service.extract(item["text"].encode("utf-8"), f"{item['id']}.txt", DocType.CONTRACT)
+    except Exception as exc:  # noqa: BLE001
+        outcome["error"] = f"{type(exc).__name__}: {exc}"
+        return outcome
+    outcome["provider"] = extraction.provider
+    outcome["pages"] = extraction.page_count
+    for gold_field, extracted_field in FIELD_MAP.items():
+        candidate = extraction.fields.get(extracted_field)
+        got = candidate.value if candidate else None
+        outcome["fields"][gold_field] = {
+            "gold": item.get(gold_field),
+            "got": got,
+            "confidence": round(candidate.confidence, 3) if candidate else 0.0,
+            "status": compare(gold_field, item.get(gold_field), got),
+        }
+    return outcome
+
+
 def summarize(results: list[dict[str, Any]]) -> dict[str, Any]:
     counts = {"ok": 0, "wrong": 0, "missing": 0, "na": 0}
     per_field: dict[str, dict[str, int]] = {}
@@ -175,13 +201,46 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--model", default=os.environ.get("OCR_MODEL", "glm-4-flash"))
     parser.add_argument("--from-results", action="store_true", help="不重新调模型，按新口径重算已有结果")
-    parser.add_argument("--gold", choices=["human", "auto"], default="human")
+    parser.add_argument("--gold", choices=["human", "auto", "web"], default="human")
     args = parser.parse_args(argv)
 
     key = os.environ.get("ZHIPU_API_KEY") or os.environ.get("GLM_API_KEY") or ""
     if not key and not args.from_results:
         print("缺少 ZHIPU_API_KEY")
         return 2
+
+    if args.gold == "web":
+        rows = [json.loads(line) for line in WEB_CORPUS.read_text(encoding="utf-8").splitlines() if line.strip()]
+        if args.limit:
+            rows = rows[: args.limit]
+        key = os.environ.get("ZHIPU_API_KEY") or os.environ.get("GLM_API_KEY") or ""
+        if not key:
+            print("缺少 ZHIPU_API_KEY")
+            return 2
+        service = ExtractionService(provider=GLMProvider(api_key=key, model=args.model))
+        results = []
+        for item in rows:
+            result = evaluate_text_item(item, service)
+            results.append(result)
+            if "error" in result:
+                print(f"{item['id']}: 失败 {result['error']}")
+            else:
+                marks = "".join(
+                    {"ok": "✅", "wrong": "❌", "missing": "∅", "na": "—"}[detail["status"]]
+                    for detail in result["fields"].values()
+                )
+                print(f"{item['id']}: {marks}")
+        summary = summarize(results)
+        OUT_WEB.write_text(
+            json.dumps({"model": args.model, "summary": summary, "results": results}, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        print(f"\n字段准确率：{summary['field_accuracy']:.1%}  关键字段全对：{summary['contracts_key_all_correct']}/{summary['usable']}")
+        for field, slot in summary["per_field"].items():
+            judged = slot["ok"] + slot["wrong"] + slot["missing"]
+            if judged:
+                print(f"  {field:14s} ✅{slot['ok']} ❌{slot['wrong']} ∅{slot['missing']}  {slot['ok'] / judged:.0%}")
+        return 0
 
     gold_path = GOLD_AUTO if args.gold == "auto" else GOLD_HUMAN
     out_path = OUT_AUTO if args.gold == "auto" else OUT_HUMAN

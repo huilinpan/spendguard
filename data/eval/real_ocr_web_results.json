@@ -1,0 +1,362 @@
+{
+  "model": "glm-4-flash",
+  "summary": {
+    "contracts": 8,
+    "usable": 8,
+    "field_counts": {
+      "ok": 40,
+      "wrong": 0,
+      "missing": 0,
+      "na": 0
+    },
+    "field_accuracy": 1.0,
+    "contracts_key_all_correct": 8,
+    "key_all_rate": 1.0,
+    "per_field": {
+      "contract_no": {
+        "ok": 8,
+        "wrong": 0,
+        "missing": 0,
+        "na": 0
+      },
+      "party_b": {
+        "ok": 8,
+        "wrong": 0,
+        "missing": 0,
+        "na": 0
+      },
+      "party_a": {
+        "ok": 8,
+        "wrong": 0,
+        "missing": 0,
+        "na": 0
+      },
+      "total_amount": {
+        "ok": 8,
+        "wrong": 0,
+        "missing": 0,
+        "na": 0
+      },
+      "signed_on": {
+        "ok": 8,
+        "wrong": 0,
+        "missing": 0,
+        "na": 0
+      }
+    }
+  },
+  "results": [
+    {
+      "id": "WEB-01",
+      "pdf": "四川省公共资源交易信息网（2026-12-10）",
+      "exists": true,
+      "fields": {
+        "contract_no": {
+          "gold": "SCHT-2026-665733",
+          "got": "SCHT-2026-665733",
+          "confidence": 1.0,
+          "status": "ok"
+        },
+        "party_b": {
+          "gold": "四川金天立科技有限公司",
+          "got": "四川金天立科技有限公司",
+          "confidence": 1.0,
+          "status": "ok"
+        },
+        "party_a": {
+          "gold": "中国共产党内江市市中区委员会老干部局",
+          "got": "中国共产党内江市市中区委员会老干部局",
+          "confidence": 1.0,
+          "status": "ok"
+        },
+        "total_amount": {
+          "gold": "4380.00",
+          "got": "4380.00",
+          "confidence": 1.0,
+          "status": "ok"
+        },
+        "signed_on": {
+          "gold": "2026-12-10",
+          "got": "2026-12-10",
+          "confidence": 1.0,
+          "status": "ok"
+        }
+      },
+      "provider": "glm",
+      "pages": 1
+    },
+    {
+      "id": "WEB-02",
+      "pdf": "四川省公共资源交易信息网（2026-12-10）",
+      "exists": true,
+      "fields": {
+        "contract_no": {
+          "gold": "SCHT-2026-664002",
+          "got": "SCHT-2026-664002",
+          "confidence": 1.0,
+          "status": "ok"
+        },
+        "party_b": {
+          "gold": "四川传睿承泽信息技术有限公司",
+          "got": "四川传睿承泽信息技术有限公司",
+          "confidence": 1.0,
+          "status": "ok"
+        },
+        "party_a": {
+          "gold": "甘洛县新市坝镇中心校",
+          "got": "甘洛县新市坝镇中心校",
+          "confidence": 1.0,
+          "status": "ok"
+        },
+        "total_amount": {
+          "gold": "76000.00",
+          "got": "76000.0",
+          "confidence": 1.0,
+          "status": "ok"
+        },
+        "signed_on": {
+          "gold": "2026-12-09",
+          "got": "2026-12-09",
+          "confidence": 0.7,
+          "status": "ok"
+        }
+      },
+      "provider": "glm",
+      "pages": 1
+    },
+    {
+      "id": "WEB-03",
+      "pdf": "四川省公共资源交易信息网（2026-12-10）",
+      "exists": true,
+      "fields": {
+        "contract_no": {
+          "gold": "SCHT-2026-635502",
+          "got": "SCHT-2026-635502",
+          "confidence": 1.0,
+          "status": "ok"
+        },
+        "party_b": {
+          "gold": "四川静君信息技术有限公司",
+          "got": "四川静君信息技术有限公司",
+          "confidence": 1.0,
+          "status": "ok"
+        },
+        "party_a": {
+          "gold": "四川天府新区人民医院",
+          "got": "四川天府新区人民医院",
+          "confidence": 1.0,
+          "status": "ok"
+        },
+        "total_amount": {
+          "gold": "5980.00",
+          "got": "5980.00",
+          "confidence": 1.0,
+          "status": "ok"
+        },
+        "signed_on": {
+          "gold": "2026-11-24",
+          "got": "2026-11-24",
+          "confidence": 1.0,
+          "status": "ok"
+        }
+      },
+      "provider": "glm",
+      "pages": 1
+    },
+    {
+      "id": "WEB-04",
+      "pdf": "四川省公共资源交易信息网（2026-12-10）",
+      "exists": true,
+      "fields": {
+        "contract_no": {
+          "gold": "SCHT-2026-642496",
+          "got": "SCHT-2026-642496",
+          "confidence": 1.0,
+          "status": "ok"
+        },
+        "party_b": {
+          "gold": "四川大宇信息系统股份有限公司",
+          "got": "四川大宇信息系统股份有限公司",
+          "confidence": 1.0,
+          "status": "ok"
+        },
+        "party_a": {
+          "gold": "德阳市罗江区鄢家镇小学校",
+          "got": "德阳市罗江区鄢家镇小学校",
+          "confidence": 1.0,
+          "status": "ok"
+        },
+        "total_amount": {
+          "gold": "5080.00",
+          "got": "5080.0",
+          "confidence": 1.0,
+          "status": "ok"
+        },
+        "signed_on": {
+          "gold": "2026-11-24",
+          "got": "2026-11-24",
+          "confidence": 1.0,
+          "status": "ok"
+        }
+      },
+      "provider": "glm",
+      "pages": 1
+    },
+    {
+      "id": "WEB-05",
+      "pdf": "四川省公共资源交易信息网（2026-12-09）",
+      "exists": true,
+      "fields": {
+        "contract_no": {
+          "gold": "N5101042026000211-2",
+          "got": "N5101042026000211-2",
+          "confidence": 1.0,
+          "status": "ok"
+        },
+        "party_b": {
+          "gold": "四川启雅科技有限公司",
+          "got": "四川启雅科技有限公司",
+          "confidence": 1.0,
+          "status": "ok"
+        },
+        "party_a": {
+          "gold": "成都市锦江区疾病预防控制中心",
+          "got": "成都市锦江区疾病预防控制中心",
+          "confidence": 1.0,
+          "status": "ok"
+        },
+        "total_amount": {
+          "gold": "3576000.00",
+          "got": "3576000.0",
+          "confidence": 1.0,
+          "status": "ok"
+        },
+        "signed_on": {
+          "gold": "2026-12-03",
+          "got": "2026-12-03",
+          "confidence": 0.7,
+          "status": "ok"
+        }
+      },
+      "provider": "glm",
+      "pages": 1
+    },
+    {
+      "id": "WEB-06",
+      "pdf": "四川省公共资源交易信息网（2026-12-10）",
+      "exists": true,
+      "fields": {
+        "contract_no": {
+          "gold": "SCHT-2026-649493",
+          "got": "SCHT-2026-649493",
+          "confidence": 1.0,
+          "status": "ok"
+        },
+        "party_b": {
+          "gold": "四川电立达科技有限公司",
+          "got": "四川电立达科技有限公司",
+          "confidence": 1.0,
+          "status": "ok"
+        },
+        "party_a": {
+          "gold": "中国共产党四川省委员会党校",
+          "got": "中国共产党四川省委员会党校",
+          "confidence": 1.0,
+          "status": "ok"
+        },
+        "total_amount": {
+          "gold": "15000.00",
+          "got": "15000.0",
+          "confidence": 1.0,
+          "status": "ok"
+        },
+        "signed_on": {
+          "gold": "2026-12-09",
+          "got": "2026-12-09",
+          "confidence": 0.7,
+          "status": "ok"
+        }
+      },
+      "provider": "glm",
+      "pages": 1
+    },
+    {
+      "id": "WEB-07",
+      "pdf": "四川省公共资源交易信息网（2026-12-09）",
+      "exists": true,
+      "fields": {
+        "contract_no": {
+          "gold": "SCHT-2026-663990",
+          "got": "SCHT-2026-663990",
+          "confidence": 1.0,
+          "status": "ok"
+        },
+        "party_b": {
+          "gold": "四川报春晖养老服务有限公司",
+          "got": "四川报春晖养老服务有限公司",
+          "confidence": 1.0,
+          "status": "ok"
+        },
+        "party_a": {
+          "gold": "武侯区民政局",
+          "got": "武侯区民政局",
+          "confidence": 1.0,
+          "status": "ok"
+        },
+        "total_amount": {
+          "gold": "73749.50",
+          "got": "73749.5",
+          "confidence": 1.0,
+          "status": "ok"
+        },
+        "signed_on": {
+          "gold": "2026-12-09",
+          "got": "2026-12-09",
+          "confidence": 0.7,
+          "status": "ok"
+        }
+      },
+      "provider": "glm",
+      "pages": 1
+    },
+    {
+      "id": "WEB-08",
+      "pdf": "陕西省政府采购网（2026-12-11）",
+      "exists": true,
+      "fields": {
+        "contract_no": {
+          "gold": "KJXY-渭南市-2026-HT051025",
+          "got": "KJXY-渭南市-2026-HT051025",
+          "confidence": 1.0,
+          "status": "ok"
+        },
+        "party_b": {
+          "gold": "陕西众德骏捷汽车服务有限公司",
+          "got": "陕西众德骏捷汽车服务有限公司",
+          "confidence": 1.0,
+          "status": "ok"
+        },
+        "party_a": {
+          "gold": "渭南市林业局",
+          "got": "渭南市林业局",
+          "confidence": 1.0,
+          "status": "ok"
+        },
+        "total_amount": {
+          "gold": "24996.00",
+          "got": "24996.00",
+          "confidence": 1.0,
+          "status": "ok"
+        },
+        "signed_on": {
+          "gold": "2026-12-11",
+          "got": "2026-12-11",
+          "confidence": 1.0,
+          "status": "ok"
+        }
+      },
+      "provider": "glm",
+      "pages": 1
+    }
+  ]
+}
