@@ -160,6 +160,7 @@ class ReplayProvider:
                 value=(item or {}).get("value"),
                 confidence=float((item or {}).get("confidence", 0.5)),
                 page=(item or {}).get("page"),
+                raw=(item or {}).get("raw"),
             ).clamped()
             for name, item in (self.payload.get("fields") or {}).items()
         }

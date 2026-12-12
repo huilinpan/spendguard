@@ -66,15 +66,17 @@ def stub_provider(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
-def _clean_cache():
+def _isolated_cache(monkeypatch):
+    """每个测试独立缓存目录——否则测试之间会互相命中缓存，出现顺序依赖。"""
+    import shutil
+    import uuid
     from pathlib import Path
 
-    cache = Path("data/ocr_cache")
-    before = set(cache.glob("*.json")) if cache.exists() else set()
+    cache = Path("build/ocr_cache_test") / uuid.uuid4().hex
+    cache.mkdir(parents=True, exist_ok=True)
+    monkeypatch.setattr("spendguard.ingest.extract.CACHE_DIR", cache)
     yield
-    if cache.exists():
-        for item in set(cache.glob("*.json")) - before:
-            item.unlink()
+    shutil.rmtree(cache, ignore_errors=True)
 
 
 # ---------------------------------------------------------------- 会话

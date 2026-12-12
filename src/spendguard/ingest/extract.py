@@ -38,7 +38,7 @@ def to_payload(extraction: Extraction) -> dict[str, Any]:
         "page_count": extraction.page_count,
         "notes": list(extraction.notes),
         "fields": {
-            name: {"value": c.value, "confidence": c.confidence, "page": c.page}
+            name: {"value": c.value, "confidence": c.confidence, "page": c.page, "raw": c.raw}
             for name, c in extraction.fields.items()
         },
     }
@@ -47,7 +47,7 @@ def to_payload(extraction: Extraction) -> dict[str, Any]:
 @dataclass
 class ExtractionService:
     provider: Provider
-    cache_dir: Path = CACHE_DIR
+    cache_dir: Path | None = None  # None 时用模块级 CACHE_DIR（便于测试替换）
     use_cache: bool = True
 
     def extract(self, content: bytes, filename: str, doc_type: DocType) -> Extraction:
@@ -65,7 +65,7 @@ class ExtractionService:
 
     # -------------------------------------------------- 缓存
     def _path(self, key: str) -> Path:
-        return self.cache_dir / f"{key}.json"
+        return (self.cache_dir or CACHE_DIR) / f"{key}.json"
 
     def _read(self, key: str) -> dict[str, Any] | None:
         path = self._path(key)
@@ -77,7 +77,7 @@ class ExtractionService:
             return None
 
     def _write(self, key: str, extraction: Extraction) -> None:
-        self.cache_dir.mkdir(parents=True, exist_ok=True)
+        (self.cache_dir or CACHE_DIR).mkdir(parents=True, exist_ok=True)
         self._path(key).write_text(
             json.dumps(to_payload(extraction), ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
