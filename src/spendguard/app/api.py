@@ -63,8 +63,21 @@ def list_cases() -> list[dict[str, Any]]:
     return _CACHE
 
 
+HARD_CASES = ROOT / "data" / "eval" / "hard_cases.jsonl"
+
+
+def _load_hard() -> list[dict[str, Any]]:
+    if not HARD_CASES.exists():
+        return []
+    return [json.loads(line) for line in HARD_CASES.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
 def _record(case_id: str) -> dict[str, Any]:
     for rec in _load():
+        if rec["case_id"] == case_id:
+            return rec
+    # 难取证数据集（HC-*）单独存放，避免改动已冻结的 W3
+    for rec in _load_hard():
         if rec["case_id"] == case_id:
             return rec
     raise KeyError(case_id)

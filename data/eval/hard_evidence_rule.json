@@ -1,0 +1,140 @@
+{
+  "policy": "rule",
+  "model": "rule",
+  "cases": 12,
+  "exact_gold_hit": 0.25,
+  "kind_coverage": 1.0,
+  "invalid_citations": 0,
+  "avg_cited": 1.42,
+  "avg_steps": 3.42,
+  "escalate": 0,
+  "by_code": {
+    "payment_term_violation": {
+      "hit": 0,
+      "total": 4
+    },
+    "tax_rate_mismatch": {
+      "hit": 0,
+      "total": 3
+    },
+    "qty_mismatch": {
+      "hit": 0,
+      "total": 2
+    },
+    "missing_acceptance": {
+      "hit": 3,
+      "total": 3
+    }
+  },
+  "misses": [
+    {
+      "case_id": "HC-001",
+      "gold": "3.2",
+      "gold_kind": "payment",
+      "cited": [
+        "3.1"
+      ],
+      "cited_kinds": [
+        "payment"
+      ]
+    },
+    {
+      "case_id": "HC-002",
+      "gold": "3.2",
+      "gold_kind": "payment",
+      "cited": [
+        "3.1"
+      ],
+      "cited_kinds": [
+        "payment"
+      ]
+    },
+    {
+      "case_id": "HC-003",
+      "gold": "3.2",
+      "gold_kind": "payment",
+      "cited": [
+        "3.1"
+      ],
+      "cited_kinds": [
+        "payment"
+      ]
+    },
+    {
+      "case_id": "HC-004",
+      "gold": "3.2",
+      "gold_kind": "payment",
+      "cited": [
+        "3.1"
+      ],
+      "cited_kinds": [
+        "payment"
+      ]
+    },
+    {
+      "case_id": "HC-005",
+      "gold": "6.2",
+      "gold_kind": "invoice",
+      "cited": [
+        "6.1",
+        "3.1"
+      ],
+      "cited_kinds": [
+        "invoice",
+        "payment"
+      ]
+    },
+    {
+      "case_id": "HC-006",
+      "gold": "6.2",
+      "gold_kind": "invoice",
+      "cited": [
+        "6.1",
+        "3.1"
+      ],
+      "cited_kinds": [
+        "invoice",
+        "payment"
+      ]
+    },
+    {
+      "case_id": "HC-007",
+      "gold": "6.2",
+      "gold_kind": "invoice",
+      "cited": [
+        "6.1",
+        "3.1"
+      ],
+      "cited_kinds": [
+        "invoice",
+        "payment"
+      ]
+    },
+    {
+      "case_id": "HC-008",
+      "gold": "4.2",
+      "gold_kind": "delivery",
+      "cited": [
+        "4.1",
+        "3.1"
+      ],
+      "cited_kinds": [
+        "delivery",
+        "payment"
+      ]
+    },
+    {
+      "case_id": "HC-009",
+      "gold": "4.2",
+      "gold_kind": "delivery",
+      "cited": [
+        "4.1",
+        "3.1"
+      ],
+      "cited_kinds": [
+        "delivery",
+        "payment"
+      ]
+    }
+  ]
+}

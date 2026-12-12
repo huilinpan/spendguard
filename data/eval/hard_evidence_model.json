@@ -1,0 +1,54 @@
+{
+  "policy": "model",
+  "model": "glm-5.4",
+  "cases": 12,
+  "exact_gold_hit": 0.75,
+  "kind_coverage": 0.8333,
+  "invalid_citations": 0,
+  "avg_cited": 1.33,
+  "avg_steps": 3.6,
+  "escalate": 0,
+  "by_code": {
+    "payment_term_violation": {
+      "hit": 3,
+      "total": 4
+    },
+    "tax_rate_mismatch": {
+      "hit": 3,
+      "total": 3
+    },
+    "qty_mismatch": {
+      "hit": 2,
+      "total": 2
+    },
+    "missing_acceptance": {
+      "hit": 1,
+      "total": 1
+    }
+  },
+  "misses": [
+    {
+      "case_id": "HC-004",
+      "gold": "3.2",
+      "gold_kind": "payment",
+      "cited": [
+        "3.1"
+      ],
+      "cited_kinds": [
+        "payment"
+      ]
+    },
+    {
+      "case_id": "HC-010",
+      "reason": "未进入审核",
+      "cited": [],
+      "gold": "5.1"
+    },
+    {
+      "case_id": "HC-011",
+      "reason": "未进入审核",
+      "cited": [],
+      "gold": "5.1"
+    }
+  ]
+}
