@@ -175,4 +175,177 @@ def audit_composed(ds: DocumentSet, history: History) -> dict[str, Any]:
     }
 
 
-__all__ = ["ComposeError", "audit_composed", "compose_document_set"]
+# ---------------------------------------------------------------- 逐单组装（真实上传）
+
+from .types import DocType  # noqa: E402
+
+REQUIRED_FIELDS: dict[DocType, tuple[str, ...]] = {
+    DocType.CONTRACT: (
+        "contract_no",
+        "supplier_name",
+        "buyer_name",
+        "total_amount",
+        "tax_rate",
+        "signed_on",
+        "effective_from",
+    ),
+    DocType.PURCHASE_ORDER: ("po_no", "total_amount", "created_on"),
+    DocType.GOODS_RECEIPT: ("gr_no", "received_on"),
+    DocType.INVOICE: ("invoice_no", "amount", "tax_rate", "issued_on"),
+    DocType.PAYMENT_REQUEST: ("request_no", "requested_amount", "submitted_on"),
+}
+
+
+def _require(values: dict[str, str], doc_type: DocType) -> None:
+    missing = [name for name in REQUIRED_FIELDS[doc_type] if not (values.get(name) or "").strip()]
+    if missing:
+        raise ComposeError(f"{doc_type.value} 缺少必填字段：{', '.join(missing)}")
+
+
+def build_contract_doc(values: dict[str, str], base) -> object:  # noqa: ANN001
+    _require(values, DocType.CONTRACT)
+    signed_on = _parse_date(values.get("signed_on"), "签订日期")
+    effective_from = _parse_date(values.get("effective_from"), "生效日期")
+    effective_to_raw = (values.get("effective_to") or "").strip()
+    effective_to = _parse_date(effective_to_raw, "到期日期") if effective_to_raw else None
+    rate_raw = (values.get("tax_rate") or "").strip().replace("%", "")
+    try:
+        rate = Decimal(rate_raw)
+        if rate > 1:
+            rate = rate / 100
+    except Exception as exc:  # noqa: BLE001
+        raise ComposeError(f"税率不是合法数字：{rate_raw!r}") from exc
+    return replace(
+        base.contract,
+        contract_no=values["contract_no"].strip(),
+        supplier=Party(name=values["supplier_name"].strip()),
+        buyer=Party(name=values["buyer_name"].strip()),
+        signed_on=signed_on,
+        effective_from=effective_from,
+        effective_to=effective_to,
+        issued_on=signed_on,
+        total_amount=_parse_amount(values.get("total_amount"), "合同总金额"),
+        tax_rate=rate,
+    )
+
+
+def build_po_doc(values: dict[str, str], base, contract) -> object:  # noqa: ANN001
+    _require(values, DocType.PURCHASE_ORDER)
+    created_on = _parse_date(values.get("created_on"), "下单日期")
+    return replace(
+        base.purchase_order,
+        po_no=values["po_no"].strip(),
+        contract_no=contract.contract_no,
+        supplier=contract.supplier,
+        buyer=contract.buyer,
+        created_on=created_on,
+        approved_on=created_on,
+        issued_on=created_on,
+        total_amount=_parse_amount(values.get("total_amount"), "订单总金额"),
+    )
+
+
+def build_gr_doc(values: dict[str, str], base, po) -> object:  # noqa: ANN001
+    _require(values, DocType.GOODS_RECEIPT)
+    received_on = _parse_date(values.get("received_on"), "收货日期")
+    return replace(
+        base.goods_receipt,
+        gr_no=values["gr_no"].strip(),
+        po_no=po.po_no,
+        contract_no=po.contract_no,
+        received_on=received_on,
+        issued_on=received_on,
+    )
+
+
+def build_invoice_doc(values: dict[str, str], base, contract, po) -> object:  # noqa: ANN001
+    _require(values, DocType.INVOICE)
+    issued_on = _parse_date(values.get("issued_on"), "开票日期")
+    rate_raw = (values.get("tax_rate") or "").strip().replace("%", "")
+    try:
+        rate = Decimal(rate_raw)
+        if rate > 1:
+            rate = rate / 100
+    except Exception as exc:  # noqa: BLE001
+        raise ComposeError(f"税率不是合法数字：{rate_raw!r}") from exc
+
+    amount = _parse_amount(values.get("amount"), "发票金额")
+    amounts = invoice_amounts(str(amount.amount), str(rate))
+    amounts.pop("tax_rate", None)
+    seller = (values.get("seller_name") or "").strip() or contract.supplier.name
+    buyer = (values.get("buyer_name") or "").strip() or contract.buyer.name
+    return replace(
+        base.invoice,
+        invoice_no=values["invoice_no"].strip(),
+        seller=Party(name=seller),
+        buyer=Party(name=buyer),
+        tax_rate=rate,
+        issued_on=issued_on,
+        po_no=po.po_no,
+        contract_no=contract.contract_no,
+        **amounts,
+    )
+
+
+def build_payment_doc(values: dict[str, str], base, invoice, po, contract) -> object:  # noqa: ANN001
+    _require(values, DocType.PAYMENT_REQUEST)
+    submitted_on = _parse_date(values.get("submitted_on"), "申请日期")
+    return replace(
+        base.payment_request,
+        request_no=values["request_no"].strip(),
+        requested_amount=_parse_amount(values.get("requested_amount"), "申请金额"),
+        submitted_on=submitted_on,
+        issued_on=submitted_on,
+        po_no=po.po_no,
+        contract_no=contract.contract_no,
+        invoice_nos=(invoice.invoice_no,),
+        payee_account=contract.payee_account,
+    )
+
+
+def validate_document(doc_type: DocType, values: dict[str, str]) -> None:
+    """只做格式与必填校验，不要求金额/日期互相一致——不一致本身就是审核要发现的问题。"""
+    base = make_document_set()
+    contract = build_contract_doc(values, base) if doc_type is DocType.CONTRACT else base.contract
+    po = build_po_doc(values, base, contract) if doc_type is DocType.PURCHASE_ORDER else base.purchase_order
+    gr = build_gr_doc(values, base, po) if doc_type is DocType.GOODS_RECEIPT else base.goods_receipt
+    inv = build_invoice_doc(values, base, contract, po) if doc_type is DocType.INVOICE else base.invoice
+    if doc_type is DocType.PAYMENT_REQUEST:
+        build_payment_doc(values, base, inv, po, contract)
+
+
+def compose_from_documents(
+    docs: dict[DocType, dict[str, str]], *, case_id: str
+) -> tuple[DocumentSet, History, tuple[str, ...]]:
+    """五单各自确认后组装。**不做一致性兜底**——不一致交给引擎判。"""
+    missing = [t.value for t in REQUIRED_FIELDS if t not in docs]
+    if missing:
+        raise ComposeError(f"还缺少单据：{', '.join(missing)}")
+
+    base = make_document_set()
+    contract = build_contract_doc(docs[DocType.CONTRACT], base)
+    po = build_po_doc(docs[DocType.PURCHASE_ORDER], base, contract)
+    gr = build_gr_doc(docs[DocType.GOODS_RECEIPT], base, po)
+    inv = build_invoice_doc(docs[DocType.INVOICE], base, contract, po)
+    pay = build_payment_doc(docs[DocType.PAYMENT_REQUEST], base, inv, po, contract)
+
+    ds = replace(
+        base,
+        case_id=case_id,
+        contract=contract,
+        purchase_order=po,
+        goods_receipt=gr,
+        invoice=inv,
+        payment_request=pay,
+    )
+    return ds, History(records=()), ("五单均来自上传抽取；不一致项会由引擎判为异常（这是预期行为）",)
+
+
+__all__ = [
+    "ComposeError",
+    "REQUIRED_FIELDS",
+    "audit_composed",
+    "compose_document_set",
+    "compose_from_documents",
+    "validate_document",
+]

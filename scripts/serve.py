@@ -111,6 +111,8 @@ class Handler(BaseHTTPRequestHandler):
                     str(payload.get("session_id") or ""),
                     payload.get("values") or {},
                 )
+            elif path == "/api/ingest/bundle":
+                result = ingest_api.audit_bundle(payload.get("sessions") or {})
             elif path == "/api/ingest/audit":
                 result = ingest_api.audit_uploaded(str(payload.get("session_id") or ""))
             else:
