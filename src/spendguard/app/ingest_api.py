@@ -29,6 +29,7 @@ from ..ingest.session import STORE, DraftSession, SessionNotFound, field_changed
 from ..ingest.values import _parse_amount, _parse_date, parse_rate
 from ..ingest.types import DocType, Extraction, FieldCandidate
 from ..ingest.verify import downgraded_fields
+from .workspace import Workspace
 
 
 def _provider():
@@ -76,7 +77,8 @@ def _source(session: DraftSession) -> dict[str, Any]:
             "fields": fields, "changes": list(session.changes)}
 
 
-def extract_document(filename: str, content_b64: str, doc_type: str) -> dict[str, Any]:
+def extract_document(filename: str, content_b64: str, doc_type: str, *, store=None, manual=False) -> dict[str, Any]:
+    store = STORE if store is None else store
     try:
         kind = DocType(doc_type)
     except ValueError as exc:
@@ -86,33 +88,37 @@ def extract_document(filename: str, content_b64: str, doc_type: str) -> dict[str
     document = load(content, filename)
     preview = "\n".join(p.text for p in document.texts)[:1500] if document.texts else ""
 
-    provider = _provider()
+    provider = None if manual else _provider()
     if provider is None:
         extraction = Extraction(kind, {}, "manual", page_count=document.page_count,
-                                notes=("未配置识别模型，请对照原件手工填写并确认。",))
+                                notes=("已选择手工录入。" if manual else "未配置识别模型，请对照原件手工填写并确认。",))
+    elif isinstance(store, Workspace):
+        extraction = store.recognize(provider, document, kind)
     else:
         extraction = ExtractionService(provider=provider).extract(content, filename, kind, document=document)
     if document.total_pages and document.total_pages > document.page_count:
         warning = (f"PDF 共 {document.total_pages} 页，仅读取前 {document.page_count} 页。"
                    f"第 {document.page_count + 1} 页起未读取，请人工核对剩余内容。")
         extraction = replace(extraction, read_warning=warning)
-    return _draft_response(filename, content, extraction, preview)
+    return _draft_response(filename, content, extraction, preview, store=store)
 
 
-def sample_bundle() -> dict[str, Any]:
+def sample_bundle(*, store=None) -> dict[str, Any]:
+    store = STORE if store is None else store
     drafts = {}
     for kind, values in sample.DOCUMENTS.items():
         preview = json.dumps(values, ensure_ascii=False, indent=2)
         fields = {key: FieldCandidate(value, 1.0) for key, value in values.items()}
         extraction = Extraction(kind, fields, "sample", notes=("虚构样本，直接载入预设字段，未调用模型。",))
-        drafts[kind.value] = _draft_response(f"demo-{kind.value}.json", preview.encode(), extraction, preview)
+        drafts[kind.value] = _draft_response(f"demo-{kind.value}.json", preview.encode(), extraction, preview, store=store)
     return {"as_of": sample.AS_OF, "documents": drafts}
 
 
-def _draft_response(filename: str, content: bytes, extraction: Extraction, preview: str) -> dict[str, Any]:
+def _draft_response(filename: str, content: bytes, extraction: Extraction, preview: str, *, store=None) -> dict[str, Any]:
+    store = STORE if store is None else store
     kind = extraction.doc_type
     draft = build_draft(extraction)
-    session = STORE.create(
+    session = store.create(
         doc_type=kind,
         filename=filename,
         source_hash=hashlib.sha256(content).hexdigest(),
@@ -149,18 +155,21 @@ def _draft_response(filename: str, content: bytes, extraction: Extraction, previ
     }
 
 
-def confirm_document(session_id: str, values: dict[str, str]) -> dict[str, Any]:
+def confirm_document(session_id: str, values: dict[str, str], *, store=None, revision=None) -> dict[str, Any]:
+    store = STORE if store is None else store
     try:
-        session = STORE.get(session_id)
+        session = store.get(session_id)
     except SessionNotFound as exc:
         raise IngestError("会话不存在或已过期，请重新上传") from exc
 
+    if revision is not None and revision != session.revision:
+        raise IngestError("单据已更新，请重新核对")
     merged = _session_values(session)
     merged.update({k: str(v) for k, v in (values or {}).items()})
 
     validate_document(session.doc_type, merged)
     try:
-        session = STORE.confirm(session_id, merged, revision=session.revision)
+        session = store.confirm(session_id, merged, revision=session.revision)
     except (ValueError, SessionNotFound) as exc:
         raise IngestError("会话已过期或发生变化，请重新确认") from exc
 
@@ -184,9 +193,10 @@ def confirm_document(session_id: str, values: dict[str, str]) -> dict[str, Any]:
 
 
 def audit_bundle(
-    sessions: dict[str, str], *, history: History | None = None, as_of: date | None = None
+    sessions: dict[str, str], *, store=None, history: History | None = None, as_of: date | None = None
 ) -> dict[str, Any]:
     """账本只由服务端传入。未接入时保留单据检查，转人工复核。"""
+    store = STORE if store is None else store
     docs: dict[DocType, dict[str, str]] = {}
     sources: dict[str, dict[str, Any]] = {}
     for type_name, session_id in (sessions or {}).items():
@@ -195,7 +205,7 @@ def audit_bundle(
         except ValueError as exc:
             raise IngestError(f"未知单据类型：{type_name}") from exc
         try:
-            session = STORE.get(str(session_id))
+            session = store.get(str(session_id))
         except SessionNotFound as exc:
             raise IngestError(f"{type_name} 的会话已过期，请重新上传") from exc
         if session.doc_type is not kind:
@@ -249,10 +259,11 @@ def audit_bundle(
     return result
 
 
-def audit_uploaded(session_id: str) -> dict[str, Any]:
+def audit_uploaded(session_id: str, *, store=None) -> dict[str, Any]:
     """兼容旧流程：只有合同，其余四单按合同自动生成（演示用）。"""
+    store = STORE if store is None else store
     try:
-        session = STORE.get(session_id)
+        session = store.get(session_id)
     except SessionNotFound as exc:
         raise IngestError("会话不存在或已过期，请重新上传") from exc
     if session.confirmed is None:
@@ -269,9 +280,10 @@ def audit_uploaded(session_id: str) -> dict[str, Any]:
     return result
 
 
-def get_session(session_id: str) -> dict[str, Any]:
+def get_session(session_id: str, *, store=None) -> dict[str, Any]:
+    store = STORE if store is None else store
     try:
-        session = STORE.get(session_id)
+        session = store.get(session_id)
     except SessionNotFound as exc:
         raise IngestError("会话不存在或已过期") from exc
     return {

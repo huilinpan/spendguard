@@ -61,6 +61,23 @@
   @media(max-width:640px){.source-table{min-width:610px}.source-data{overflow:auto}}
   @media(max-width:640px){main{padding:10px}.card{padding:10px}td,th{padding:5px 3px}.bar{position:static}}
 </style>
+<style>
+  .space-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  #spaceName{font-weight:650;color:#9ce9d5;overflow-wrap:anywhere}
+  #quota{flex:1 1 200px;color:#c0c9da;font-size:13px}
+  .space-row [hidden], #loginForm[hidden], #archive[hidden]{display:none}
+  #loginForm{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+  #loginForm label{display:block;max-width:380px;margin-bottom:10px}
+  #loginForm input{display:block;width:100%;background:#10151d;color:var(--text);border:1px solid #465262;padding:9px;border-radius:6px}
+  #archive{margin-top:12px}
+  #archive button{margin:5px 5px 0 0;text-align:left}
+  #saved{color:var(--text);background:var(--panel);width:min(94vw,960px);border:1px solid #526379;border-radius:12px;overflow-wrap:anywhere}
+  #saved::backdrop{background:#070b13c9}
+  #saved .space-row{position:sticky;top:-16px;background:var(--panel);padding:10px 0;justify-content:space-between}
+  #saved .source-data{overflow:auto}
+  #privacy{margin-top:10px}
+  #accountError{color:#ffacac}
+</style>
 <link rel="stylesheet" href="/site.css">
 </head>
 <body>
@@ -70,6 +87,32 @@
   <span class="sub">五单逐份上传 → 模型预填或手工录入 → 人工确认 → 审核</span>
 </header>
 <main>
+  <div class="card" id="workspace">
+    <div class="space-row">
+      <span id="spaceName">正在读取工作区…</span>
+      <span id="quota" aria-live="polite"></span>
+      <button id="loginOpen" hidden>企业登录</button>
+      <button id="registerOpen" hidden>创建企业</button>
+      <button id="logout" hidden>退出登录</button>
+    </div>
+    <form hidden id="loginForm">
+      <fieldset hidden id="registration">
+        <legend>每个新账号对应一家独立企业</legend>
+        <label>企业名称<input name="company" maxlength="80" autocomplete="organization"></label>
+        <label>注册邀请码<input name="invite" type="password" autocomplete="off"></label>
+      </fieldset>
+      <label>账号<input name="login" required minlength="3" maxlength="80" autocomplete="username"></label>
+      <label>密码（至少 12 个字符）<input name="password" type="password" required minlength="12" maxlength="128" autocomplete="current-password"></label>
+      <button class="primary" id="submitAccount">登录</button>
+      <button type="button" id="cancelAccount">取消</button>
+    </form>
+    <div id="accountError" role="alert"></div>
+    <p id="privacy" class="note"></p>
+    <details id="archive" hidden><summary>最近审核</summary><div id="reportList"></div></details>
+  </div>
+  <dialog id="saved"><div class="space-row"><b id="savedTitle">历史报告</b><button id="closeReport">关闭</button></div>
+    <div id="savedBody"></div>
+  </dialog>
   <p class="note">仅支持人民币采购。五份单据分别确认，金额、供应商和数量按各单原值核对。当前未接历史账本，审核结果需人工复核。请使用脱敏样本。</p>
   <div class="card">
     <button id="sample" class="primary">载入模拟五单</button>
@@ -77,6 +120,8 @@
     <p class="note" id="mode"></p>
   </div>
   <div class="card" id="batchCard">
+    <label><input type="checkbox" id="manual" checked> 手工录入，不发送给外部模型</label>
+    <p class="note" id="ocrPolicy"></p>
     <h3>批量上传（可选） <span class="state" id="batchState">未选择</span></h3>
     <input type="file" id="batch" multiple accept=".pdf,.png,.jpg,.jpeg,.docx,.txt" />
     <p class="note">一次选多份，按文件名归类：合同 / 订单 / 收货 / 发票 / 付款。无法归类的会提示单独上传。</p>
@@ -164,6 +209,7 @@ function inferType(filename) {
 
 async function loadFile(file, type) {
   if (!file) return;
+  const manual = $('manual').checked;
   $('sample').disabled = true;
   delete DOCS[type];
   $('box-' + type).replaceChildren();
@@ -174,7 +220,7 @@ async function loadFile(file, type) {
     const b64 = await fileToBase64(file);
     const resp = await fetch('/api/ingest/extract', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({filename: file.name, content_b64: b64, doc_type: type}),
+      body: JSON.stringify({filename: file.name, content_b64: b64, doc_type: type, manual}),
     });
     const data = await resp.json();
     if (!resp.ok) throw new Error(data.error || '解析失败');
@@ -182,31 +228,40 @@ async function loadFile(file, type) {
     renderFields(type, data);
     updateStates();
     setMsg('');
+    return true;
   } catch (err) {
     setMsg(`${file.name}：${err.message || err}`, true);
+    return false;
+  } finally {
+    if (!manual) refreshWorkspace();
   }
 }
 
 async function onFile(input) {
   const file = input.files[0];
+  input.value = '';
   await loadFile(file, input.dataset.type);
 }
 
 async function onBatch(input) {
   const files = Array.from(input.files || []);
+  input.value = '';
   if (!files.length) return;
   $('batchState').textContent = `已选 ${files.length} 份`;
   $('batchState').className = 'state warn';
 
   const unknown = [];
+  const failed = [];
   for (const file of files) {
     const type = inferType(file.name);
     if (!type) { unknown.push(file.name); continue; }
-    await loadFile(file, type);
+    if (!await loadFile(file, type)) failed.push($('msg').textContent);
   }
-  if (unknown.length) {
-    setMsg(`无法按文件名归类：${unknown.join('、')}。请用下方对应卡片单独上传。`, true);
-    $('batchState').textContent = `${files.length - unknown.length}/${files.length} 已解析`;
+  if (unknown.length || failed.length) {
+    const parsed = files.length - unknown.length - failed.length;
+    if (unknown.length) failed.push('未归类，请单独上传 ' + unknown.join('、'));
+    setMsg(failed.join(' · '), true);
+    $('batchState').textContent = `${parsed}/${files.length} 已解析`;
   } else {
     $('batchState').textContent = `${files.length} 份已解析`;
     $('batchState').className = 'state ok';
@@ -300,10 +355,11 @@ async function confirmDoc(type) {
   try {
     const resp = await fetch('/api/ingest/confirm', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({session_id: doc.sid, values}),
+      body: JSON.stringify({session_id: doc.sid, values, revision: doc.revision || 0}),
     });
     const data = await resp.json();
     if (!resp.ok) throw new Error(data.error || '确认失败');
+    doc.revision = data.revision;
     if (DOCS[type] !== doc || doc.edit !== edit) return setMsg('内容有变化，请重新确认。', true);
     doc.confirmed = true;
     updateStates();
@@ -340,6 +396,7 @@ $('audit').addEventListener('click', async () => {
     if (!resp.ok) throw new Error(data.error || '审核失败');
     if (current !== version) return setMsg('内容有变化，请重新审核。', true);
     renderResult(data);
+    if (data.report_id) refreshWorkspace();
     setMsg('');
   } catch (err) {
     setMsg(String(err.message || err), true);
@@ -364,7 +421,7 @@ function displayValue(key, value) {
   } catch { return esc(value); }
 }
 
-function renderResult(audit) {
+function renderResult(audit, target = $('result')) {
   const rows = audit.findings.filter(f => f.code !== 'normal').map(f => `
     <tr><td><code>${esc(f.code)}</code></td><td>${esc(f.field)}</td><td>${esc(f.message)}</td></tr>`).join('');
   const warnings = audit.warnings.map(w => `<li>${esc(w)}</li>`).join('');
@@ -379,10 +436,10 @@ function renderResult(audit) {
       <div class="source-data"><table class="source-table"><thead><tr><th>字段</th><th>抽取值</th><th>确认值</th><th>标准化值</th><th>页码</th></tr></thead><tbody>${fields}</tbody></table></div>
       <ul>${changes}</ul></details>`;
   }).join('');
-  $('result').innerHTML = `
+  target.innerHTML = `
     <div class="verdict ${audit.can_pay ? 'ok' : 'bad'}">
       <h3>${audit.can_pay ? '已执行的检查未发现阻断项' : audit.disposition === 'manual' ? '暂不可付款，需人工复核' : '不可付款'}</h3>
-      <div class="note">审核日 ${esc(audit.as_of)} · ${esc(audit.case_id)}</div>
+      <div class="note">审核日 ${esc(audit.as_of)} · ${esc(audit.case_id)}${audit.report_id ? ' · 已保存至最近审核' : ''}</div>
     </div>
     ${rows ? `<table><thead><tr><th>异常码</th><th>字段</th><th>说明</th></tr></thead><tbody>${rows}</tbody></table>` : ''}
     <ul>${warnings}</ul>
@@ -391,10 +448,6 @@ function renderResult(audit) {
     <details><summary>审核报告</summary><pre>${esc(audit.report)}</pre></details>
   `;
 }
-fetch('/api/health').then(r => r.json()).then(info => {
-  if (Object.keys(DOCS).length) return;
-  $('mode').textContent = info.ocr ? '已配置外部识别服务。上传前请脱敏。' : '当前未配置模型。上传后请对照原件手工录入。';
-}).catch(() => { $('mode').textContent = '暂时无法获取模型状态。'; });
 $('sample').onclick = async () => {
   $('sample').disabled = true;
   const uploads = document.querySelectorAll('input[type=file]');
@@ -428,5 +481,6 @@ if (new URLSearchParams(location.search).get('sample') === '1') {
   $('sample').click();
 }
 </script>
+<script src="/workspace.js"></script>
 </body>
 </html>

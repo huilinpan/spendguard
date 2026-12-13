@@ -46,6 +46,18 @@ class DraftSession:
     built: dict[str, Any] | None = None
 
 
+def revised(session: DraftSession, values: dict[str, str]) -> DraftSession:
+    previous = session.confirmed or {k: c.value or "" for k, c in session.extraction.fields.items()}
+    now = time.time()
+    edits = tuple(
+        {"field": key, "before": previous.get(key, ""), "after": val,
+         "revision": session.revision + 1, "at": now}
+        for key, val in values.items() if field_changed(key, previous.get(key, ""), val)
+    )
+    return replace(session, confirmed=dict(values), changes=session.changes + edits,
+                   revision=session.revision + 1)
+
+
 class SessionStore:
     def __init__(self, *, ttl_seconds: int = 1800, max_items: int = 50) -> None:
         self._items: dict[str, DraftSession] = {}
@@ -88,15 +100,7 @@ class SessionStore:
                 raise SessionNotFound(sid)
             if revision is not None and session.revision != revision:
                 raise ValueError("单据已有新版本，请重新核对")
-            previous = session.confirmed or {k: c.value or "" for k, c in session.extraction.fields.items()}
-            now = time.time()
-            edits = tuple(
-                {"field": key, "before": previous.get(key, ""), "after": val,
-                 "revision": session.revision + 1, "at": now}
-                for key, val in values.items() if field_changed(key, previous.get(key, ""), val)
-            )
-            updated = replace(session, confirmed=dict(values), changes=session.changes + edits,
-                              revision=session.revision + 1)
+            updated = revised(session, values)
             self._items[sid] = updated
             return updated
 
