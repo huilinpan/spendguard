@@ -88,6 +88,10 @@ class Database:
             for sql in _SCHEMA:
                 query(sql)
 
+    def close(self):
+        if not self.url:
+            self._memory.close()
+
     @classmethod
     def from_env(cls):
         return cls(os.getenv("DATABASE_URL", "").strip(), signup=os.getenv("SG_SIGNUP_CODE", "").strip(),

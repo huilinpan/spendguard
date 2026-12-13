@@ -1,7 +1,6 @@
 """审核台 API 层：纯函数，不依赖任何 Web 框架。
 
-这样做的原因很实际：**当前环境没有 uvicorn**（pip 被沙箱拦），
-所以 HTTP 用 stdlib 起；业务函数抽出来，将来换 FastAPI 只需加一层路由。
+FastAPI 路由位于 web.py。命令行与网页复用这里的业务函数。
 
 函数约定：
     list_cases() -> list[dict]

@@ -1,4 +1,4 @@
-"""部署后自检：一条命令确认线上三个接口都对。
+"""部署后自检：检查站点、样例、工作区与 OpenAPI，不调用识别模型。
 
     python scripts/check_deploy.py https://xxx.onrender.com
 
@@ -30,6 +30,28 @@ def main(argv: list[str]) -> int:
         return 2
     base = argv[0].rstrip("/")
     results: list[tuple[str, bool, str]] = []
+
+    try:
+        code, body = get(base, "/openapi.json")
+        schema = json.loads(body)
+        paths = schema["paths"]
+        ok = code == 200 and all(
+            method in paths.get(path, {}) for path, method in [
+                ("/api/ingest/bundle", "post"), ("/api/ingest/extract", "post"),
+                ("/api/workspace", "get"), ("/api/reports/{report_id}", "get"),
+            ]
+        )
+        results.append(("GET /openapi.json", ok, f"v{schema['info']['version']} paths={len(paths)}"))
+    except Exception as exc:
+        results.append(("GET /openapi.json", False, f"失败：{exc}"))
+
+    try:
+        code, body = get(base, "/api/workspace")
+        info = json.loads(body)
+        ok = code == 200 and isinstance(info["accounts"], bool) and info["reports"] == []
+        results.append(("GET /api/workspace", ok, f"accounts={info['accounts']} signup={info['signup']}"))
+    except Exception as exc:
+        results.append(("GET /api/workspace", False, f"失败：{exc}"))
 
     try:
         code, body = get(base, "/api/health")
@@ -80,7 +102,7 @@ def main(argv: list[str]) -> int:
         print(f"未通过：{failed}")
         print("提示：免费实例冷启动需要 30–60 秒，失败时先重跑一次再判断。")
         return 1
-    print("全部通过。把上面的网址发我，我写进 README 和简历。")
+    print("站点、样例、访客工作区及接口描述检查通过。")
     return 0
 
 

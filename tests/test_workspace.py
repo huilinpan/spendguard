@@ -1,19 +1,13 @@
 """应用层隔离、OCR 预算和 PostgreSQL 恢复。集成测试只连接显式指定的测试库。"""
 import base64
-import json
 import os
 import secrets
-import threading
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
-from http.cookiejar import CookieJar
-from http.server import ThreadingHTTPServer
 from urllib.error import HTTPError
-from urllib.request import HTTPCookieProcessor, ProxyHandler, Request, build_opener
 
 import pytest
 
-from scripts.serve import Handler
 from spendguard.app import ingest_api
 from spendguard.app.workspace import Database, WorkspaceError
 from spendguard.ingest import sample
@@ -125,31 +119,6 @@ def test_over_budget_pdf_never_reaches_model(monkeypatch):
     assert space.status()["remaining"] == 3
     manual = ingest_api.extract_document(*file, store=space, manual=True)
     assert manual["provider"] == "manual" and "第 5 页" in manual["read_warning"]
-
-
-@pytest.fixture
-def http():
-    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
-        server.database = Database()
-        thread = threading.Thread(target=server.serve_forever, daemon=True)
-        thread.start()
-
-        def client():
-            opener = build_opener(ProxyHandler({}), HTTPCookieProcessor(CookieJar()))
-
-            def request(path, payload=None):
-                data = json.dumps(payload).encode() if payload is not None else None
-                req = Request(f"http://127.0.0.1:{server.server_port}/api/" + path, data,
-                              {"Content-Type": "application/json"})
-                with opener.open(req, timeout=10) as resp:
-                    return json.load(resp)
-            return request
-
-        try:
-            yield server, client
-        finally:
-            server.shutdown()
-            thread.join()
 
 
 def test_http_guest_sample(http):

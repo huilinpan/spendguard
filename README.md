@@ -31,12 +31,23 @@ macOS / Linux 使用 `.venv/bin/python` 代替 `& $py`。打开 [审核台](http
 
 在线演示 · [审核台](https://spendguard-115w.onrender.com/) · [体验模拟五单](https://spendguard-115w.onrender.com/ingest?sample=1) · [分期错判与架构](https://spendguard-115w.onrender.com/installment) · [取证实验](https://spendguard-115w.onrender.com/evidence)。首次访问可能需要等待服务启动。请使用合成或脱敏材料。后两页展示实测记录。
 
+## FastAPI 接口
+
+[交互文档](https://spendguard-115w.onrender.com/docs) · [OpenAPI JSON](https://spendguard-115w.onrender.com/openapi.json)。本地启动后可在同一端口访问 `/docs`。文档页面使用 Swagger UI，加载前端资源需要网络。使用模拟数据即可验证五单接口。登录状态下调用审核接口会在当前企业保存报告。
+
+1. 在同一浏览器中执行 `POST /api/ingest/sample`，记录返回的审核日期和五个会话 ID。不要混用不同工作区的草稿。
+2. 对每份草稿调用 `POST /api/ingest/confirm`。预设值可用空对象 `values` 确认，首次传 `revision=0`，修改时使用上一次成功响应的修订号。
+3. 将五种单据对应的 ID 组成 `sessions`，连同 `as_of` 一起提交给 `POST /api/ingest/bundle`。核对异常、检查范围和字段来源。企业响应中的 `report_id` 可用于 `GET /api/reports/{report_id}`，访客得到 null。
+
+本地服务运行时可在另一终端执行 `python scripts/check_deploy.py http://127.0.0.1:8080`。自检只读网页、示例和访客状态，不发送单据。识别请求仍按页同步执行，服务通过同步路由在线程池中处理数据库和模型调用。暂未提供持久化异步任务或失败自动重试。
+
 ## 架构与职责
 
 ![从五单输入到报告及离线取证实验](docs/审核架构.svg)
 
 | 代码入口 | 负责的工作 |
 |---|---|
+| [FastAPI 路由](src/spendguard/app/web.py) · [请求与响应](src/spendguard/app/http_models.py) | 保持工作区 Cookie、错误消息与上传限制。Uvicorn 从原命令启动，服务启动时初始化数据库。 |
 | [上传 API](src/spendguard/app/ingest_api.py) · [组装](src/spendguard/ingest/compose.py) | 分别解析和确认五单。保留原值、文件摘要、修改记录、可确定的页码和审核日。核对关联号后构造单据集。 |
 | [契约](src/spendguard/contracts/documents.py) · [账本](src/spendguard/contracts/history.py) | Pydantic 冻结模型校验输入。过滤未来和其他合同的额度记录，对同一申请的重复快照去重。 |
 | [引擎](src/spendguard/match/engine.py) · [覆盖范围](src/spendguard/match/coverage.py) | 用 Decimal 计算差额。15 条业务规则分别记录是否执行、命中与限制。检查范围独立于异常码。 |
@@ -57,7 +68,7 @@ macOS / Linux 使用 `.venv/bin/python` 代替 `& $py`。打开 [审核台](http
 
 | 验证对象 | 本次结果 | 范围 |
 |---|---|---|
-| 全量测试 | 979 项通过 | 包含独立 PostgreSQL 测试库及相邻 ContractGuard 项目的 3 份 PDF，缺文件时见[复现条件](docs/交付验收.md) |
+| 全量测试 | 993 项通过 | 包含独立 PostgreSQL 测试库及相邻 ContractGuard 项目的 3 份 PDF，缺文件时见[复现条件](docs/交付验收.md) |
 | W3 冻结注入集 | 引擎及状态图均为 150/150，正常组误报 0/45 | 异常码集合完全匹配，属于构造样本回归 |
 | 真实性套件 | 目标异常命中 28/28，纯净 28/28 | 预设业务风险，核对是否额外触发一致性异常 |
 | 半真实集 | 异常集合 45/45，证据页码 12/12 | 3 份合同的结构化字段配合成交易，未衡量 OCR 准确率 |

@@ -2,7 +2,7 @@
 
 import json
 
-from scripts.serve import PAGES, ROOT, render_page
+from spendguard.app.pages import PAGES, ROOT, render_page
 
 
 def test_public_navigation():
