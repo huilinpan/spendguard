@@ -84,8 +84,9 @@ class Database:
         if not url:
             self._lock = threading.Lock()
             self._memory = sqlite3.connect(":memory:", check_same_thread=False)
+        from .jobs import DDL
         with self.transaction() as query:
-            for sql in _SCHEMA:
+            for sql in _SCHEMA + DDL:
                 query(sql)
 
     def close(self):
@@ -179,15 +180,18 @@ class Workspace:
 
     def reserve(self, pages):
         # 单条写入完成检查与占用。按整份文档预留，外部请求失败不自动返还。
+        with self.db.transaction() as query:
+            self.reserve_in(query, pages)
+
+    def reserve_in(self, query, pages):
         bucket, day, limit = self._budget()
         if 0 < pages <= limit:
-            with self.db.transaction() as query:
-                row = query("INSERT INTO sg_usage(bucket,day,pages) VALUES (?,?,?) "
-                            "ON CONFLICT(bucket,day) DO UPDATE SET pages=sg_usage.pages+excluded.pages "
-                            "WHERE sg_usage.pages+excluded.pages<=? RETURNING pages",
-                            (bucket, day, pages, limit)).fetchone()
-                if row:
-                    return
+            row = query("INSERT INTO sg_usage(bucket,day,pages) VALUES (?,?,?) "
+                        "ON CONFLICT(bucket,day) DO UPDATE SET pages=sg_usage.pages+excluded.pages "
+                        "WHERE sg_usage.pages+excluded.pages<=? RETURNING pages",
+                        (bucket, day, pages, limit)).fetchone()
+            if row:
+                return
         raise WorkspaceError("本日识别额度不足，请切换到手工录入并重新选择文件。", 429)
 
     def recognize(self, provider, document, kind):

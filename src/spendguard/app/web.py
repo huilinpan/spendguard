@@ -16,6 +16,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from ..ingest.loader import IngestError
 from . import api, http_models as schema, ingest_api
 from .pages import PAGES, STATIC, render_page
+from . import jobs
 from .workspace import COOKIE_TTL, Database, Workspace, WorkspaceError
 
 MAX_BODY = 25 * 1024 * 1024
@@ -190,6 +191,32 @@ def extract(body: schema.Upload, space: Space):
                                       store=space, manual=body.manual)
 
 
+@router.post("/ingest/jobs", tags=["企业后台识别"], status_code=202, summary="临时保存单据并排队识别")
+def enqueue(body: schema.Upload, request: Request, space: Space):
+    """仅限企业自动识别。暂存文件最长 30 分钟，同类型相同内容复用任务。"""
+    item = jobs.submit(space, body)
+    request.app.state.worker.wake.set()
+    return item
+
+
+@router.get("/ingest/jobs", tags=["企业后台识别"], summary="查看当前企业有效任务和进度")
+def job_list(space: Space):
+    return jobs.recent(space)
+
+
+@router.get("/ingest/jobs/{key}", tags=["企业后台识别"], summary="取回识别草稿及最新确认值")
+def job_result(key: str, space: Space):
+    return jobs.result(space, key)
+
+
+@router.post("/ingest/jobs/{key}/retry", tags=["企业后台识别"], status_code=202,
+             summary="重试一次，可能再次产生模型费用")
+def job_retry(key: str, request: Request, space: Space):
+    item = jobs.retry(space, key)
+    request.app.state.worker.wake.set()
+    return item
+
+
 @router.get("/ingest/session/{session_id}", tags=["五单审核"], summary="查看草稿确认状态")
 def session(session_id: str, space: Space):
     return ingest_api.get_session(session_id, store=space)
@@ -236,14 +263,19 @@ def create_app(database: Database | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app):
         app.state.database = database if database is not None else Database.from_env()
+        worker = app.state.worker = jobs.Worker(app.state.database)
+        if app.state.database.url:
+            worker.thread.start()
         try:
             yield
         finally:
+            worker.stop.set()
+            worker.wake.set()
             if database is None:
                 app.state.database.close()
 
     app = FastAPI(
-        title="SpendGuard 采购付款审核", version="0.7.0", lifespan=lifespan, redoc_url=None,
+        title="SpendGuard 采购付款审核", version="0.8.0", lifespan=lifespan, redoc_url=None,
         description="先载入模拟五单，再逐份确认并审核。请保持同一浏览器会话。"
                     "企业审核会保存报告，访客不归档。测试时仅使用虚构数据。",
         swagger_ui_parameters={"validatorUrl": None},

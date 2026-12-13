@@ -122,6 +122,12 @@
   <div class="card" id="batchCard">
     <label><input type="checkbox" id="manual" checked> 手工录入，不发送给外部模型</label>
     <p class="note" id="ocrPolicy"></p>
+    <div id="jobPanel" hidden>
+      <label><input type="checkbox" id="background"> 后台识别（仅企业自动识别）</label>
+      <p class="note">开启后，文件会临时存入数据库，提交后 30 分钟内可回看任务。成功后清除任务中的原文件。失败可重试时暂存至到期或重试结束，服务运行时清理。仅使用脱敏材料。刷新后请点「载入草稿」。再次上传前需重新勾选后台识别，同步上传会另行扣页。</p>
+      <div id="jobList" aria-live="polite"></div>
+      <button type="button" id="jobRefresh">刷新任务</button>
+    </div>
     <h3>批量上传（可选） <span class="state" id="batchState">未选择</span></h3>
     <input type="file" id="batch" multiple accept=".pdf,.png,.jpg,.jpeg,.docx,.txt" />
     <p class="note">一次选多份，按文件名归类：合同 / 订单 / 收货 / 发票 / 付款。无法归类的会提示单独上传。</p>
@@ -211,13 +217,23 @@ async function loadFile(file, type) {
   if (!file) return;
   const manual = $('manual').checked;
   $('sample').disabled = true;
-  delete DOCS[type];
-  $('box-' + type).replaceChildren();
-  invalidate(type);
+  const background = !manual && !$('jobPanel').hidden && $('background').checked;
+  if (!background) {
+    delete DOCS[type];
+    $('box-' + type).replaceChildren();
+    invalidate(type);
+  }
   if (file.size > 15 * 1024 * 1024) { setMsg(`${file.name} 超过 15MB`, true); return; }
   setMsg(`${file.name}（${type}）解析中…`);
   try {
     const b64 = await fileToBase64(file);
+    if (background) {
+      const item = await workspaceAPI('/api/ingest/jobs', {
+        filename: file.name, content_b64: b64, doc_type: type, manual
+      });
+      setMsg(item.duplicate ? '相同文件已提交，请查看后台任务。' : '已提交，完成后请在后台任务中载入草稿。');
+      return true;
+    }
     const resp = await fetch('/api/ingest/extract', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({filename: file.name, content_b64: b64, doc_type: type, manual}),
@@ -261,9 +277,9 @@ async function onBatch(input) {
     const parsed = files.length - unknown.length - failed.length;
     if (unknown.length) failed.push('未归类，请单独上传 ' + unknown.join('、'));
     setMsg(failed.join(' · '), true);
-    $('batchState').textContent = `${parsed}/${files.length} 已解析`;
+    $('batchState').textContent = `${parsed}/${files.length} 已处理或提交`;
   } else {
-    $('batchState').textContent = `${files.length} 份已解析`;
+    $('batchState').textContent = `${files.length} 份已处理或提交`;
     $('batchState').className = 'state ok';
   }
 }

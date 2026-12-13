@@ -31,6 +31,10 @@ macOS / Linux 使用 `.venv/bin/python` 代替 `& $py`。打开 [审核台](http
 
 在线演示 · [审核台](https://spendguard-115w.onrender.com/) · [体验模拟五单](https://spendguard-115w.onrender.com/ingest?sample=1) · [分期错判与架构](https://spendguard-115w.onrender.com/installment) · [取证实验](https://spendguard-115w.onrender.com/evidence)。首次访问可能需要等待服务启动。请使用合成或脱敏材料。后两页展示实测记录。
 
+## 企业后台识别
+
+在[五单审核](https://spendguard-115w.onrender.com/ingest)登录企业，选择自动识别并勾选「后台识别」，上传脱敏单据。可刷新后查看进度，完成后点「载入草稿」并核对。任务有效期 30 分钟。文件暂存、重试费用与恢复限制见[企业工作区](docs/企业工作区.md#后台识别)。
+
 ## FastAPI 接口
 
 [交互文档](https://spendguard-115w.onrender.com/docs) · [OpenAPI JSON](https://spendguard-115w.onrender.com/openapi.json)。本地启动后可在同一端口访问 `/docs`。文档页面使用 Swagger UI，加载前端资源需要网络。使用模拟数据即可验证五单接口。登录状态下调用审核接口会在当前企业保存报告。
