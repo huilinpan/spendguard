@@ -42,6 +42,7 @@ class LoadedDocument:
     images: tuple[PageImage, ...] = ()
     texts: tuple[PageText, ...] = ()
     page_count: int = 0
+    total_pages: int | None = None
 
     def ok(self) -> bool:
         return bool(self.images or self.texts)
@@ -71,6 +72,7 @@ class Extraction:
     page_count: int = 0
     cost_cny: Decimal = Decimal("0")
     notes: tuple[str, ...] = ()
+    read_warning: str | None = None
 
     def get(self, name: str) -> FieldCandidate | None:
         return self.fields.get(name)

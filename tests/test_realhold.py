@@ -33,6 +33,12 @@ def test_case_count_is_45() -> None:
     assert len(CASES) == 45
 
 
+def test_injected_history_is_known_at_review_time() -> None:
+    for case in CASES:
+        for record in case.history.records:
+            assert case.ds.contract.signed_on <= record.paid_on <= case.ds.as_of, case.case_id
+
+
 def test_real_amounts_are_preserved() -> None:
     """真实金额必须原样进入单据，不能被四舍五入成整数。"""
     rc = CONTRACTS["RC-02"]

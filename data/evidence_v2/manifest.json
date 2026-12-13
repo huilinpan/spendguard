@@ -1,0 +1,62 @@
+{
+  "version": "v2.0",
+  "legacy": {
+    "sha256": "68de6460e8eb0112dec90339cc71863c179bd780c490a02df62a754c02b2ed88",
+    "requests": 36,
+    "unique_inputs": 12,
+    "group_sizes": [
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3
+    ],
+    "additional_findings_by_target": {
+      "tax_rate_mismatch + payment_term_violation": 9,
+      "qty_mismatch + payment_term_violation": 9
+    }
+  },
+  "splits": {
+    "dev": {
+      "sources": 6,
+      "questions": 24,
+      "same_title": 16,
+      "no_answer": 6,
+      "single": 12,
+      "alternatives": 6,
+      "inputs_sha256": {
+        "titles": "9c262530d7ed419139476eb1110ead0f78bfb51d117ffef498af8c1d24b83fd2",
+        "full": "d77250e1f441336949c1dcd6eec19dd9629eca5c701a044f32a5a7b1827583ac"
+      },
+      "files_sha256": {
+        "contracts.json": "bf7a8ff4b445566e1610c11104cebcdc43fce19cf46fd0d16a200e26603ef36f",
+        "answers.json": "f8ee8144c532031bc27dc75070c105abce6e00b9753ea0dceeb0f39360870c36"
+      }
+    },
+    "holdout": {
+      "sources": 6,
+      "questions": 24,
+      "same_title": 16,
+      "no_answer": 6,
+      "single": 12,
+      "alternatives": 6,
+      "inputs_sha256": {
+        "titles": "cd1016431acc8388b69db9ea52732dcc2c1d176ece82c9255464af8bf518ff20",
+        "full": "2216ecb645b72742e1828a471753dffb4a1dad0631870ee0515d349d679dfa77"
+      },
+      "files_sha256": {
+        "contracts.json": "02e1fc177b4fc2cdce5de6c079d36627dc7eb802e93df6ebde297bf95f2aa1d4",
+        "answers.json": "ad7a13619358d9ddd762ed89d47b8e733fb3544fcfa28823bde5efd5d4ab9f1b"
+      }
+    },
+    "max_cross_split_trigram_jaccard": 0.1923,
+    "unique_bodies": 144
+  }
+}

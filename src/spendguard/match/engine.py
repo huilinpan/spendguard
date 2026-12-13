@@ -27,6 +27,7 @@ from ..contracts import (
     q2,
 )
 from .anomaly import AnomalyCode, spec
+from .coverage import RuleCheck, scope
 
 
 class MatchConfig(BaseModel):
@@ -211,6 +212,16 @@ def _detect_duplicate(ds: DocumentSet, hist: History, cfg: MatchConfig) -> list[
                 message=f"同一发票在本次申请内重复出现：{dup}",
             )
         ]
+    # 重试已入账的申请不能再次放行，即使换了发票或超出发票查重窗口。
+    for record in hist.records:
+        if (record.paid_on <= ds.as_of and record.contract_no in (None, ds.contract.contract_no)
+                and record.request_no == ds.payment_request.request_no):
+            return [_mk(
+                AnomalyCode.DUPLICATE_PAYMENT,
+                field_path="payment_request.request_no",
+                message=f"本合同申请 {record.request_no} 已有付款记录（{record.status}）",
+                evidence=(record.request_no,),
+            )]
     hits = hist.duplicated(nos, ds.as_of, cfg.duplicate_window_days)
     if not hits:
         return []
@@ -322,7 +333,7 @@ def _detect_tax_rate(ds: DocumentSet, hist: History, cfg: MatchConfig) -> list[F
 
 def _detect_cumulative(ds: DocumentSet, hist: History, cfg: MatchConfig) -> list[Finding]:
     total = ds.contract.total_amount.amount
-    committed = hist.committed_amount()
+    committed = hist.committed_amount(exclude_request=ds.payment_request.request_no)
     requested = ds.payment_request.requested_amount.amount
     projected = committed + requested
     if projected - total <= cfg.abs_amount_tolerance:
@@ -369,17 +380,23 @@ def due_amount(ds: DocumentSet) -> Decimal:
 def _detect_payment_term(ds: DocumentSet, hist: History, cfg: MatchConfig) -> list[Finding]:
     requested = ds.payment_request.requested_amount.amount
     due = due_amount(ds)
-    if requested - due <= cfg.abs_amount_tolerance:
+    # 全额已到期时，纯粹由历史占用造成的总额超限只报累计超合同额。
+    if due == ds.contract.total_amount.amount and requested <= due + cfg.abs_amount_tolerance:
+        return []
+    committed = hist.committed_amount(exclude_request=ds.payment_request.request_no)
+    remaining = max(Decimal("0.00"), due - committed)
+    if requested + committed - due <= cfg.abs_amount_tolerance:
         return []
     return [
         _mk(
             AnomalyCode.PAYMENT_TERM_VIOLATION,
             field_path="payment_request.requested_amount",
-            expected=str(due),
+            expected=str(remaining),
             actual=str(requested),
-            delta=str(requested - due),
+            delta=str(requested - remaining),
             clause_no=next((c.clause_no for c in ds.contract.clauses if c.kind.value == "payment"), None),
-            message=f"付款条件不符：截至 {ds.as_of} 应付 {due}，本次申请 {requested}",
+            message=(f"付款条件不符：截至 {ds.as_of} 累计应付 {due}，已占用 {committed}，"
+                     f"剩余 {remaining}，本次申请 {requested}"),
         )
     ]
 
@@ -480,23 +497,31 @@ def _detect_payee(ds: DocumentSet, hist: History, cfg: MatchConfig) -> list[Find
 
 
 # 顺序与矩阵 priority 一致
-DETECTORS = (
-    _detect_supplier,
-    _detect_currency,
-    _detect_contract_expired,
-    _detect_time_order,
-    _detect_duplicate,
-    _detect_missing_acceptance,
-    _detect_qty,
-    _detect_amount,
-    _detect_tax_rate,
-    _detect_cumulative,
-    _detect_payment_term,
-    _detect_buyer,
-    _detect_over_invoice,
-    _detect_split_payment,
-    _detect_payee,
-)
+DETECTORS = {
+    AnomalyCode.SUPPLIER_MISMATCH: _detect_supplier,
+    AnomalyCode.CURRENCY_MISMATCH: _detect_currency,
+    AnomalyCode.CONTRACT_EXPIRED: _detect_contract_expired,
+    AnomalyCode.TIME_ORDER_VIOLATION: _detect_time_order,
+    AnomalyCode.DUPLICATE_PAYMENT: _detect_duplicate,
+    AnomalyCode.MISSING_ACCEPTANCE: _detect_missing_acceptance,
+    AnomalyCode.QTY_MISMATCH: _detect_qty,
+    AnomalyCode.AMOUNT_MISMATCH: _detect_amount,
+    AnomalyCode.TAX_RATE_MISMATCH: _detect_tax_rate,
+    AnomalyCode.CUMULATIVE_OVER_CONTRACT: _detect_cumulative,
+    AnomalyCode.PAYMENT_TERM_VIOLATION: _detect_payment_term,
+    AnomalyCode.BUYER_MISMATCH: _detect_buyer,
+    AnomalyCode.OVER_INVOICE_AMOUNT: _detect_over_invoice,
+    AnomalyCode.SPLIT_PAYMENT: _detect_split_payment,
+    AnomalyCode.PAYEE_MISMATCH: _detect_payee,
+}
+
+
+def resolve_history(ds: DocumentSet, history: History | None) -> History:
+    """兼容原单笔全额样例的默认空账本。分期或仅部分到期时须显式提供账本。"""
+    if history is not None:
+        return history
+    terms = ds.contract.payment_terms
+    return History(available=len(terms) == 1 and terms[0].ratio == 1)
 
 
 def evaluate(
@@ -505,12 +530,32 @@ def evaluate(
     config: MatchConfig | None = None,
 ) -> Verdict:
     """跑完所有检测器，返回 Verdict。"""
-    cfg = config or default_config()
-    hist = history or History()
+    return evaluate_with_coverage(ds, history, config)[0]
 
+
+def evaluate_with_coverage(
+    ds: DocumentSet,
+    history: History | None = None,
+    config: MatchConfig | None = None,
+) -> tuple[Verdict, tuple[RuleCheck, ...]]:
+    cfg = config or default_config()
+    hist = resolve_history(ds, history)
+    checks = []
     seen: dict[str, Finding] = {}
-    for detector in DETECTORS:
-        for f in detector(ds, hist, cfg):
+    try:
+        ledger = hist.for_contract(ds.contract.contract_no, ds.contract.total_amount.currency, ds.as_of)
+    except ValueError as exc:
+        ledger = None
+        issue = _mk(AnomalyCode.DATA_INVALID, field_path="history.records", message=f"{exc}，请人工复核")
+        seen[issue.key()] = issue
+    for code, detector in DETECTORS.items():
+        # 查重和供应商拆分检查仍须跨合同检索，只有额度检查使用合同快照。
+        context = ledger if detector in (_detect_cumulative, _detect_payment_term) else hist
+        status, reason = scope(code, ds, hist, cfg, ledger is not None)
+        hits = detector(ds, context, cfg) if status in ("checked", "partial") and context is not None else []
+        checks.append(RuleCheck(code=code.value, title=spec(code).title, status=status,
+                                reason=reason, hit=bool(hits)))
+        for f in hits:
             seen.setdefault(f.key(), f)
 
     findings = sorted(seen.values(), key=lambda f: spec(AnomalyCode(f.code)).priority)
@@ -520,9 +565,9 @@ def evaluate(
             _mk(
                 AnomalyCode.NORMAL,
                 field_path="document_set",
-                message="11 类异常均未命中，可直接通过",
+                message="已执行的检查未发现阻断项，详见检查范围",
                 evidence=(ds.case_id,),
             )
         ]
 
-    return Verdict(case_id=ds.case_id, findings=tuple(findings))
+    return Verdict(case_id=ds.case_id, findings=tuple(findings)), tuple(checks)

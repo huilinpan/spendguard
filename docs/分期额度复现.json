@@ -1,0 +1,146 @@
+{
+  "2db4919": [
+    {
+      "as_of": "2026-03-15",
+      "status": "paid",
+      "contract": "120000.00",
+      "due": "36000.00",
+      "committed": "30000",
+      "requested": "20000",
+      "codes": [
+        "normal"
+      ],
+      "can_pay": true,
+      "remaining_from_finding": null,
+      "overage_from_finding": null
+    },
+    {
+      "as_of": "2026-03-15",
+      "status": "in_flight",
+      "contract": "120000.00",
+      "due": "36000.00",
+      "committed": "30000",
+      "requested": "20000",
+      "codes": [
+        "normal"
+      ],
+      "can_pay": true,
+      "remaining_from_finding": null,
+      "overage_from_finding": null
+    },
+    {
+      "as_of": "2026-03-15",
+      "status": "paid",
+      "contract": "120000.00",
+      "due": "36000.00",
+      "committed": "30000",
+      "requested": "6000",
+      "codes": [
+        "normal"
+      ],
+      "can_pay": true,
+      "remaining_from_finding": null,
+      "overage_from_finding": null
+    },
+    {
+      "as_of": "2026-03-15",
+      "status": "paid",
+      "contract": "120000.00",
+      "due": "36000.00",
+      "committed": "30000",
+      "requested": "6000.01",
+      "codes": [
+        "normal"
+      ],
+      "can_pay": true,
+      "remaining_from_finding": null,
+      "overage_from_finding": null
+    },
+    {
+      "as_of": "2026-03-15",
+      "status": "paid",
+      "contract": "120000.00",
+      "due": "36000.00",
+      "committed": "30000",
+      "requested": "6000.02",
+      "codes": [
+        "normal"
+      ],
+      "can_pay": true,
+      "remaining_from_finding": null,
+      "overage_from_finding": null
+    }
+  ],
+  "current": [
+    {
+      "as_of": "2026-03-15",
+      "status": "paid",
+      "contract": "120000.00",
+      "due": "36000.00",
+      "committed": "30000",
+      "requested": "20000",
+      "codes": [
+        "payment_term_violation"
+      ],
+      "can_pay": false,
+      "remaining_from_finding": "6000.00",
+      "overage_from_finding": "14000.00"
+    },
+    {
+      "as_of": "2026-03-15",
+      "status": "in_flight",
+      "contract": "120000.00",
+      "due": "36000.00",
+      "committed": "30000",
+      "requested": "20000",
+      "codes": [
+        "payment_term_violation"
+      ],
+      "can_pay": false,
+      "remaining_from_finding": "6000.00",
+      "overage_from_finding": "14000.00"
+    },
+    {
+      "as_of": "2026-03-15",
+      "status": "paid",
+      "contract": "120000.00",
+      "due": "36000.00",
+      "committed": "30000",
+      "requested": "6000",
+      "codes": [
+        "normal"
+      ],
+      "can_pay": true,
+      "remaining_from_finding": null,
+      "overage_from_finding": null
+    },
+    {
+      "as_of": "2026-03-15",
+      "status": "paid",
+      "contract": "120000.00",
+      "due": "36000.00",
+      "committed": "30000",
+      "requested": "6000.01",
+      "codes": [
+        "normal"
+      ],
+      "can_pay": true,
+      "remaining_from_finding": null,
+      "overage_from_finding": null
+    },
+    {
+      "as_of": "2026-03-15",
+      "status": "paid",
+      "contract": "120000.00",
+      "due": "36000.00",
+      "committed": "30000",
+      "requested": "6000.02",
+      "codes": [
+        "payment_term_violation"
+      ],
+      "can_pay": false,
+      "remaining_from_finding": "6000.00",
+      "overage_from_finding": "0.02"
+    }
+  ]
+}

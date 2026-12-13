@@ -17,7 +17,25 @@
   header .sub{color:var(--muted);font-size:12px}
   header .stats{margin-left:auto;color:var(--muted);font-size:12px}
   header .stats b{color:var(--text)}
-  main{display:grid;grid-template-columns:340px 1fr;height:calc(100vh - 61px)}
+  body{height:100dvh;display:flex;flex-direction:column}
+  main{display:grid;grid-template-columns:340px minmax(0,1fr);flex:1;min-height:0}
+  .try{color:#10241f;background:#7de7c0;text-decoration:none;font-weight:600;padding:6px 13px;border-radius:7px}
+  .try:hover{background:#a3f5da}
+  .scroll{overflow-x:auto}
+  .scroll table{min-width:590px}
+  @media(max-width:820px){
+    body{display:block;height:auto}
+    main{display:block}
+    aside{max-height:29dvh;border-bottom:1px solid var(--line)}
+    body header{padding:12px;align-items:center;flex-wrap:wrap;gap:8px}
+    header .stats{order:3;flex-basis:100%}
+    .try{margin-left:auto;font-size:13px}
+    main section{padding:14px;overflow-wrap:anywhere}
+    section .verdict{display:block;padding:12px}
+    .verdict .right br{display:none}
+    section .verdict .right{text-align:left;margin-top:5px}
+    .scroll{overflow-wrap:normal}
+  }
   aside{border-right:1px solid var(--line);overflow:auto;background:var(--panel)}
   .filters{display:flex;gap:6px;padding:12px;position:sticky;top:0;background:var(--panel);border-bottom:1px solid var(--line);z-index:2}
   .filters button{flex:1;padding:6px 8px;border-radius:6px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);cursor:pointer;font-size:12px}
@@ -32,6 +50,7 @@
   section{padding:22px 26px;overflow:auto}
   .verdict{display:flex;gap:14px;align-items:center;padding:16px 18px;border-radius:10px;margin-bottom:18px;border:1px solid var(--line);background:var(--panel)}
   .verdict.bad{border-color:#4a2730;background:#221820}
+  .verdict.pending{border-color:#574525;background:#282115}
   .verdict.ok{border-color:#1f4a3a;background:#152420}
   .verdict h2{margin:0;font-size:20px}
   .verdict .dispo{color:var(--muted);font-size:13px}
@@ -52,13 +71,16 @@
   .kv b{color:var(--text);font-weight:500}
   pre{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;overflow:auto;font-size:12px;white-space:pre-wrap}
   .empty{color:var(--muted);padding:40px 0;text-align:center}
+  .coverage summary{cursor:pointer;color:#87baff;margin:16px 0 8px}
 </style>
+<link rel="stylesheet" href="/site.css">
 </head>
 <body>
+<!--NAV-->
 <header>
-  <h1>SpendGuard</h1>
-  <span class="sub">企业支出合规 Agent · 三方匹配审核台</span>
+  <h1>采购付款审核台</h1>
   <span class="stats" id="stats">加载中…</span>
+  <a class="try" href="/ingest?sample=1">体验模拟五单 →</a>
 </header>
 <main>
   <aside>
@@ -71,6 +93,7 @@
   </aside>
   <section id="detail"><div class="empty">← 选一条用例</div></section>
 </main>
+<script src="/coverage.js"></script>
 <script>
 const fmt = n => Number(n).toLocaleString('zh-CN', {minimumFractionDigits:2, maximumFractionDigits:2});
 let CASES = [], filter = 'all', current = null;
@@ -108,6 +131,7 @@ async function select(id){
 
 function view(d){
   const bad = !d.can_pay;
+  const limited = d.coverage.some(c => !['checked','not_applicable'].includes(c.status));
   const findings = d.findings.filter(f => f.code !== 'normal');
   const rows = findings.map(f => `
     <tr>
@@ -117,7 +141,7 @@ function view(d){
       <td>${f.expected ?? '—'}</td>
       <td><b>${f.actual ?? '—'}</b></td>
       <td class="muted">${f.message}</td>
-    </tr>`).join('') || '<tr><td colspan="6" class="muted">11 类异常均未命中</td></tr>';
+    </tr>`).join('') || '<tr><td colspan="6" class="muted">已执行的检查未发现异常</td></tr>';
 
   const ev = d.evidence.map(e => `
     <div class="ev">
@@ -130,9 +154,9 @@ function view(d){
     <td>${a.cached ? '命中' : '—'}</td><td>${a.elapsed_ms}</td></tr>`).join('');
 
   return `
-    <div class="verdict ${bad?'bad':'ok'}">
-      <h2>${bad ? '不可付款' : '可付款'}</h2>
-      <div class="dispo">处置建议：${d.disposition}</div>
+    <div class="verdict ${bad?'bad':limited?'pending':'ok'}">
+      <h2>${bad ? '不可付款' : limited ? '待补资料' : '可付款'}</h2>
+      <div class="dispo">${!bad && limited ? '目前未发现阻断项，详见检查范围' : '处置建议 · ' + d.disposition}</div>
       <div class="right">${d.case_id}<br>审核时点 ${d.as_of}</div>
     </div>
 
@@ -143,19 +167,20 @@ function view(d){
       <span>${d.match ? '✅ 一致' : '❌ 不一致'}</span>
     </div>
 
+    ${coverageMarkup(d.coverage)}
     <h3>流转</h3>
     <div class="steps">${d.steps.map(s=>`<span>${s}</span>`).join('')}</div>
 
     <h3>判定明细</h3>
-    <table><thead><tr><th>异常码</th><th>级别</th><th>字段</th><th>期望</th><th>实际</th><th>说明</th></tr></thead>
-    <tbody>${rows}</tbody></table>
+    <div class="scroll"><table><thead><tr><th>异常码</th><th>级别</th><th>字段</th><th>期望</th><th>实际</th><th>说明</th></tr></thead>
+    <tbody>${rows}</tbody></table></div>
 
     <h3>依据</h3>
     ${ev}
 
     <h3>审计（工具调用）</h3>
-    <table><thead><tr><th>#</th><th>工具</th><th>参数哈希</th><th>缓存</th><th>耗时 ms</th></tr></thead>
-    <tbody>${audit}</tbody></table>
+    <div class="scroll"><table><thead><tr><th>#</th><th>工具</th><th>参数哈希</th><th>缓存</th><th>耗时 ms</th></tr></thead>
+    <tbody>${audit}</tbody></table></div>
 
     <h3>完整报告</h3>
     <pre>${d.report.replace(/</g,'&lt;')}</pre>

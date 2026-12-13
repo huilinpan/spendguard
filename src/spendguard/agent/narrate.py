@@ -19,6 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from ..contracts import Severity
 from .llm import LLMClient, LLMResponse
+from ..match.coverage import limited
 from .report import render_narrative
 from .state import AgentResult
 
@@ -119,11 +120,12 @@ def build_prompt(result: AgentResult) -> tuple[str, str]:
         "1. 只能改写，不能新增事实、不能猜测原因、不能给出新的金额或日期；\n"
         "2. 只能使用给出的字段值，不得改写数字；\n"
         "3. 结论必须与给定结论一致，不得反转；\n"
-        "4. 输出三段：结论、原因、建议；不要用 Markdown 表格；总长度 100-500 字。"
+        "4. limits 非空时，提醒补齐资料，不得称全部通过。输出三段：结论、原因、建议；不要用 Markdown 表格；总长度 100-500 字。"
     )
     payload = {
         "case_id": result.case_id,
         "can_pay": result.can_pay,
+        "limits": [c.reason for c in result.coverage if c.status in ("partial", "needs_data", "not_run")],
         "disposition": result.disposition.value,
         "findings": [
             {
@@ -149,6 +151,7 @@ def narrate(result: AgentResult, client: LLMClient | None = None) -> Narrative:
         findings=result.findings,
         evidence=result.evidence,
         disposition=result.disposition,
+        coverage=result.coverage,
     )
 
     if client is None or client.name == "null":
@@ -176,4 +179,7 @@ def narrate(result: AgentResult, client: LLMClient | None = None) -> Narrative:
             model=client.name,
             tokens=resp.tokens,
         )
+    if limited(result.coverage) and any(phrase in resp.text for phrase in ("全部检查通过", "所有检查均通过", "全部规则通过")):
+        return Narrative(case_id=result.case_id, text=fallback, status="fallback",
+                         reason="检查范围不完整，保留补资料提示", model=client.name, tokens=resp.tokens)
     return Narrative(case_id=result.case_id, text=resp.text.strip(), status="ok", model=client.name, tokens=resp.tokens)

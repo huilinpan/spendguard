@@ -1,0 +1,104 @@
+[
+  {
+    "source": "S37", "name": "北区机房扩容",
+    "clauses": [
+      {"clause_no":"2.1","kind":"invoice","title":"开票约定","text":"供货单位应出具增值税专用发票。","page":2},
+      {"clause_no":"2.2","kind":"invoice","title":"开票约定","text":"票面填写机房扩容项目全称。","page":2},
+      {"clause_no":"2.3","kind":"invoice","title":"开票约定","text":"另购备件适用13%税率，主设备的开票标准另见未附的报价单。","page":2},
+      {"clause_no":"3.1","kind":"acceptance","title":"入库检验","text":"系统稳定运行一季度后安排性能终验。","page":3},
+      {"clause_no":"3.2","kind":"acceptance","title":"入库检验","text":"安装单位的自验记录不得代替采购方的现场检验。","page":3},
+      {"clause_no":"3.3","kind":"acceptance","title":"入库检验","text":"设备到场必须开箱初验并由采购方签发验收记录。","page":3},
+      {"clause_no":"4.1","kind":"payment","title":"价款结算","text":"发票送达即可申领合同额的三成。","page":4},
+      {"clause_no":"4.2","kind":"payment","title":"价款结算","text":"设备验收合格满三十日方可申请剩余七成价款。","page":4},
+      {"clause_no":"4.3","kind":"payment","title":"价款结算","text":"货款一律汇至供货方对公账户。","page":4},
+      {"clause_no":"5.1","kind":"delivery","title":"交货约定","text":"每批设备的实收台数按入库员签认的收货单结算。","page":5},
+      {"clause_no":"5.2","kind":"delivery","title":"交货约定","text":"全部机柜在北门卸货。","page":5},
+      {"clause_no":"5.3","kind":"delivery","title":"交货约定","text":"送货清单与到货台数有差异的，以双方点收签字的台数为准。","page":5}
+    ]
+  },
+  {
+    "source": "S12", "name": "教学终端采购",
+    "clauses": [
+      {"clause_no":"2.1","kind":"payment","title":"款项凭证","text":"本合同采用银行转账方式结算。","page":2},
+      {"clause_no":"2.2","kind":"payment","title":"收款信息","text":"尾款支付后的三十日内，供方须提交对账确认书。","page":2},
+      {"clause_no":"2.3","kind":"payment","title":"手续费用","text":"供方变更收款行应提前书面通知校方。","page":2},
+      {"clause_no":"3.1","kind":"delivery","title":"到货清点","text":"校方以现场逐台清点后确认的数量办理收货。","page":3},
+      {"clause_no":"3.2","kind":"delivery","title":"车辆登记","text":"送货车辆需提前一天登记。","page":3},
+      {"clause_no":"3.3","kind":"delivery","title":"包装责任","text":"运输途中损坏的纸箱由供方负责更换。","page":3},
+      {"clause_no":"4.1","kind":"acceptance","title":"运行复评","text":"学期结束后由信息中心复评设备运行情况。","page":4},
+      {"clause_no":"4.2","kind":"acceptance","title":"交接初验","text":"终端交接时校方应组织到货验收，形成书面初验表。","page":4},
+      {"clause_no":"4.3","kind":"acceptance","title":"瑕疵处置","text":"发现外观瑕疵应拍照留存。","page":4},
+      {"clause_no":"5.1","kind":"invoice","title":"计税标准","text":"本批终端按百分之十三的增值税税率开票。","page":5},
+      {"clause_no":"5.2","kind":"invoice","title":"购方校验","text":"购方在收到发票后核验学校名称。","page":5},
+      {"clause_no":"5.3","kind":"invoice","title":"税率复核","text":"专用发票税率栏必须列示13%，否则退回重开。","page":5}
+    ]
+  },
+  {
+    "source": "S58", "name": "仓储改造项目",
+    "clauses": [
+      {"clause_no":"2.1","kind":"delivery","title":"移交","text":"交货地点为周转仓三号库。","page":2},
+      {"clause_no":"2.2","kind":"delivery","title":"移交","text":"货物须使用防潮包装。","page":2},
+      {"clause_no":"2.3","kind":"delivery","title":"移交","text":"到货时间避开仓库盘点日。","page":2},
+      {"clause_no":"3.1","kind":"invoice","title":"票据","text":"发票应装入独立信封寄给财务部。","page":3},
+      {"clause_no":"3.2","kind":"invoice","title":"票据","text":"货名按设备目录填写。","page":3},
+      {"clause_no":"3.3","kind":"invoice","title":"票据","text":"价税合计不变时也不得把约定的13%增值税率改成其他税率。","page":3},
+      {"clause_no":"4.1","kind":"payment","title":"资金拨付","text":"首笔款项在收到合规发票时拨付，比例为30%。","page":4},
+      {"clause_no":"4.2","kind":"payment","title":"资金拨付","text":"自整批设备通过验收之日起满30天，支付其余70%。","page":4},
+      {"clause_no":"4.3","kind":"payment","title":"资金拨付","text":"办理末期款时须出示已满三十日的验收合格证明。","page":4},
+      {"clause_no":"5.1","kind":"acceptance","title":"查验","text":"货抵仓库应进行首次验收并制作到货检查单。","page":5},
+      {"clause_no":"5.2","kind":"acceptance","title":"查验","text":"安装调试结束再核验接口兼容性。","page":5},
+      {"clause_no":"5.3","kind":"acceptance","title":"查验","text":"验收争议交第三方检测机构处理。","page":5}
+    ]
+  },
+  {
+    "source": "S94", "name": "门诊设备更新",
+    "clauses": [
+      {"clause_no":"2.1","kind":"acceptance","title":"运行考核","text":"医院在设备投用九十天后考评运行稳定性。","page":2},
+      {"clause_no":"2.2","kind":"acceptance","title":"成员回避","text":"验收小组成员需申报利益关系。","page":2},
+      {"clause_no":"2.3","kind":"acceptance","title":"复验费用","text":"复验费用由责任方承担。","page":2},
+      {"clause_no":"3.1","kind":"delivery","title":"配送通知","text":"配送前通知设备科安排专人接货。","page":3},
+      {"clause_no":"3.2","kind":"delivery","title":"运输封签","text":"承运人应保持运输箱封签完好。","page":3},
+      {"clause_no":"3.3","kind":"delivery","title":"交付数量","text":"交付数量以设备科在签收联上填写的实到台数为准。","page":3},
+      {"clause_no":"4.1","kind":"invoice","title":"票据质量","text":"采购方拒收字迹模糊的票据。","page":4},
+      {"clause_no":"4.2","kind":"invoice","title":"设备税率","text":"本合同设备适用的增值税税率为百分之十三。","page":4},
+      {"clause_no":"4.3","kind":"invoice","title":"清单","text":"供应商开具的发票需附明细清单。","page":4},
+      {"clause_no":"5.1","kind":"payment","title":"余款","text":"医疗设备验收完成后的第30日，合同余款开始到期。","page":5},
+      {"clause_no":"5.2","kind":"payment","title":"首款","text":"发票入账后先付总额的30%。","page":5},
+      {"clause_no":"5.3","kind":"payment","title":"收据","text":"收款凭据由供方财务人员签字。","page":5}
+    ]
+  },
+  {
+    "source": "S26", "name": "园区网络建设",
+    "clauses": [
+      {"clause_no":"2.1","kind":"invoice","title":"税票要求","text":"设备价款为含税总额。","page":2},
+      {"clause_no":"2.2","kind":"invoice","title":"税票要求","text":"开票时，供方须将税率填写为百分之十三。","page":2},
+      {"clause_no":"2.3","kind":"invoice","title":"税票要求","text":"发票载明的购方地址使用园区注册地址。","page":2},
+      {"clause_no":"3.1","kind":"payment","title":"支付条件","text":"付款流水由园区财务处归档。","page":3},
+      {"clause_no":"3.2","kind":"payment","title":"支付条件","text":"第一期三成款项以取得发票为支付条件。","page":3},
+      {"clause_no":"3.3","kind":"payment","title":"支付条件","text":"最后一期款在验收通过后暂缓三十天，期满后才可支付。","page":3},
+      {"clause_no":"4.1","kind":"delivery","title":"到货管理","text":"装卸和搬运不另收费用。","page":4},
+      {"clause_no":"4.2","kind":"delivery","title":"到货管理","text":"到货短少应在交接表中据实减记，按签认后的实收数量入库。","page":4},
+      {"clause_no":"4.3","kind":"delivery","title":"到货管理","text":"各批次送货须集中在工作日。","page":4},
+      {"clause_no":"5.1","kind":"acceptance","title":"验收资料","text":"设备抵达后双方先验收外包装与型号，并签署初验单。","page":5},
+      {"clause_no":"5.2","kind":"acceptance","title":"验收资料","text":"网络开通一个月后组织性能验收。","page":5},
+      {"clause_no":"5.3","kind":"acceptance","title":"验收资料","text":"每批交货须附园区认可的到货验收证明。","page":5}
+    ]
+  },
+  {
+    "source": "S61", "name": "生产线配套采购",
+    "clauses": [
+      {"clause_no":"2.1","kind":"delivery","title":"交付义务","text":"运输箱数量以装车清单为准，该清单不作为设备实收依据。","page":2},
+      {"clause_no":"2.2","kind":"delivery","title":"交付义务","text":"所有设备按车间编号分区堆放。","page":2},
+      {"clause_no":"2.3","kind":"delivery","title":"交付义务","text":"包装外侧标注吊装方向。","page":2},
+      {"clause_no":"3.1","kind":"acceptance","title":"设备检验","text":"试生产连续达标后签发终验证书。","page":3},
+      {"clause_no":"3.2","kind":"acceptance","title":"设备检验","text":"买方应在交货现场完成初验并记录结果。","page":3},
+      {"clause_no":"3.3","kind":"acceptance","title":"设备检验","text":"入厂验收表必须由收货部门在设备送达时签署。","page":3},
+      {"clause_no":"4.1","kind":"payment","title":"分期结算","text":"剩余合同款于设备验收合格三十天后结清。","page":4},
+      {"clause_no":"4.2","kind":"payment","title":"分期结算","text":"尾款申请不得早于验收通过之日起满30日。","page":4},
+      {"clause_no":"4.3","kind":"payment","title":"分期结算","text":"开票后可先支付三成采购款。","page":4},
+      {"clause_no":"5.1","kind":"invoice","title":"发票开具","text":"开票时须逐项列明设备名称和规格。","page":5},
+      {"clause_no":"5.2","kind":"invoice","title":"发票开具","text":"电子发票寄送至采购专用邮箱。","page":5},
+      {"clause_no":"5.3","kind":"invoice","title":"发票开具","text":"票据遗失须在两个工作日内补办。","page":5}
+    ]
+  }
+]

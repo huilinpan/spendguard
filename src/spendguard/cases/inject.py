@@ -109,7 +109,7 @@ def inject_duplicate(ds: DocumentSet, h: History) -> Mutation:
     pay = _pay(ds.payment_request, requested_amount=Money(amount=half, currency="CNY"))
     record = PaidRecord(
         invoice_no=ds.invoice.invoice_no,
-        paid_on=date(2026, 2, 20),
+        paid_on=ds.as_of - timedelta(days=1),
         amount=Money(amount=half, currency="CNY"),
         request_no="PAY-OLD-001",
     )
@@ -178,7 +178,7 @@ def inject_cumulative(ds: DocumentSet, h: History) -> Mutation:
     requested = q2(total * D("0.2"))
     record = PaidRecord(
         invoice_no="INV-OLD-0099",
-        paid_on=date(2026, 2, 1),
+        paid_on=ds.as_of - timedelta(days=1),
         amount=Money(amount=paid, currency="CNY"),
         request_no="PAY-OLD-099",
     )

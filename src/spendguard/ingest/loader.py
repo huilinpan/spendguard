@@ -40,7 +40,7 @@ def load(content: bytes, filename: str, *, max_pages: int = MAX_PAGES, dpi: int 
 
 def _load_pdf(content: bytes, filename: str, *, max_pages: int, dpi: int) -> LoadedDocument:
     try:
-        import fitz  # PyMuPDF
+        import pymupdf as fitz
     except ImportError as exc:  # pragma: no cover - 环境缺依赖时才走到
         raise IngestError("服务器未安装 PDF 解析组件（PyMuPDF）") from exc
 
@@ -50,7 +50,7 @@ def _load_pdf(content: bytes, filename: str, *, max_pages: int, dpi: int) -> Loa
         raise IngestError(f"PDF 无法解析：{exc}") from exc
 
     try:
-        pages = list(doc)[:max_pages]
+        pages = [doc[i] for i in range(min(len(doc), max_pages))]
         texts: list[PageText] = []
         for index, page in enumerate(pages, start=1):
             text = (page.get_text() or "").strip()
@@ -62,7 +62,7 @@ def _load_pdf(content: bytes, filename: str, *, max_pages: int, dpi: int) -> Loa
                 filename=filename,
                 kind="text",
                 texts=tuple(texts),
-                page_count=len(pages),
+                page_count=len(pages), total_pages=len(doc),
             )
 
         images: list[PageImage] = []
@@ -73,7 +73,7 @@ def _load_pdf(content: bytes, filename: str, *, max_pages: int, dpi: int) -> Loa
             filename=filename,
             kind="image",
             images=tuple(images),
-            page_count=len(pages),
+            page_count=len(pages), total_pages=len(doc),
         )
     finally:
         doc.close()

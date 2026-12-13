@@ -12,6 +12,8 @@ from typing import Any
 
 from ..contracts import Disposition, DocumentSet, Finding, History, Verdict
 from ..match.anomaly import AnomalyCode
+from ..match.coverage import RuleCheck
+from ..match.engine import resolve_history
 from ..match.softcheck import incomplete_findings
 from .harness import AuditRecord, Budget, Harness
 from .minigraph import CompiledGraph, Checkpointer, StateGraph
@@ -35,9 +37,10 @@ def build_graph(h: Harness, checkpointer: Checkpointer | None = None) -> Compile
         return {"case_id": ds.case_id, "documents": present, "steps": _step(state, "intake")}
 
     def scan(state: dict[str, Any]) -> dict[str, Any]:
-        raw = h.call("run_match")
-        findings = [Finding(**r) for r in raw]
-        return {"findings": findings, "steps": _step(state, "scan")}
+        raw = h.call("run_match", include_coverage=True)
+        findings = [Finding(**r) for r in raw["findings"]]
+        checks = tuple(RuleCheck(**r) for r in raw["coverage"])
+        return {"findings": findings, "coverage": checks, "steps": _step(state, "scan")}
 
     def after_scan(state: dict[str, Any]) -> str:
         has_anomaly = any(f.code != NORMAL for f in state.get("findings", []))
@@ -89,6 +92,7 @@ def build_graph(h: Harness, checkpointer: Checkpointer | None = None) -> Compile
             disposition=state["disposition"],
             audit_calls=len(h.records),
             budget_calls=h.budget.max_calls,
+            coverage=state["coverage"],
             quality=quality,
         )
         return {"report": report, "quality": quality, "steps": _step(state, "commit")}
@@ -117,7 +121,7 @@ def run_case(
     checkpointer: Checkpointer | None = None,
 ) -> AgentResult:
     """跑一条单据集，返回结论 + 证据 + 审计。"""
-    hist = history or History()
+    hist = resolve_history(ds, history)
     registry = build_registry(ds, hist)
     harness = Harness(
         registry=registry,
@@ -142,6 +146,7 @@ def run_case(
         evidence=tuple(state.get("evidence", [])),
         disposition=state["disposition"],
         report=state["report"],
+        coverage=state["coverage"],
         steps=tuple(state.get("steps", [])),
         audit=tuple(r.model_dump() for r in harness.records),
         budget_calls=harness.budget.calls,

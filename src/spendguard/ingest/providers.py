@@ -35,22 +35,33 @@ FIELD_SCHEMA: dict[DocType, dict[str, str]] = {
         "amount": "价税合计金额（只取数字）",
         "tax_rate": "税率（如 0.13）",
         "issued_on": "开票日期（YYYY-MM-DD）",
+        "po_no": "关联订单号",
+        "contract_no": "关联合同号（选填）",
+        "line_items": "发票明细数组，每行含 sku、quantity、unit_price（不含税单价）",
     },
     DocType.PURCHASE_ORDER: {
         "po_no": "订单编号",
         "supplier_name": "供应商名称",
         "total_amount": "订单总金额（只取数字）",
         "created_on": "下单日期（YYYY-MM-DD）",
+        "contract_no": "关联合同号",
+        "buyer_name": "采购方名称",
+        "line_items": "订单明细数组，每行含 sku、quantity、unit_price（含税单价）",
     },
     DocType.GOODS_RECEIPT: {
         "gr_no": "收货单号",
         "po_no": "关联订单号",
         "received_on": "收货日期（YYYY-MM-DD）",
+        "contract_no": "关联合同号（选填）",
+        "lines": "收货明细数组，每行含 sku、qty_ordered、qty_received、qty_rejected（拒收量可选）",
     },
     DocType.PAYMENT_REQUEST: {
         "request_no": "付款申请单号",
         "requested_amount": "申请金额（只取数字）",
         "submitted_on": "申请日期（YYYY-MM-DD）",
+        "invoice_no": "关联发票号码",
+        "po_no": "关联订单号（选填）",
+        "contract_no": "关联合同号",
     },
 }
 
@@ -66,7 +77,7 @@ def build_prompt(doc_type: DocType) -> str:
         "要求：\n"
         "1. 只抽看得见的内容，**不要推测**；看不清就填 null 并把 confidence 写低；\n"
         "2. 金额只保留数字与小数点（去掉 ¥、逗号、元）；\n"
-        "3. 日期统一为 YYYY-MM-DD；\n"
+        "3. 日期统一为 YYYY-MM-DD；明细 value 返回本页 JSON 数组，金额与数量用十进制字符串，缺少字段留空。\n"
         "4. confidence 表示你对这个值的把握：清晰印刷 0.9+，略模糊 0.7–0.9，猜的 <0.7。"
     )
 
@@ -100,7 +111,9 @@ def parse_model_json(text: str, doc_type: DocType, *, page: int | None = None) -
         if isinstance(item, dict):
             raw_value = item.get("value")
             confidence = item.get("confidence", 0.5)
-            if raw_value is None:
+            if isinstance(raw_value, list):
+                value = json.dumps(raw_value, ensure_ascii=False) if raw_value else None
+            elif raw_value is None:
                 value = None
             else:
                 value = str(raw_value).strip()
@@ -108,6 +121,8 @@ def parse_model_json(text: str, doc_type: DocType, *, page: int | None = None) -
                     value = None
         elif item is None:
             value, confidence = None, 0.0
+        elif isinstance(item, list):
+            value, confidence = (json.dumps(item, ensure_ascii=False) if item else None), 0.5
         else:
             value, confidence = str(item).strip(), 0.5
         try:
@@ -125,15 +140,29 @@ def _extract_json(text: str) -> dict[str, Any]:
     end = text.rfind("}")
     if start < 0 or end <= start:
         raise ValueError("模型没有返回 JSON")
-    return json.loads(text[start : end + 1])
+    return json.loads(text[start : end + 1], parse_float=str)
 
 
 def merge_pages(parts: list[dict[str, FieldCandidate]]) -> dict[str, FieldCandidate]:
-    """多页取"置信度最高的非空值"；全空则保留空值。"""
+    """多页标量择优，明细按页合并并要求人工核对。"""
     merged: dict[str, FieldCandidate] = {}
     for part in parts:
         for name, candidate in part.items():
             current = merged.get(name)
+            if name in ("line_items", "lines") and current and current.value and candidate.value:
+                try:
+                    rows = json.loads(current.value, parse_float=str)
+                    extra = json.loads(candidate.value, parse_float=str)
+                    if not isinstance(rows, list) or not isinstance(extra, list):
+                        raise ValueError
+                    merged[name] = FieldCandidate(
+                        json.dumps(rows + extra, ensure_ascii=False),
+                        min(current.confidence, candidate.confidence, 0.70),
+                        page=None,
+                    )
+                except ValueError:
+                    merged[name] = FieldCandidate("请核对跨页明细", 0.0)
+                continue
             if current is None:
                 merged[name] = candidate
                 continue

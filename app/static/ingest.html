@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>SpendGuard · 上传审核</title>
+<title>SpendGuard · 五单审核</title>
 <style>
   :root{--bg:#0f1115;--panel:#171a21;--panel2:#1d2129;--line:#2a2f3a;--text:#e6e8ee;--muted:#8b93a7;
         --green:#3ddc97;--red:#ff6b6b;--amber:#ffb454;--blue:#6aa6ff}
@@ -43,16 +43,39 @@
   .verdict h3{margin:0;font-size:18px}
   pre{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px;white-space:pre-wrap;font-size:12px;max-height:300px;overflow:auto}
   details summary{cursor:pointer;color:var(--muted);font-size:12px}
+  td,pre{overflow-wrap:anywhere}
+  .lines{overflow-x:auto;margin:12px 0}
+  .lines table{min-width:410px}
+  .lines td{padding:5px 3px}
+  .lines input{min-width:65px}
+  select,input[type=date],textarea{color:var(--text);background:var(--panel2);padding:6px;border:1px solid var(--line);border-radius:6px}
+  textarea{width:100%}
+  .bar{flex-wrap:wrap}
+  #result details{padding:8px 0}
+  .coverage summary{color:#87baff;font-size:14px}
+  #result .note,#result li{overflow-wrap:anywhere}
+  .source-table{table-layout:fixed}
+  .source-table th:first-child{width:16%}
+  .source-table th:last-child{width:10%}
+  .source-table td{vertical-align:top;white-space:pre-wrap}
+  @media(max-width:640px){.source-table{min-width:610px}.source-data{overflow:auto}}
+  @media(max-width:640px){main{padding:10px}.card{padding:10px}td,th{padding:5px 3px}.bar{position:static}}
 </style>
+<link rel="stylesheet" href="/site.css">
 </head>
 <body>
+<!--NAV-->
 <header>
-  <h1>SpendGuard</h1>
-  <span class="sub">五单逐份上传 → AI 预填 → 人工确认 → 审核</span>
-  <a href="/">← 返回审核台</a>
+  <h1>五单审核</h1>
+  <span class="sub">五单逐份上传 → 模型预填或手工录入 → 人工确认 → 审核</span>
 </header>
 <main>
-  <p class="note">每份单据单独上传、单独确认。五份都确认后才能审核；金额/日期不一致不拦，交给引擎判——那正是审核要发现的问题。</p>
+  <p class="note">仅支持人民币采购。五份单据分别确认，金额、供应商和数量按各单原值核对。当前未接历史账本，审核结果需人工复核。请使用脱敏样本。</p>
+  <div class="card">
+    <button id="sample" class="primary">载入模拟五单</button>
+    <span class="note">无需密钥 · 订购 10 台，实收 8 台。逐份确认后审核，再把实收改为 10 台复核。</span>
+    <p class="note" id="mode"></p>
+  </div>
   <div class="card" id="batchCard">
     <h3>批量上传（可选） <span class="state" id="batchState">未选择</span></h3>
     <input type="file" id="batch" multiple accept=".pdf,.png,.jpg,.jpeg,.docx,.txt" />
@@ -62,6 +85,7 @@
   <div id="cards"></div>
 
   <div class="bar">
+    <label>审核日期 <input type="date" id="asOf"></label>
     <button id="audit" class="primary" disabled>开始审核</button>
     <button id="reset">重来</button>
     <span id="msg" class="note"></span>
@@ -69,6 +93,7 @@
   <div id="result"></div>
 </main>
 
+<script src="/coverage.js"></script>
 <script>
 const TYPES = [
   ['contract', '合同', 'contract_no'],
@@ -79,6 +104,20 @@ const TYPES = [
 ];
 const DOCS = {};
 const $ = (id) => document.getElementById(id);
+const esc = value => String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const now = new Date();
+$('asOf').value = [now.getFullYear(), String(now.getMonth()+1).padStart(2,'0'), String(now.getDate()).padStart(2,'0')].join('-');
+let version = 0;
+function invalidate(type) {
+  version++;
+  $('result').replaceChildren();
+  if (DOCS[type]) {
+    DOCS[type].confirmed = false;
+    DOCS[type].edit++;
+  }
+  updateStates();
+}
+$('asOf').addEventListener('input', () => invalidate());
 
 function setMsg(text, isError) {
   const el = $('msg');
@@ -93,7 +132,7 @@ function renderCards() {
       <input type="file" data-type="${type}" accept=".pdf,.png,.jpg,.jpeg,.docx,.txt" />
       <div id="box-${type}"></div>
     </div>`).join('');
-  document.querySelectorAll('input[type=file]').forEach((el) => {
+  document.querySelectorAll('#cards input[type=file]').forEach((el) => {
     el.addEventListener('change', () => onFile(el));
   });
 }
@@ -125,6 +164,10 @@ function inferType(filename) {
 
 async function loadFile(file, type) {
   if (!file) return;
+  $('sample').disabled = true;
+  delete DOCS[type];
+  $('box-' + type).replaceChildren();
+  invalidate(type);
   if (file.size > 15 * 1024 * 1024) { setMsg(`${file.name} 超过 15MB`, true); return; }
   setMsg(`${file.name}（${type}）解析中…`);
   try {
@@ -135,7 +178,7 @@ async function loadFile(file, type) {
     });
     const data = await resp.json();
     if (!resp.ok) throw new Error(data.error || '解析失败');
-    DOCS[type] = {sid: data.session_id, confirmed: false};
+    DOCS[type] = {sid: data.session_id, confirmed: false, edit: 0};
     renderFields(type, data);
     updateStates();
     setMsg('');
@@ -170,30 +213,88 @@ async function onBatch(input) {
   }
 }
 
-function renderFields(type, data) {
-  const rows = data.draft.fields.map((f) => `
-    <tr class="${f.tier}">
-      <td>${f.label}</td>
-      <td><input type="text" data-type="${type}" data-name="${f.name}" value="${f.value ? String(f.value).replace(/"/g, '&quot;') : ''}"></td>
-      <td><span class="badge ${f.tier}">${f.tier === 'auto' ? '自动' : f.tier === 'confirm' ? '需确认' : '缺失'}</span></td>
-      <td class="note">${(f.confidence * 100).toFixed(0)}%</td>
-    </tr>`).join('');
-  const issues = (data.draft.issues || []).map((i) => `<li>${i}</li>`).join('');
-  $('box-' + type).innerHTML = `
-    <p class="note">供应商 ${data.provider} ｜ 需要确认 ${data.draft.needs_confirmation ? '是' : '否'}
-      ${data.downgraded.length ? ' ｜ 已降级 ' + data.downgraded.join(', ') : ''}</p>
-    <table><thead><tr><th>字段</th><th>值（可改）</th><th>状态</th><th>置信</th></tr></thead><tbody>${rows}</tbody></table>
-    ${issues ? `<ul class="note">${issues}</ul>` : ''}
-    <p><button data-confirm="${type}">确认这份</button></p>
-    ${data.source_preview ? `<details><summary>查看原文</summary><pre>${data.source_preview.replace(/</g, '&lt;')}</pre></details>` : ''}
-  `;
-  $('box-' + type).querySelector('button[data-confirm]').addEventListener('click', () => confirmDoc(type));
+function editLines(box, type, field) {
+  const receipt = field.name === 'lines';
+  const columns = receipt
+    ? [['sku','货号'],['qty_ordered','应收'],['qty_received','实收'],['qty_rejected','拒收']]
+    : [['sku','货号'],['description','品名'],['quantity','数量'],['unit_price', type === 'invoice' ? '不含税单价' : '含税单价']];
+  const area = box.querySelector('.lines');
+  area.innerHTML = `<strong>逐行核对明细</strong>
+    <table><thead><tr>${columns.map(c => `<th>${c[1]}</th>`).join('')}<th></th></tr></thead><tbody></tbody></table>
+    <button type="button">添加一行</button>`;
+  const body = area.querySelector('tbody');
+  const items = [];
+  function add(item) {
+    const row = body.insertRow();
+    items.push({item,row});
+    for (const [key,label] of columns) {
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.setAttribute('aria-label', label);
+      input.value = item[key] ?? '';
+      input.oninput = () => {
+        if (input.value.trim()) item[key] = input.value.trim();
+        else delete item[key];
+      };
+      row.insertCell().append(input);
+    }
+    const remove = document.createElement('button');
+    remove.textContent = '移除';
+    remove.onclick = () => {row.remove(); invalidate(type);};
+    row.insertCell().append(remove);
+  }
+  let parsed = [];
+  try {
+    const rows = JSON.parse(field.value || '[]');
+    if (!Array.isArray(rows) || rows.some(x => !x || typeof x !== 'object' || Array.isArray(x))) throw Error();
+    parsed = rows;
+  } catch {
+    area.insertAdjacentHTML('afterbegin','<p class="err">明细格式不完整，请对照原文重新填写。</p>');
+  }
+  area.querySelector('button').onclick = () => {add({}); invalidate(type);};
+  (parsed.length ? parsed : [{}]).forEach(add);
+  DOCS[type].lines = () => [field.name, JSON.stringify(items.filter(x => x.row.isConnected).map(x => x.item))];
 }
 
+function renderFields(type, data) {
+  const box = $('box-' + type);
+  const lines = data.draft.fields.find(f => ['line_items','lines'].includes(f.name));
+  const rows = data.draft.fields.filter(f => f !== lines).map(f => `
+    <tr class="${f.tier}">
+      <td>${esc(f.label)}</td>
+      <td><input type="text" data-type="${type}" data-name="${f.name}" value="${esc(f.value)}"></td>
+      <td>${f.page ? '第 '+f.page+' 页' : '—'}</td>
+      <td><span class="badge ${f.tier}">${f.tier === 'auto' ? '预填' : f.tier === 'confirm' ? '需确认' : '缺失'}</span></td>
+      <td class="note">${(f.confidence * 100).toFixed(0)}%</td>
+    </tr>`).join('');
+  box.innerHTML = `
+    ${data.read_warning ? `<p class="err">${esc(data.read_warning)}</p>` : ''}
+    ${data.notes.map(note => `<p class="note">${esc(note)}</p>`).join('')}
+    <p class="note">${esc(data.filename)} · ${esc(data.provider)} · SHA-256 ${esc(data.source_hash.slice(0,12))}…</p>
+    <table><thead><tr><th>字段</th><th>值（可改）</th><th>页码</th><th>状态</th><th>置信</th></tr></thead><tbody>${rows}</tbody></table>
+    ${lines ? '<div class="lines"></div>' : ''}
+    ${type === 'contract' ? `<p>按原合同人工确认付款条件
+      <select id="terms"><option value="">不确定，转人工复核</option><option>验收后全额</option><option value="custom">分期或其他条件</option></select></p>
+      <textarea id="termsJson" hidden rows="3" placeholder='[{"seq":1,"trigger":"advance","ratio":"0.3"},{"seq":2,"trigger":"acceptance","ratio":"0.7","days_after_trigger":30}]'></textarea>` : ''}
+    <ul class="note">${data.draft.issues.map(i => `<li>${esc(i)}</li>`).join('')}</ul>
+    <p><button data-confirm="${type}">确认这份</button></p>
+    ${data.source_preview ? `<details><summary>查看原文片段</summary><pre>${esc(data.source_preview)}</pre></details>` : ''}
+  `;
+  if (lines) editLines(box, type, lines);
+  if (type === 'contract') $('terms').onchange = () => {$('termsJson').hidden = $('terms').value !== 'custom';};
+  box.oninput = () => invalidate(type);
+  box.querySelector('button[data-confirm]').onclick = () => confirmDoc(type);
+}
 async function confirmDoc(type) {
   const doc = DOCS[type];
   if (!doc) return;
+  const edit = doc.edit;
   const values = {};
+  if (doc.lines) {
+    const [key, rows] = doc.lines();
+    values[key] = rows;
+  }
+  if (type === 'contract') values.payment_terms = $('terms').value === 'custom' ? $('termsJson').value : $('terms').value;
   document.querySelectorAll(`input[data-type="${type}"][data-name]`).forEach((el) => { values[el.dataset.name] = el.value; });
   setMsg(`${type} 提交中…`);
   try {
@@ -203,6 +304,7 @@ async function confirmDoc(type) {
     });
     const data = await resp.json();
     if (!resp.ok) throw new Error(data.error || '确认失败');
+    if (DOCS[type] !== doc || doc.edit !== edit) return setMsg('内容有变化，请重新确认。', true);
     doc.confirmed = true;
     updateStates();
     setMsg('');
@@ -219,22 +321,24 @@ function updateStates() {
     const card = $('card-' + type);
     if (!doc) { state.textContent = '未上传'; state.className = 'state'; card.classList.remove('done'); continue; }
     if (doc.confirmed) { done += 1; state.textContent = '已确认'; state.className = 'state ok'; card.classList.add('done'); }
-    else { state.textContent = '待确认'; state.className = 'state warn'; }
+    else { card.classList.remove('done'); state.textContent = '待确认'; state.className = 'state warn'; }
   }
   $('audit').disabled = done !== TYPES.length;
 }
 
 $('audit').addEventListener('click', async () => {
+  const current = version;
   const sessions = {};
   for (const [type] of TYPES) sessions[type] = DOCS[type].sid;
   setMsg('审核中…');
   try {
     const resp = await fetch('/api/ingest/bundle', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({sessions}),
+      body: JSON.stringify({sessions, as_of: $('asOf').value}),
     });
     const data = await resp.json();
     if (!resp.ok) throw new Error(data.error || '审核失败');
+    if (current !== version) return setMsg('内容有变化，请重新审核。', true);
     renderResult(data);
     setMsg('');
   } catch (err) {
@@ -242,27 +346,87 @@ $('audit').addEventListener('click', async () => {
   }
 });
 
-function renderResult(audit) {
-  const bad = !audit.can_pay;
-  const rows = (audit.findings || []).filter((f) => f.code !== 'normal').map((f) => `
-    <tr><td><code>${f.code}</code></td><td>${f.severity}</td><td>${f.message}</td></tr>`).join('');
-  const warnings = (audit.warnings || []).map((w) => `<li>${w}</li>`).join('');
-  $('result').innerHTML = `
-    <div class="verdict ${bad ? 'bad' : 'ok'}">
-      <h3>${bad ? '不可付款' : '可付款'}</h3>
-      <div class="note">处置建议：${audit.disposition}</div>
-    </div>
-    ${rows ? `<table><thead><tr><th>异常码</th><th>级别</th><th>说明</th></tr></thead><tbody>${rows}</tbody></table>`
-           : '<p class="note">全部检查通过。</p>'}
-    ${warnings ? `<h2>提示</h2><ul class="note">${warnings}</ul>` : ''}
-    <h2>完整报告</h2>
-    <pre>${(audit.report || '').replace(/</g, '&lt;')}</pre>
-  `;
+const fieldNames = {contract_no:'合同号',supplier_name:'供应商',buyer_name:'采购方',seller_name:'销售方',
+  amount:'价税合计',total_amount:'总额',tax_rate:'税率',signed_on:'签订日',effective_from:'生效日',
+  effective_to:'到期日',po_no:'订单号',gr_no:'收货单号',invoice_no:'发票号',issued_on:'开票日',
+  request_no:'付款申请号',submitted_on:'申请日',requested_amount:'申请金额',created_on:'下单日',
+  received_on:'收货日',payment_terms:'付款条件',line_items:'商品明细',lines:'收货明细'};
+function displayValue(key, value) {
+  if (!value) return '—';
+  if (key !== 'line_items' && key !== 'lines') return esc(value);
+  try {
+    return JSON.parse(value).map((row,i) => {
+      const item = esc(row.sku || row.description || ('第 '+(i+1)+' 行'));
+      return item + (key === 'lines'
+        ? ' · 应收 '+esc(row.qty_ordered)+'，实收 '+esc(row.qty_received)+'，拒收 '+esc(row.qty_rejected ?? 0)
+        : ' · 数量 '+esc(row.quantity)+'，单价 '+esc(row.unit_price));
+    }).join('\n');
+  } catch { return esc(value); }
 }
 
+function renderResult(audit) {
+  const rows = audit.findings.filter(f => f.code !== 'normal').map(f => `
+    <tr><td><code>${esc(f.code)}</code></td><td>${esc(f.field)}</td><td>${esc(f.message)}</td></tr>`).join('');
+  const warnings = audit.warnings.map(w => `<li>${esc(w)}</li>`).join('');
+  const sources = TYPES.map(([key,label]) => {
+    const src = audit.sources[key];
+    const fields = Object.entries(src.fields).map(([name,v]) => `<tr>
+      <td>${esc(fieldNames[name] || name)}</td><td>${displayValue(name,v.original)}</td><td>${displayValue(name,v.confirmed)}</td>
+      <td>${displayValue(name,v.normalized)}</td><td>${v.page || '—'}</td></tr>`).join('');
+    const changes = src.changes.map(c => `<li>第 ${c.revision} 次确认 · ${esc(fieldNames[c.field] || c.field)} · ${displayValue(c.field,c.before)} → ${displayValue(c.field,c.after)}</li>`).join('');
+    return `<details><summary>${label} · ${esc(src.filename)} · ${src.changes.length} 处改动</summary>
+      <p class="note">SHA-256 ${esc(src.sha256)}</p>
+      <div class="source-data"><table class="source-table"><thead><tr><th>字段</th><th>抽取值</th><th>确认值</th><th>标准化值</th><th>页码</th></tr></thead><tbody>${fields}</tbody></table></div>
+      <ul>${changes}</ul></details>`;
+  }).join('');
+  $('result').innerHTML = `
+    <div class="verdict ${audit.can_pay ? 'ok' : 'bad'}">
+      <h3>${audit.can_pay ? '已执行的检查未发现阻断项' : audit.disposition === 'manual' ? '暂不可付款，需人工复核' : '不可付款'}</h3>
+      <div class="note">审核日 ${esc(audit.as_of)} · ${esc(audit.case_id)}</div>
+    </div>
+    ${rows ? `<table><thead><tr><th>异常码</th><th>字段</th><th>说明</th></tr></thead><tbody>${rows}</tbody></table>` : ''}
+    <ul>${warnings}</ul>
+    ${coverageMarkup(audit.coverage)}
+    <h2>字段来源与修改记录</h2>${sources}
+    <details><summary>审核报告</summary><pre>${esc(audit.report)}</pre></details>
+  `;
+}
+fetch('/api/health').then(r => r.json()).then(info => {
+  if (Object.keys(DOCS).length) return;
+  $('mode').textContent = info.ocr ? '已配置外部识别服务。上传前请脱敏。' : '当前未配置模型。上传后请对照原件手工录入。';
+}).catch(() => { $('mode').textContent = '暂时无法获取模型状态。'; });
+$('sample').onclick = async () => {
+  $('sample').disabled = true;
+  const uploads = document.querySelectorAll('input[type=file]');
+  uploads.forEach(el => el.disabled = true);
+  try {
+    const response = await fetch('/api/ingest/sample', {method: 'POST'});
+    const data = await response.json();
+    if (!response.ok) throw Error(data.error || '载入失败');
+    $('asOf').value = data.as_of;
+    for (const [type] of TYPES) {
+      const draft = data.documents[type];
+      DOCS[type] = {sid: draft.session_id, confirmed: false, edit: 0};
+      renderFields(type, draft);
+    }
+    $('terms').value = '验收后全额';
+    $('batchCard').hidden = true;
+    uploads.forEach(el => el.hidden = true);
+    $('mode').textContent = '模拟演示中 · 预设字段可修改，点击“重来”恢复文件上传。';
+    updateStates();
+  } catch (err) {
+    $('sample').disabled = false;
+    uploads.forEach(el => el.disabled = false);
+    setMsg(err.message, true);
+  }
+};
 $('reset').addEventListener('click', () => location.reload());
 renderCards();
 $('batch').addEventListener('change', () => onBatch($('batch')));
+if (new URLSearchParams(location.search).get('sample') === '1') {
+  history.replaceState(null, '', '/ingest');
+  $('sample').click();
+}
 </script>
 </body>
 </html>

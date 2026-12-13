@@ -18,7 +18,7 @@ from typing import Any
 from .loader import load
 from .verify import verify_against_source
 from .providers import Provider, ReplayProvider
-from .types import DocType, Extraction, FieldCandidate
+from .types import DocType, Extraction, FieldCandidate, LoadedDocument
 
 CACHE_DIR = Path(__file__).resolve().parents[3] / "data" / "ocr_cache"
 
@@ -26,7 +26,7 @@ CACHE_DIR = Path(__file__).resolve().parents[3] / "data" / "ocr_cache"
 def cache_key(content: bytes, doc_type: DocType) -> str:
     digest = hashlib.sha256()
     digest.update(content)
-    digest.update(b"|")
+    digest.update(b"|independent-docs-v2|")
     digest.update(doc_type.value.encode("utf-8"))
     return digest.hexdigest()[:32]
 
@@ -50,13 +50,14 @@ class ExtractionService:
     cache_dir: Path | None = None  # None 时用模块级 CACHE_DIR（便于测试替换）
     use_cache: bool = True
 
-    def extract(self, content: bytes, filename: str, doc_type: DocType) -> Extraction:
+    def extract(self, content: bytes, filename: str, doc_type: DocType, *,
+                document: LoadedDocument | None = None) -> Extraction:
         key = cache_key(content, doc_type)
         cached = self._read(key)
         if cached is not None and self.use_cache:
             return ReplayProvider(payload=cached).extract(_empty_doc(filename), doc_type)
 
-        document = load(content, filename)
+        document = document or load(content, filename)
         raw = self.provider.extract(document, doc_type)
         # 原文校验：模型说的高置信度不算数，值要能在原文里找到
         extraction, _notes = verify_against_source(raw, document.texts)

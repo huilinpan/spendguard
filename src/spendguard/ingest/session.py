@@ -6,10 +6,11 @@
 
 from __future__ import annotations
 
+import json
 import secrets
 import threading
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from .types import DocType, Extraction
@@ -17,6 +18,17 @@ from .types import DocType, Extraction
 
 class SessionNotFound(KeyError):
     """会话不存在或已过期。"""
+
+
+def field_changed(key: str, before: str, after: str) -> bool:
+    if before == after:
+        return False
+    if key in ("lines", "line_items", "payment_terms"):
+        try:
+            return json.loads(before, parse_float=str) != json.loads(after, parse_float=str)
+        except ValueError:
+            pass
+    return True
 
 
 @dataclass
@@ -29,6 +41,8 @@ class DraftSession:
     source_preview: str = ""
     created_at: float = field(default_factory=time.time)
     confirmed: dict[str, str] | None = None
+    changes: tuple[dict[str, Any], ...] = ()
+    revision: int = 0
     built: dict[str, Any] | None = None
 
 
@@ -66,10 +80,25 @@ class SessionStore:
             raise SessionNotFound(sid)
         return session
 
-    def confirm(self, sid: str, values: dict[str, str]) -> DraftSession:
-        session = self.get(sid)
-        session.confirmed = dict(values)
-        return session
+    def confirm(self, sid: str, values: dict[str, str], *, revision: int | None = None) -> DraftSession:
+        with self._lock:
+            self._gc()
+            session = self._items.get(sid)
+            if session is None:
+                raise SessionNotFound(sid)
+            if revision is not None and session.revision != revision:
+                raise ValueError("单据已有新版本，请重新核对")
+            previous = session.confirmed or {k: c.value or "" for k, c in session.extraction.fields.items()}
+            now = time.time()
+            edits = tuple(
+                {"field": key, "before": previous.get(key, ""), "after": val,
+                 "revision": session.revision + 1, "at": now}
+                for key, val in values.items() if field_changed(key, previous.get(key, ""), val)
+            )
+            updated = replace(session, confirmed=dict(values), changes=session.changes + edits,
+                              revision=session.revision + 1)
+            self._items[sid] = updated
+            return updated
 
     def attach(self, sid: str, payload: dict[str, Any]) -> DraftSession:
         session = self.get(sid)

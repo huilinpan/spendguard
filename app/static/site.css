@@ -1,0 +1,34 @@
+body > .site-nav {
+  display:flex;
+  flex:none;
+  align-items:center;
+  justify-content:flex-start;
+  gap:6px;
+  padding:9px 24px;
+  background:#10181f;
+  border-bottom:1px solid #29353c;
+  color:#f1f8f7;
+  font:500 14px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;
+}
+.site-nav strong{font-size:19px;letter-spacing:.2px;margin-right:24px}
+.site-nav a{
+  display:block;
+  text-decoration:none;
+  padding:8px 14px;
+  border:0;
+  border-radius:7px;
+  color:#c5d1db;
+  background:transparent;
+  white-space:nowrap;
+}
+.site-nav a:hover{background:#243342;color:white}
+.site-nav a[aria-current]{color:#91f2d0;background:#173c38}
+.site-nav a:focus-visible{outline:2px solid #91f2d0}
+@media(max-width:640px){
+  body > .site-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:8px}
+  .site-nav strong{grid-column:1/-1;padding-left:8px;font-size:17px}
+  .site-nav a{font-size:13px;text-align:center;padding:8px 2px}
+  body > header{flex-wrap:wrap;gap:4px;padding:12px}
+  #result{overflow-wrap:anywhere}
+  #cards input[type=file],#batch{max-width:100%}
+}

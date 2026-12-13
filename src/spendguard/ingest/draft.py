@@ -13,17 +13,13 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 
+from .values import ComposeError, _parse_date as parse_day
 from .extract import normalize_amount
 from .providers import FIELD_SCHEMA
+from .compose import REQUIRED_FIELDS
 from .types import DocType, DocumentDraft, DraftField, Extraction, tier
 
-REQUIRED: dict[DocType, tuple[str, ...]] = {
-    DocType.CONTRACT: ("contract_no", "supplier_name", "buyer_name", "total_amount"),
-    DocType.INVOICE: ("invoice_no", "seller_name", "amount"),
-    DocType.PURCHASE_ORDER: ("po_no", "supplier_name", "total_amount"),
-    DocType.GOODS_RECEIPT: ("gr_no", "po_no", "received_on"),
-    DocType.PAYMENT_REQUEST: ("request_no", "requested_amount"),
-}
+REQUIRED = REQUIRED_FIELDS
 
 AMOUNT_FIELDS = {"total_amount", "amount", "requested_amount"}
 DATE_FIELDS = {"signed_on", "effective_from", "effective_to", "issued_on", "created_on", "received_on", "submitted_on"}
@@ -32,15 +28,10 @@ DATE_FIELDS = {"signed_on", "effective_from", "effective_to", "issued_on", "crea
 def _parse_date(raw: str | None) -> date | None:
     if not raw:
         return None
-    text = raw.strip().replace("/", "-").replace(".", "-")
-    for fmt in ("%Y-%m-%d", "%Y-%m"):
-        try:
-            from datetime import datetime
-
-            return datetime.strptime(text, fmt).date()
-        except ValueError:
-            continue
-    return None
+    try:
+        return parse_day(raw, "日期")
+    except ComposeError:
+        return None
 
 
 def build_draft(extraction: Extraction) -> DocumentDraft:
@@ -73,10 +64,10 @@ def build_draft(extraction: Extraction) -> DocumentDraft:
 
         if value is not None and name in AMOUNT_FIELDS:
             parsed = normalize_amount(value)
-            if parsed is None:
+            if parsed is None or not parsed.is_finite() or parsed <= 0 or parsed.as_tuple().exponent < -2:
                 issues.append(f"金额格式无法解析：{label} = {value!r}")
             else:
-                value = f"{parsed:.2f}"  # 统一成两位小数，避免 120000.0 这种写法
+                value = f"{parsed:.2f}"
                 fields[-1] = DraftField(
                     name=name, label=label, value=value, confidence=confidence, tier=level, page=page
                 )

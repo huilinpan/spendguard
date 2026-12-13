@@ -18,7 +18,6 @@ from typing import Any
 from ..agent import narrate, run_case
 from ..contracts import DocumentSet, History
 from ..match.anomaly import AnomalyCode, spec
-from ..match.engine import evaluate
 
 def _project_root() -> Path:
     """向上找 `data/eval/w3_cases.jsonl`，兼容本地与云平台两种布局。"""
@@ -88,7 +87,6 @@ def get_case(case_id: str) -> dict[str, Any]:
     ds = DocumentSet.model_validate(rec["document_set"])
     hist = History.model_validate(rec["history"])
     result = run_case(ds, hist)
-    verdict = evaluate(ds, hist)
 
     actual = sorted({f.code for f in result.findings})
     expected = sorted(set(rec["codes"])) or ["normal"]
@@ -123,8 +121,9 @@ def get_case(case_id: str) -> dict[str, Any]:
             {"ref": e.ref, "kind": e.kind, "page": e.page, "text": e.text} for e in result.evidence
         ],
         "audit": list(result.audit),
+        "coverage": [c.row() for c in result.coverage],
         "report": result.report,
-        "engine_findings": len(verdict.findings),
+        "engine_findings": len(result.findings),
     }
 
 

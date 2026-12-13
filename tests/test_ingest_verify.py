@@ -84,6 +84,17 @@ def test_only_wrong_field_is_downgraded() -> None:
     assert extraction.fields["contract_no"].confidence == pytest.approx(1.0)
 
 
+def test_one_percent_is_not_found_inside_thirteen_percent_or_document_id():
+    extraction, _ = verify_against_source(_extraction(tax_rate=FieldCandidate("1%", 1.0, page=1)), [SOURCE])
+    assert extraction.fields["tax_rate"].page is None
+    assert "tax_rate" in downgraded_fields(extraction)
+
+
+def test_ambiguous_source_page_cannot_be_guessed():
+    extraction, _ = verify_against_source(_extraction(), [SOURCE, PageText(text=SOURCE.text, page_no=2)])
+    assert extraction.fields["contract_no"].page is None
+
+
 def test_notes_are_appended_not_replaced() -> None:
     import dataclasses
 

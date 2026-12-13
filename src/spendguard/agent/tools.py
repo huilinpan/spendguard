@@ -12,7 +12,7 @@ from typing import Any
 
 from ..contracts import DocumentSet, History
 from ..match.anomaly import AnomalyCode, spec
-from ..match.engine import due_amount, evaluate
+from ..match.engine import due_amount, evaluate_with_coverage
 from .harness import ToolRegistry, ToolSpec
 
 AUDIT_FLOW_TOOLS = frozenset(
@@ -35,9 +35,9 @@ def _clause_dict(c) -> dict[str, Any]:
 def build_registry(ds: DocumentSet, history: History) -> ToolRegistry:
     reg = ToolRegistry()
 
-    def run_match() -> list[dict[str, Any]]:
-        verdict = evaluate(ds, history)
-        return [
+    def run_match(*, include_coverage: bool = False) -> list[dict[str, Any]] | dict[str, Any]:
+        verdict, checks = evaluate_with_coverage(ds, history)
+        findings = [
             {
                 "code": f.code,
                 "severity": f.severity.value,
@@ -52,6 +52,9 @@ def build_registry(ds: DocumentSet, history: History) -> ToolRegistry:
             }
             for f in verdict.findings
         ]
+        if include_coverage:
+            return {"findings": findings, "coverage": [c.model_dump() for c in checks]}
+        return findings
 
     def get_clause(clause_no: str) -> dict[str, Any] | None:
         c = ds.contract.clause(clause_no)
@@ -61,10 +64,14 @@ def build_registry(ds: DocumentSet, history: History) -> ToolRegistry:
         return [_clause_dict(c) for c in ds.contract.clauses if c.kind.value == kind]
 
     def get_history() -> dict[str, Any]:
+        try:
+            ledger = history.for_contract(ds.contract.contract_no, ds.contract.total_amount.currency, ds.as_of)
+        except ValueError as exc:
+            return {"records": None, "committed": None, "invoice_nos": [], "error": str(exc)}
         return {
-            "records": len(history.records),
-            "committed": str(history.committed_amount()),
-            "invoice_nos": [r.invoice_no for r in history.records],
+            "records": len(ledger.records),
+            "committed": str(ledger.committed_amount()),
+            "invoice_nos": [r.invoice_no for r in ledger.records],
         }
 
     def get_document(doc_type: str) -> dict[str, Any]:

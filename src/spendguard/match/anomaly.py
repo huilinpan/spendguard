@@ -19,7 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from ..contracts.enums import ClauseKind, Disposition, Severity
 
-MATRIX_VERSION = "2026.12.5"
+MATRIX_VERSION = "2026.12.6"
 
 
 class AnomalyCode(str, Enum):
@@ -153,8 +153,10 @@ ANOMALY_SPECS: dict[AnomalyCode, AnomalySpec] = {
         disposition=Disposition.MANUAL,
         remediable=False,
         clause_kind=ClauseKind.PAYMENT,
-        depends_on=("contract.payment_terms", "payment_request.requested_amount", "goods_receipt.received_on"),
-        rule="本次申请金额不得超过按付款条件累计应付的额度；触发事件未发生或未到期的分期不得支付。",
+        depends_on=("contract.payment_terms", "payment_request.requested_amount", "goods_receipt.received_on",
+                    "history.records", "as_of"),
+        rule="分期付款时，本合同截至审核日的已付、在途与本次申请合计不得超过累计到期额度。"
+             "全额到期后，仅由历史占用导致的超限归入累计超合同额。",
         thresholds={"ratio_tolerance": "0.001", "date_tolerance_days": "0"},
         false_positive_risk="合同有补充协议调整付款比例；提前付款经特批；质保金单独结算",
         example="合同约定「验收后 30 天付 60%」，验收次日即申请 100% → BLOCK",
@@ -167,8 +169,8 @@ ANOMALY_SPECS: dict[AnomalyCode, AnomalySpec] = {
         disposition=Disposition.REJECT,
         remediable=False,
         clause_kind=None,
-        depends_on=("invoice.invoice_no", "invoice.invoice_code", "payment_request.invoice_nos"),
-        rule="同一发票号（或发票代码+号码）在窗口期内已存在已支付/在途记录，或同一付款申请覆盖同一发票两次，即 BLOCK 并建议拒绝。",
+        depends_on=("invoice.invoice_no", "payment_request.invoice_nos", "payment_request.request_no", "history.records"),
+        rule="同合同申请号已入账、发票号在查重窗口内已有付款记录，或本次申请重复引用同一发票，均拒绝。",
         thresholds={"window_days": "180"},
         false_positive_risk="红冲后重开（票号不同但业务相同）；部分付款分次申请（应按累计金额判断而非票号判重）",
         example="INV-2026-0007 已于上月付款，本月再次申请 → REJECT",
@@ -209,8 +211,8 @@ ANOMALY_SPECS: dict[AnomalyCode, AnomalySpec] = {
         disposition=Disposition.MANUAL,
         remediable=False,
         clause_kind=ClauseKind.PAYMENT,
-        depends_on=("contract.total_amount", "history.paid_amount", "payment_request.requested_amount"),
-        rule="历史已付 + 本次申请 > 合同总额（含容差）即 BLOCK。",
+        depends_on=("contract.total_amount", "history.records", "payment_request.requested_amount", "as_of"),
+        rule="本合同截至审核日已付及在途按申请号去重，与本次申请相加超过合同总额（含容差）即阻断。",
         thresholds={"abs_tolerance": "0.01"},
         false_positive_risk="补充协议增加金额；含税/不含税口径混用；合同总额未含运费",
         example="合同 120,000，已付 110,000，本次申请 20,000 → BLOCK",
@@ -346,7 +348,7 @@ ANOMALY_SPECS: dict[AnomalyCode, AnomalySpec] = {
         remediable=False,
         clause_kind=None,
         depends_on=(),
-        rule="上述 11 类均未命中时输出 NORMAL，代表可直接通过。",
+        rule="已执行的规则均未命中时输出 NORMAL，检查范围另列。",
         thresholds={},
         false_positive_risk="无（但对照组被误判为异常即为误报，是核心指标之一）",
         example="五单齐全、金额数量税率供应商一致、验收已完成 → PASS",

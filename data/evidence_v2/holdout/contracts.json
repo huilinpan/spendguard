@@ -1,0 +1,104 @@
+[
+  {
+    "source": "S83", "name": "港区调度中心",
+    "clauses": [
+      {"clause_no":"2.1","kind":"delivery","title":"货物接管","text":"进港车辆应接受调度人员指挥。","page":2},
+      {"clause_no":"2.2","kind":"delivery","title":"货物接管","text":"货件须按泊位编号分别装箱。","page":2},
+      {"clause_no":"2.3","kind":"delivery","title":"货物接管","text":"接管后的库内移位由采购人自行安排。","page":2},
+      {"clause_no":"3.1","kind":"invoice","title":"计税事项","text":"销项发票就本次设备交易应列增值税率13%。","page":3},
+      {"clause_no":"3.2","kind":"invoice","title":"计税事项","text":"票据上应附调度中心的采购编号。","page":3},
+      {"clause_no":"3.3","kind":"invoice","title":"计税事项","text":"未收到正本前可先行传递票据影印件。","page":3},
+      {"clause_no":"4.1","kind":"payment","title":"款项释放","text":"只有在采购人签署验收结论满30天后，方能动用余下的七成预算。","page":4},
+      {"clause_no":"4.2","kind":"payment","title":"款项释放","text":"首笔资金凭票支付，占合同总值的三成。","page":4},
+      {"clause_no":"4.3","kind":"payment","title":"款项释放","text":"申请最终拨付时，验收合格日至请款日的间隔须达到三十个自然日。","page":4},
+      {"clause_no":"5.1","kind":"acceptance","title":"履约核验","text":"交接双方对故障原因有异议可另聘专家。","page":5},
+      {"clause_no":"5.2","kind":"acceptance","title":"履约核验","text":"买方接货之时应办理首轮验收，留存现场签证。","page":5},
+      {"clause_no":"5.3","kind":"acceptance","title":"履约核验","text":"系统并网后再作负载测试。","page":5}
+    ]
+  },
+  {
+    "source": "S79", "name": "城市档案库",
+    "clauses": [
+      {"clause_no":"2.1","kind":"acceptance","title":"验收手续","text":"入馆第一道手续为到货验收，双方须填制初验登记簿。","page":2},
+      {"clause_no":"2.2","kind":"acceptance","title":"验收手续","text":"保管员须参加验收技能培训。","page":2},
+      {"clause_no":"2.3","kind":"acceptance","title":"验收手续","text":"设施运行半年后进行整体评定。","page":2},
+      {"clause_no":"3.1","kind":"delivery","title":"交割","text":"供方须提供符合库房净高的运输工具。","page":3},
+      {"clause_no":"3.2","kind":"delivery","title":"交割","text":"运输包装箱由司机清点，箱数不折算为设备台数。","page":3},
+      {"clause_no":"3.3","kind":"delivery","title":"交割","text":"入库时按档案库经办人逐件复核并签章的件数确认本次交割量。","page":3},
+      {"clause_no":"4.1","kind":"invoice","title":"发票条款","text":"发票购方须为本库的主管单位。","page":4},
+      {"clause_no":"4.2","kind":"invoice","title":"发票条款","text":"供货发票增值税一栏按百分之十三计算。","page":4},
+      {"clause_no":"4.3","kind":"invoice","title":"发票条款","text":"如税率不同于13%，档案库有权要求供方重开发票。","page":4},
+      {"clause_no":"5.1","kind":"payment","title":"结算凭据","text":"申请款项应附财务专用章印模。","page":5},
+      {"clause_no":"5.2","kind":"payment","title":"结算凭据","text":"拨款币种限定为人民币。","page":5},
+      {"clause_no":"5.3","kind":"payment","title":"结算凭据","text":"付款产生的银行手续费由汇出方承担。","page":5}
+    ]
+  },
+  {
+    "source": "S42", "name": "冷链调度系统",
+    "clauses": [
+      {"clause_no":"2.1","kind":"invoice","title":"项目编码","text":"发票须注明冷链项目编码。","page":2},
+      {"clause_no":"2.2","kind":"invoice","title":"开票主体","text":"开票单位名称须对应中标单位。","page":2},
+      {"clause_no":"2.3","kind":"invoice","title":"作废票据","text":"本项目如增购配件，配件税率为13%，与本批主机分开核算。","page":2},
+      {"clause_no":"3.1","kind":"payment","title":"首期付款","text":"首期价款的拨付以开出有效发票为前提。","page":3},
+      {"clause_no":"3.2","kind":"payment","title":"退汇","text":"银行退汇由收款人查明原因。","page":3},
+      {"clause_no":"3.3","kind":"payment","title":"余款申领","text":"验收合格当日暂不结清，余下的70%至验收满三十日才可申领。","page":3},
+      {"clause_no":"4.1","kind":"delivery","title":"交付数量","text":"实际交付台数由冷库值班长清点后在到货联上签认。","page":4},
+      {"clause_no":"4.2","kind":"delivery","title":"数量争议","text":"计划数量与实物不一致时，结算数量取库区签收的实物数。","page":4},
+      {"clause_no":"4.3","kind":"delivery","title":"货物标识","text":"同车配发的货物须标明所属库区。","page":4},
+      {"clause_no":"5.1","kind":"acceptance","title":"年度复查","text":"检查组每年对制冷性能进行一次复查。","page":5},
+      {"clause_no":"5.2","kind":"acceptance","title":"机构资质","text":"第三方检查机构须具有对应资质。","page":5},
+      {"clause_no":"5.3","kind":"acceptance","title":"工具","text":"供方出厂验收报告须随货交付，供库区备查。","page":5}
+    ]
+  },
+  {
+    "source": "S16", "name": "实训基地设备",
+    "clauses": [
+      {"clause_no":"2.1","kind":"delivery","title":"收货工作","text":"本基地收货时，以器材管理员点验入册的台数作为履约交付数量。","page":2},
+      {"clause_no":"2.2","kind":"delivery","title":"收货工作","text":"每车随附安全卸载说明。","page":2},
+      {"clause_no":"2.3","kind":"delivery","title":"收货工作","text":"器材在工作日上午送抵实训楼。","page":2},
+      {"clause_no":"3.1","kind":"acceptance","title":"核收工作","text":"实训课程结束后收集设备使用评价。","page":3},
+      {"clause_no":"3.2","kind":"acceptance","title":"核收工作","text":"货物进入实训楼应当场初验，填写验收凭单。","page":3},
+      {"clause_no":"3.3","kind":"acceptance","title":"核收工作","text":"保管部门接收设备须取得交货现场签发的初次验收报告。","page":3},
+      {"clause_no":"4.1","kind":"payment","title":"财务程序","text":"款项支付进度列入月度财务简报。","page":4},
+      {"clause_no":"4.2","kind":"payment","title":"财务程序","text":"自验收通过之日起满三十个自然日方可支取最后一笔货款。","page":4},
+      {"clause_no":"4.3","kind":"payment","title":"财务程序","text":"首次付款比例定为开票金额的三成。","page":4},
+      {"clause_no":"5.1","kind":"invoice","title":"涉税约定","text":"供方有义务保管发票存根。","page":5},
+      {"clause_no":"5.2","kind":"invoice","title":"涉税约定","text":"发生折让时买方协助提供开票证明。","page":5},
+      {"clause_no":"5.3","kind":"invoice","title":"涉税约定","text":"本批设备发票使用的增值税税率统一定为13%。","page":5}
+    ]
+  },
+  {
+    "source": "S65", "name": "剧场控制室",
+    "clauses": [
+      {"clause_no":"2.1","kind":"invoice","title":"开票税率","text":"控制设备开票税率固定为百分之十三。","page":2},
+      {"clause_no":"2.2","kind":"invoice","title":"价税分列","text":"开具票据时应分别列示不含税金额与税金。","page":2},
+      {"clause_no":"2.3","kind":"invoice","title":"税率复核","text":"在剧场财务复核环节，发票须符合13%的合同税率。","page":2},
+      {"clause_no":"3.1","kind":"acceptance","title":"综合评审","text":"首演后开展一次系统综合评审。","page":3},
+      {"clause_no":"3.2","kind":"acceptance","title":"整改记录","text":"安全检查中发现的问题列入整改台账。","page":3},
+      {"clause_no":"3.3","kind":"acceptance","title":"驻场服务","text":"演出期间由驻场工程师跟踪设备状态。","page":3},
+      {"clause_no":"4.1","kind":"payment","title":"末笔货款","text":"最后一笔设备款须待验收通过届满三十日后才具备支付资格。","page":4},
+      {"clause_no":"4.2","kind":"payment","title":"债权转让","text":"供应方不得将债权擅自转让第三方。","page":4},
+      {"clause_no":"4.3","kind":"payment","title":"先期款项","text":"预先拨付的三成价款以收讫发票为据。","page":4},
+      {"clause_no":"5.1","kind":"delivery","title":"卸货区","text":"控制室施工期间由剧场指定临时卸货区。","page":5},
+      {"clause_no":"5.2","kind":"delivery","title":"签收数量","text":"当日送达的台数以舞台技术组在收货回执上签定的数字为凭。","page":5},
+      {"clause_no":"5.3","kind":"delivery","title":"空箱","text":"交货后空箱由承运方运走。","page":5}
+    ]
+  },
+  {
+    "source": "S23", "name": "水务监控站",
+    "clauses": [
+      {"clause_no":"2.1","kind":"payment","title":"支付审核","text":"报送请款书须同步提供开户证明。","page":2},
+      {"clause_no":"2.2","kind":"payment","title":"支付审核","text":"末笔付款后满三十日移交财务档案。","page":2},
+      {"clause_no":"2.3","kind":"payment","title":"支付审核","text":"支付完成后向监理报备转账凭证。","page":2},
+      {"clause_no":"3.1","kind":"delivery","title":"送达事项","text":"设备须先送至站外中转区。","page":3},
+      {"clause_no":"3.2","kind":"delivery","title":"送达事项","text":"货物抵站后双方清点，以联合签名的实到数记作当批交货量。","page":3},
+      {"clause_no":"3.3","kind":"delivery","title":"送达事项","text":"送货单发生短装时按监控站实际签收的件数核销。","page":3},
+      {"clause_no":"4.1","kind":"acceptance","title":"移交检查","text":"设备送达时必须由站方完成到货初验，并签署验收凭证。","page":4},
+      {"clause_no":"4.2","kind":"acceptance","title":"移交检查","text":"通水试验后由监理开展最终验收。","page":4},
+      {"clause_no":"4.3","kind":"acceptance","title":"移交检查","text":"设备移交后的日常巡查由站方负责。","page":4},
+      {"clause_no":"5.1","kind":"invoice","title":"开票及归档","text":"票据扫描件随结算卷归档。","page":5},
+      {"clause_no":"5.2","kind":"invoice","title":"开票及归档","text":"本采购项下硬件适用增值税率13%，据此填开发票。","page":5},
+      {"clause_no":"5.3","kind":"invoice","title":"开票及归档","text":"开具多张发票须依序编号。","page":5}
+    ]
+  }
+]

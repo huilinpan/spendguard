@@ -6,6 +6,7 @@ from typing import Any, TypedDict
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from ..match.coverage import RuleCheck
 from ..contracts import Disposition, DocumentSet, Finding, History, Severity, Verdict
 
 
@@ -26,6 +27,7 @@ class AgentState(TypedDict, total=False):
     case_id: str
     document_set: DocumentSet
     history: History
+    coverage: tuple[RuleCheck, ...]
     findings: list[dict[str, Any]]
     evidence: list[Evidence]
     disposition: Disposition
@@ -46,6 +48,7 @@ class AgentResult(BaseModel):
     audit: tuple[dict[str, Any], ...]
     budget_calls: int
     budget_tokens: int
+    coverage: tuple[RuleCheck, ...] = ()
     quality: tuple[Finding, ...] = Field(
         default=(), description="数据质量提示（INFO）：哪些检查因缺字段被跳过"
     )

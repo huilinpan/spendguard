@@ -1,3 +1,4 @@
-# Render 部署只装运行期需要的依赖。
-# 测试依赖（pytest）与 PDF 解析（PyMuPDF）不装：线上不跑测试、也不解析 PDF。
+# Web 服务和上传解析，测试另装 pytest
 pydantic==2.14.4
+PyMuPDF==1.28.2
+python-docx==1.2.0

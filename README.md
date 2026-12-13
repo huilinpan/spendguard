@@ -1,137 +1,82 @@
-# SpendGuard
+# SpendGuard · 企业采购付款审核
 
 [![CI](https://github.com/huilinpan/spendguard/actions/workflows/ci.yml/badge.svg)](https://github.com/huilinpan/spendguard/actions/workflows/ci.yml)
 
-**企业支出合规 Agent：从合同到付款，做三方匹配。**
+一份合同总额 120,000 元，当前只到期 36,000 元。已有 30,000 元付款在途，再申请 20,000 元，为什么要拦截？运行 `python scripts/demo_installment.py` 可看到引擎给出的剩余额度 6,000 元和超额 14,000 元。
 
-输入一套单据（合同 → 采购订单 → 收货单 → 发票 → 付款申请），输出：
-**能不能付；不能付是哪一条不一致；依据合同第几条第几款；阻断还是提示。**
+SpendGuard 核对合同、采购订单、收货单、发票和付款申请。Python 规则引擎负责金额、数量、税率、履约条件与历史占用，审核报告逐项列出检查范围及未查原因。模型可辅助预填字段和离线取证，系统只提供审核建议。
 
-> 当前阶段：**W4 完成**。5 类单据契约、15 类业务异常 + 2 类数据质量、匹配引擎、取证 Agent、150 条冻结评测集、
-> 半真实 holdout、零依赖审核台，**624 条测试**。
->
-> **在线 Demo**：https://spendguard-115w.onrender.com （免费实例休眠后首次访问需 30–60 秒）
-> **仓库**：https://github.com/huilinpan/spendguard
-> **配套项目 [SpendKit](https://github.com/huilinpan/spendkit)**：把本项目的审核能力发布成标准 MCP Server（6 工具），
-> Claude / Cline / Cherry Studio 可直接接入 —— **本仓库是工具的使用方，SpendKit 是工具的供给方。**
->
-> 本地启动：`python scripts/serve.py --port 8080` → http://127.0.0.1:8080
+[分期案例与复现记录](docs/交付验收.md) · [三种取证策略](docs/取证策略对照.md) · [上传验证](docs/检查范围与部署验证.md) · [仓库](https://github.com/huilinpan/spendguard)
 
-## 当前进度
+## 本地运行
 
-| 里程碑 | 状态 | 验收 |
-|---|---|---|
-| W1 契约层 | ✅ 完成 | 5 类单据 Pydantic schema + 引用完整性校验 |
-| W1 异常矩阵 | ✅ 完成 | 15 类业务异常 + 2 类数据质量（含红队新增 4 类），文档自动生成 |
-| W1 匹配引擎 | ✅ 完成 | **30/30 构造用例**、11/11 异常覆盖 |
-| W2 取证 Agent | ✅ 完成 | 状态图 + 4 条治理（白名单/预算/幂等/审计），30/30 端到端 |
-| W3 评测集 | ✅ 完成 | 150 条冻结集（sha 校验）+ 基线 150/150 + 误报 0/45 |
-| W4 真实数据 | ✅ 完成 | 19 份真实 PDF 验证边界 + 3 份合同半真实 holdout 33/33、页码 12/12 |
-| W4 产品化 | ✅ 完成 | 零依赖审核台 + 3 分钟演示脚本 + 简历问答 |
-| 公网部署 / 视频 | ⬜ 待做 | 需本机录屏与部署账号 |
-
-## 评测：三套件，三种问题
-
-| 套件 | 测什么 | 结果 | 报告 |
-|---|---|---|---|
-| W3 注入集（150） | 数字对不上能不能发现 | **150/150**，误报 0/45 | `docs/W3-基线.md` |
-| **真实性套件（28）** | **数字全对、事情是假的** | **28/28**，纯净 28/28 | `docs/W5-真实性套件.md` |
-| 半真实 holdout（45） | 真实合同字段下是否成立 | 45/45，证据页码 12/12 | `docs/W4-半真实Holdout.md` |
-
-> 红队评审发现：系统原本擅长"发现不一致"，不擅长"发现不该付"。
-> 真实性套件就是针对后者的独立度量——**这是本项目最值钱的一组数字**。
-> 六条红队缺陷已修 5 条，剩 1 条（合同缺税率）属外部依赖，见 `BACKLOG.md`。
-
-## 目录
-
-```
-src/spendguard/
-  contracts/     # 五类单据 + Money + Finding + History（不可变、强校验）
-  match/         # 异常判定矩阵 + 匹配引擎（纯函数、Decimal、不调模型）
-  agent/         # 状态图 + 工具治理（白名单/预算/幂等/审计）+ 措辞层
-  parse/         # 真实 PDF 合同字段抽取（实验性，仅兜底）
-  cases/         # 30 条构造用例 + 150 条注入评测集 + 33 条半真实 holdout
-  app/           # 审核台 API + 前端
-  testing/       # 单据工厂
-tests/           # 624 条测试
-scripts/         # 服务 / 评测 / 文档生成
-docs/            # 基线、holdout、演示脚本、简历问答
-app/static/      # 单页审核台（原生 JS，无构建）
-```
-
-## 快速开始
-
-本机没有全局 Python，用 DSH 自带解释器 + 仓库已有的 `.pylibs`：
+在仓库根目录使用 Python 3.12。模拟五单和离线验收均无需密钥或私人单据。
 
 ```powershell
-$libs = 'C:\Users\hp\Documents\deepseek-harness\default-workspace\work\_tools\.pylibs'
-$py   = 'C:\Users\hp\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe'
-$env:PYTHONPATH = $libs
-
-& $py -m pytest -q -p no:cacheprovider          # 624 passed
-& $py scripts/serve.py --port 8080               # 审核台 http://127.0.0.1:8080
-& $py scripts/run_case.py W1-C06                 # 跑一条用例，打印报告 + 审计
-& $py scripts/run_case.py W1-C06 --narrate       # 追加"人话版"（有 key 才真调模型）
-& $py scripts/run_case.py --all                  # 全部用例一览
-& $py scripts/run_case.py --check                # CI 用：端到端校验
-& $py scripts/compare_narrative.py W1-C06        # 模板版 vs 模型版对比
-& $py scripts/dump_matrix.py                     # 重新生成 docs/异常判定矩阵.md
-& $py scripts/dump_cases.py                      # 重新生成 docs/W1-用例覆盖表.md
-& $py scripts/dump_cases.py --check              # CI 用：只校验不写文件
-& $py scripts/build_w3.py                        # 重建 150 条冻结集（sha 应不变）
-& $py scripts/eval_w3.py                         # 引擎基线
-& $py scripts/eval_w3.py --agent                 # 完整状态图基线
+python -m venv .venv
+$py = ".\.venv\Scripts\python.exe"
+& $py -m pip install -r requirements.txt
+& $py scripts/demo_installment.py
+& $py scripts/verify_delivery.py
+& $py scripts/serve.py --host 127.0.0.1 --port 8080
 ```
 
-> 换到你自己有 Python 的机器时：`pip install pydantic pytest` 后直接 `pytest` 即可，
-> `pyproject.toml` 里已配置 `pythonpath = ["src"]`。
+macOS / Linux 使用 `.venv/bin/python` 代替 `& $py`。打开 [审核台](http://127.0.0.1:8080/) 查看结构化样例，或进入 [五单上传](http://127.0.0.1:8080/ingest) 完成以下操作。
 
-## 上传合同：从 PDF 到审核结论
+1. 载入模拟五单，逐份确认后点击「开始审核」。订购 10 台、实收 8 台，命中数量不符。展开「检查范围」查看 15 条规则。
+2. 把实收改为 10 台，重新确认收货单并审核。数量异常消失，缺少历史账本仍需人工复核。
+3. 把收货单上的订单号改成另一个值，再次确认并审核。关联冲突发生在组装阶段，15 条规则均显示未检查。
 
-```bash
-PYTHONPATH=src ZHIPU_API_KEY=... python scripts/serve.py --port 8080
-# 打开 http://127.0.0.1:8080/ingest
-```
+在线演示 · [审核台](https://spendguard-115w.onrender.com/) · [体验模拟五单](https://spendguard-115w.onrender.com/ingest?sample=1) · [分期错判与架构](https://spendguard-115w.onrender.com/installment) · [取证实验](https://spendguard-115w.onrender.com/evidence)。首次访问可能需要等待服务启动。请使用合成或脱敏材料。后两页展示实测记录。
 
-五单逐份上传 → AI 预填 → **人工确认**（字段标黄）→ 五单齐了自动审核。
-抽取结果不自动进审核：模型给出的置信度不可信，值必须能在原文里找到，否则降级为"需确认"。
-详见 [M2-接入层](docs/M2-接入层.md)。
+## 架构与职责
 
-## MCP 服务：把审核能力交给别的 Agent
+![从五单输入到报告及离线取证实验](docs/审核架构.svg)
 
-同一套引擎，通过标准 MCP 协议对外暴露，Claude / Cline / Cherry Studio 等客户端可直接接入：
-
-```bash
-PYTHONPATH=src python -m spendguard.mcp                      # stdio（客户端拉起）
-PYTHONPATH=src python -m spendguard.mcp --http --port 8099   # Streamable HTTP
-```
-
-| 工具 | 作用 |
+| 代码入口 | 负责的工作 |
 |---|---|
-| `review_document_set` | 跑完整五单审核，返回能否付款、逐条问题、合同依据 |
-| `cite_clause` | 按条款号取原文 + 页码 |
-| `list_anomaly_codes` | 异常矩阵（码 / 优先级 / 严重度 / 规则） |
-| `normalize_money` | 金额归一（含中文大写） |
+| [上传 API](src/spendguard/app/ingest_api.py) · [组装](src/spendguard/ingest/compose.py) | 分别解析和确认五单。保留原值、文件摘要、修改记录、可确定的页码和审核日。核对关联号后构造单据集。 |
+| [契约](src/spendguard/contracts/documents.py) · [账本](src/spendguard/contracts/history.py) | Pydantic 冻结模型校验输入。过滤未来和其他合同的额度记录，对同一申请的重复快照去重。 |
+| [引擎](src/spendguard/match/engine.py) · [覆盖范围](src/spendguard/match/coverage.py) | 用 Decimal 计算差额。15 条业务规则分别记录是否执行、命中与限制。检查范围独立于异常码。 |
+| [审核状态图](src/spendguard/agent/graph.py) · [工具治理](src/spendguard/agent/harness.py) | 受控调用匹配与取证工具，记录调用、预算和审计信息。单次运行中按工具名和参数缓存。 |
+| [离线策略](src/spendguard/agents/evidence_rank.py) · [回放评分](src/spendguard/cases/evidence_eval.py) | 对比标题、BM25 和 BGE，记录输入、分数、引用、弃答与回退。实验独立于网页审核。 |
 
-三个资源（用例列表 / 单条完整结果 / 异常矩阵）+ 一个提示词（标准审核流程）。
+## 怎样核验结果
 
-**关键点：工具背后就是本仓库的引擎**——不是另写一套演示逻辑。
-`tests/test_mcp_tools.py` 里有一条测试专门断言"MCP 输出 == 审核台 API 输出"，防止两条路径漂移。
+```powershell
+& $py -m pip install pytest
+& $py -m pytest -o addopts= -q -rs
+& $py scripts/run_case.py W1-C06
+& $py scripts/check_evidence_v2.py
+& $py scripts/eval_evidence_v2.py --out build/rules
+```
 
-> 2026.12 合并说明：这部分能力原先是一个独立仓库 SpendKit，因为它的业务判定是本项目的精简复刻，
-> 两套逻辑并存会带来口径漂移风险，故合并进来、删掉演示工具（`check_budget` / `verify_invoice`
-> 底层是假数据）、并让工具直接调真引擎。
+新终端需先重新设置 `$py`。最后一条命令运行标题规则和 BM25，输出目录应为空且尚未创建。参考[完整复现步骤](docs/取证策略对照.md)加载本地模型或回放已存轨迹。单独运行旧评测脚本会重写报告，日常验收推荐 `verify_delivery.py`，临时报告不会覆盖仓库文件。
 
-## 两条设计红线
+| 验证对象 | 本次结果 | 范围 |
+|---|---|---|
+| 全量测试 | 971 项通过 | 包含相邻 ContractGuard 项目的 3 份 PDF，缺文件时见[复现条件](docs/交付验收.md) |
+| W3 冻结注入集 | 引擎及状态图均为 150/150，正常组误报 0/45 | 异常码集合完全匹配，属于构造样本回归 |
+| 真实性套件 | 目标异常命中 28/28，纯净 28/28 | 预设业务风险，核对是否额外触发一致性异常 |
+| 半真实集 | 异常集合 45/45，证据页码 12/12 | 3 份合同的结构化字段配合成交易，未衡量 OCR 准确率 |
+| V2 留出集 | 标题 10/24，BM25 和 BGE 各 20/24 | 6 份合成合同，综合正确含正确弃答。缺证题误引依次为 6/6、0/6、3/6 |
 
-1. **契约层不裁决业务**：金额不符、数量不符不在这里报错，交给 `match/` 产出 Finding。
-   否则你分不清"数据坏了"和"业务不对"。
-2. **匹配层不用 LLM**：金额、数量、税率一律纯函数 + `Decimal`（AGENTS.md #3/#4）。
-   模型只在 W2 参与"阻断还是提示"的定性判断。
+旧版 36 次取证请求只有 12 种输入，保留作回归。新版按合同分组。BGE 在 18 道有证题中命中 17 道，BM25 命中 14 道，两者总分相同但误引风险不同。详见[取证集设计](docs/取证集V2.md)和[逐合同结果](docs/取证策略对照.md)。
 
-## 文档
+## 接入边界
 
-- [开发契约 AGENTS.md](AGENTS.md)
-- [总规划 ROADMAP.md](ROADMAP.md)
-- [异常判定矩阵](docs/异常判定矩阵.md)（自动生成）
-- **[最终教学文档](docs/最终教学文档.md)**（零基础：项目是什么 / 怎么造 / 怎么讲）
+- 上传只支持人民币采购。当前按总量比对，尚未逐 SKU 匹配。网页未接真实账本，未核对收款账户，不向支付系统提交指令。并发资金预占需要外部系统提供。
+- `can_pay` 表示现有发现中没有阻断项。调用方还需查看 `coverage` 和资料缺口。缺账本与已查空账本的区别见[分期规则](docs/分期额度与历史账本.md)。
+- 上传合同的付款条件由人工确认。网页展示字段来源，缺少条款原文时不生成模板依据。内置样例可从结构化条款取证。详见[证据回溯](docs/五单组装与证据回溯.md)。
+- PDF 最多读前 4 页。无模型时手工录入。配置 `ZHIPU_API_KEY` 或 `GLM_API_KEY` 后，上传内容可能发送给外部识别服务并产生本地抽取缓存。请只用脱敏数据。内存会话默认 30 分钟有效，重启后丢失。
+
+## 其他入口
+
+MCP 模块已合入本仓库，提供 `review_document_set`、`cite_clause`、`list_anomaly_codes` 和 `normalize_money` 四个工具，另有三个资源和一个提示词。工具与审核台共用业务逻辑。
+
+```bash
+PYTHONPATH=src python -m spendguard.mcp
+PYTHONPATH=src python -m spendguard.mcp --http --port 8099
+```
+
+其他资料包括[异常判定矩阵](docs/异常判定矩阵.md)、[开发约定](AGENTS.md)、[历史路线图](ROADMAP.md)和[早期教学文档](docs/最终教学文档.md)。历史阶段的数量、测试和功能范围以当时版本为准。

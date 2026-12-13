@@ -4,7 +4,7 @@
 实测中模型对所有字段都给 100% 置信度，分级规则（≥0.9 自动过）形同虚设，
 "人工确认"退化成"橡皮图章"。所以加一道**与模型无关**的检查：
 
-    值在原文里找不到 → 置信度压到 0.6（进入"需确认"档）
+    值在原文里找不到 → 置信度压到 0.70（进入"需确认"档）
 
 限制（如实写）：
 - 只对**有文字层**的文档有效（扫描件没有原文可查）；
@@ -17,10 +17,12 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from dataclasses import replace
 from decimal import Decimal, InvalidOperation
 from typing import Iterable, Sequence
 
 from .types import Extraction, FieldCandidate, PageText
+from .values import ComposeError, parse_rate
 
 DOWNGRADE_TO = 0.70  # 必须落在 confirm 档（0.70–0.89）；0.60 会掉进"缺失"档，语义就错了
 
@@ -32,29 +34,6 @@ _RATE_FIELDS = {"tax_rate"}
 def _normalize_text(text: str) -> str:
     text = unicodedata.normalize("NFKC", text).lower()
     return re.sub(r"[\s\u3000,，。;；:：()（）【】\[\]<>《》\-—_/]+", "", text)
-
-
-def _amount_variants(value: str) -> list[str]:
-    try:
-        amount = Decimal(value.replace("¥", "").replace("￥", "").replace(",", "").replace("元", "").strip())
-    except (InvalidOperation, AttributeError):
-        return []
-    variants = {f"{amount:,.2f}", f"{amount:.2f}", f"{amount.normalize():f}", str(amount)}
-    if amount == amount.to_integral_value():
-        variants.add(str(int(amount)))
-    return [v for v in variants if v]
-
-
-def _rate_variants(value: str) -> list[str]:
-    """税率在同一种文件里可能写成 0.13、13% 或 13。"""
-    try:
-        rate = Decimal(value.replace("%", "").strip())
-    except InvalidOperation:
-        return []
-    if rate > 1:  # 写成 13 或 13% 的情况
-        rate = rate / 100
-    percent = rate * 100
-    return [f"{percent.normalize():f}%", f"{percent.normalize():f}", f"{rate.normalize():f}"]
 
 
 def _date_variants(value: str) -> list[str]:
@@ -75,14 +54,35 @@ def _date_variants(value: str) -> list[str]:
     ]
 
 
-def _found(value: str, field_name: str, haystack: str) -> bool:
-    if field_name in _AMOUNT_FIELDS:
-        return any(_normalize_text(v) in haystack for v in _amount_variants(value))
-    if field_name in _RATE_FIELDS:
-        return any(_normalize_text(v) in haystack for v in _rate_variants(value))
+def _found(value: str, field_name: str, text: str) -> bool:
+    if field_name in _AMOUNT_FIELDS or field_name in _RATE_FIELDS:
+        # 数值必须是完整数字，不能把 1% 定位到 13% 或编号中的一个数字。
+        numeric = unicodedata.normalize("NFKC", text).replace(",", "")
+        if field_name in _AMOUNT_FIELDS:
+            try:
+                amount = Decimal(value.strip().lstrip("¥￥").replace(",", "").removesuffix("元"))
+            except InvalidOperation:
+                return False
+            return amount.is_finite() and any(
+                Decimal(number) == amount for number in re.findall(r"(?<![\d.])\d+(?:\.\d+)?(?![\d.%])", numeric)
+            )
+        try:
+            rate = parse_rate(value)
+        except ComposeError:
+            return False
+        for match in re.finditer(r"(?<![\d.])(\d+(?:\.\d+)?)(?![\d.])\s*(%?)", numeric):
+            if not match[2] and not re.search(r"税率\s*[:：]?\s*$", numeric[:match.start()]):
+                continue
+            try:
+                if parse_rate(match[1] + match[2]) == rate:
+                    return True
+            except ComposeError:
+                continue
+        return False
+    haystack = _normalize_text(text)
     if field_name in _DATE_FIELDS:
         return any(_normalize_text(v) in haystack for v in _date_variants(value))
-    return _normalize_text(value) in haystack
+    return bool(_normalize_text(value)) and _normalize_text(value) in haystack
 
 
 def verify_against_source(extraction: Extraction, pages: Sequence[PageText]) -> tuple[Extraction, tuple[str, ...]]:
@@ -104,15 +104,17 @@ def verify_against_source(extraction: Extraction, pages: Sequence[PageText]) -> 
             continue
 
         checked += 1
-        if _found(candidate.value, name, haystack):
-            updated[name] = candidate
+        matches = [p.page_no for p in pages if _found(candidate.value, name, p.text)]
+        if matches:
+            page = candidate.page if candidate.page in matches else matches[0] if len(matches) == 1 else None
+            updated[name] = replace(candidate, page=page)
             continue
 
         downgraded = min(candidate.confidence, DOWNGRADE_TO)
         updated[name] = FieldCandidate(
             value=candidate.value,
             confidence=downgraded,
-            page=candidate.page,
+            page=None,
             raw=f"not_in_source:{candidate.value}",
         )
         notes.append(f"「{name}」的值未在原文中找到，置信度降到 {downgraded:.0%}：{candidate.value!r}")

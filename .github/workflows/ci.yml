@@ -23,7 +23,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt pytest
 
-      - name: Unit tests (624)
+      - name: Unit tests and upload regression
         run: python -m pytest
 
       - name: Red-team regression (6 must stay fixed)

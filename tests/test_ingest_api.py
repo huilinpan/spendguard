@@ -3,12 +3,18 @@
 from __future__ import annotations
 
 import base64
+import hashlib
+import json
 import time
+from datetime import date
+from decimal import Decimal
 
 import pytest
 
 from spendguard.app import ingest_api
-from spendguard.ingest.compose import ComposeError, audit_composed, compose_document_set
+from spendguard.contracts import History
+from spendguard.testing.factories import make_history, paid
+from spendguard.ingest.compose import ComposeError, audit_composed, compose_document_set, compose_from_documents
 from spendguard.ingest.loader import IngestError
 from spendguard.ingest.session import STORE, SessionNotFound, SessionStore
 from spendguard.ingest.types import DocType, Extraction, FieldCandidate
@@ -36,11 +42,26 @@ VALUES = {
 }
 
 DOC_VALUES: dict[DocType, dict[str, str]] = {
-    DocType.CONTRACT: VALUES,
-    DocType.PURCHASE_ORDER: {"po_no": "PO-2026-0107", "total_amount": "120000.00", "created_on": "2026-01-20"},
-    DocType.GOODS_RECEIPT: {"gr_no": "GR-2026-0088", "received_on": "2026-01-25"},
-    DocType.INVOICE: {"invoice_no": "INV-2026-0007", "amount": "120000.00", "tax_rate": "0.13", "issued_on": "2026-01-26"},
-    DocType.PAYMENT_REQUEST: {"request_no": "PAY-2026-0231", "requested_amount": "120000.00", "submitted_on": "2026-01-27"},
+    DocType.CONTRACT: {**VALUES, "payment_terms": "验收后全额"},
+    DocType.PURCHASE_ORDER: {
+        "po_no": "PO-2026-0107", "total_amount": "120000.00", "created_on": "2026-01-20",
+        "supplier_name": VALUES["supplier_name"], "buyer_name": VALUES["buyer_name"],
+        "contract_no": VALUES["contract_no"],
+        "line_items": '[{"sku":"A","quantity":"10","unit_price":"12000"}]',
+    },
+    DocType.GOODS_RECEIPT: {
+        "gr_no": "GR-2026-0088", "received_on": "2026-01-25", "po_no": "PO-2026-0107",
+        "lines": '[{"sku":"A","qty_ordered":"10","qty_received":"10"}]',
+    },
+    DocType.INVOICE: {
+        "invoice_no": "INV-2026-0007", "amount": "120000.00", "tax_rate": "0.13", "issued_on": "2026-01-26",
+        "seller_name": VALUES["supplier_name"], "buyer_name": VALUES["buyer_name"], "po_no": "PO-2026-0107",
+        "line_items": '[{"sku":"A","quantity":"10","unit_price":"10619.47"}]',
+    },
+    DocType.PAYMENT_REQUEST: {
+        "request_no": "PAY-2026-0231", "requested_amount": "120000.00", "submitted_on": "2026-01-27",
+        "invoice_no": "INV-2026-0007", "contract_no": VALUES["contract_no"],
+    },
 }
 
 
@@ -88,7 +109,8 @@ def _seed(doc_type: DocType, values: dict[str, str]) -> str:
         fields={k: FieldCandidate(v, 0.99) for k, v in values.items()},
         provider="stub",
     )
-    return STORE.create(doc_type=doc_type, filename=f"{doc_type.value}.txt", source_hash="", extraction=extraction).sid
+    digest = hashlib.sha256(json.dumps(values, sort_keys=True).encode()).hexdigest()
+    return STORE.create(doc_type=doc_type, filename=f"{doc_type.value}.txt", source_hash=digest, extraction=extraction).sid
 
 
 def _confirmed_bundle(**overrides) -> dict[str, str]:
@@ -188,10 +210,25 @@ def test_get_session_reports_state(stub_provider) -> None:
 
 def test_bundle_audit_clean(stub_provider) -> None:
     sessions = _confirmed_bundle()
-    result = ingest_api.audit_bundle(sessions)
+    result = ingest_api.audit_bundle(sessions, history=History())
     assert result["can_pay"] is True
     assert result["disposition"] == "pass"
     assert result["warnings"], "必须提示五单来自上传"
+
+
+def test_bundle_without_ledger_needs_review(stub_provider) -> None:
+    result = ingest_api.audit_bundle(_confirmed_bundle())
+    assert result["can_pay"] is False
+    assert result["disposition"] == "manual"
+    assert any(f["field"] == "history.records" for f in result["findings"])
+    assert "未取得历史账本" in result["report"]
+
+
+def test_bundle_uses_supplied_ledger(stub_provider) -> None:
+    history = make_history(paid("OLD", "30000", status="in_flight"))
+    result = ingest_api.audit_bundle(_confirmed_bundle(), history=history)
+    assert result["can_pay"] is False
+    assert "cumulative_over_contract" in result["actual"]
 
 
 def test_bundle_requires_all_documents(stub_provider) -> None:
@@ -220,10 +257,99 @@ def test_bundle_detects_amount_mismatch(stub_provider) -> None:
 
 
 def test_bundle_detects_qty_via_receipt(stub_provider) -> None:
-    """收货单是模板里的 10 台，发票金额一致 → 不应报 qty；这里只验证组装不炸。"""
+    """实际确认的订单、收货单和发票均为 10 台。"""
     sessions = _confirmed_bundle()
     result = ingest_api.audit_bundle(sessions)
     assert "qty_mismatch" not in {f["code"] for f in result["findings"]}
+
+
+def _audit(kind, **changes):
+    sessions = _confirmed_bundle(**{kind: changes})
+    return ingest_api.audit_bundle(sessions, history=History())
+
+
+def test_supplier_is_not_overwritten():
+    result = _audit(DocType.PURCHASE_ORDER, supplier_name="另一家供货商")
+    assert not result["can_pay"] and "supplier_mismatch" in result["actual"]
+    assert "另一家供货商" in result["report"] and VALUES["supplier_name"] in result["report"]
+
+
+@pytest.mark.parametrize("kind,key,expected", [
+    (DocType.GOODS_RECEIPT, "po_no", "PO-2026-0107"),
+    (DocType.INVOICE, "po_no", "PO-2026-0107"),
+    (DocType.PAYMENT_REQUEST, "invoice_no", "INV-2026-0007"),
+    (DocType.PURCHASE_ORDER, "contract_no", VALUES["contract_no"]),
+])
+def test_reference_mismatch_reports_both_values(kind, key, expected):
+    result = _audit(kind, **{key: "UNRELATED"})
+    assert not result["can_pay"] and result["disposition"] == "manual"
+    assert "UNRELATED" in result["report"] and expected in result["report"]
+    assert result["findings"][0]["field"] == f"{kind.value}.{key}"
+
+
+def test_quantity_uses_independent_receipt():
+    result = _audit(DocType.GOODS_RECEIPT, lines='[{"qty_ordered":10,"qty_received":8}]')
+    assert not result["can_pay"] and "qty_mismatch" in result["actual"]
+    assert "实收 8" in result["report"] and "订单 10" in result["report"]
+
+
+def test_assembly_keeps_every_line_and_no_test_defaults():
+    docs = dict(DOC_VALUES)
+    docs[DocType.PURCHASE_ORDER] = {**docs[DocType.PURCHASE_ORDER], "line_items":
+        '[{"sku":"AB","quantity":4,"unit_price":15000},{"sku":"CD","quantity":6,"unit_price":10000}]'}
+    ds, _, _ = compose_from_documents(docs, case_id="BOUND")
+    assert [(i.sku, i.quantity) for i in ds.purchase_order.line_items] == [("AB", 4), ("CD", 6)]
+    assert not ds.contract.clauses and not ds.contract.line_items
+    assert not ds.goods_receipt.signed_by and not ds.payment_request.bank_account_tail
+    assert not ds.purchase_order.approved_on
+
+
+def test_amount_conflict_cannot_produce_template_evidence():
+    result = _audit(DocType.INVOICE, amount="100000")
+    assert "amount_mismatch" in result["actual"]
+    assert not result["evidence"] and all(f["clause_no"] is None for f in result["findings"])
+    assert "质保金" not in result["report"]
+
+
+@pytest.mark.parametrize("kind,field", [
+    (DocType.CONTRACT, "payment_terms"), (DocType.PURCHASE_ORDER, "supplier_name"),
+    (DocType.GOODS_RECEIPT, "lines"), (DocType.INVOICE, "seller_name"),
+    (DocType.PAYMENT_REQUEST, "invoice_no"),
+])
+def test_missing_input_never_silently_defaults(kind, field):
+    with pytest.raises(ComposeError, match=field):
+        compose_from_documents({**DOC_VALUES, kind: {**DOC_VALUES[kind], field: ""}}, case_id="MISSING")
+
+
+def test_trace_preserves_original_value_page_and_revisions(stub_provider):
+    content = TEXT.encode()
+    data = ingest_api.extract_document("source.txt", base64.b64encode(content).decode(), "contract")
+    sid = data["session_id"]
+    ingest_api.confirm_document(sid, {"buyer_name": "修正一次", "total_amount": "¥120,000"})
+    ingest_api.confirm_document(sid, {"buyer_name": VALUES["buyer_name"], "payment_terms": "验收后全额"})
+    sessions = _confirmed_bundle()
+    sessions["contract"] = sid
+    result = ingest_api.audit_bundle(sessions, history=History())
+    src = result["sources"]["contract"]
+    assert src["sha256"] == hashlib.sha256(content).hexdigest()
+    assert src["fields"]["buyer_name"]["original"] == "上海某某贸易有限公司"
+    assert src["fields"]["buyer_name"]["page"] is None
+    assert src["fields"]["contract_no"]["page"] == 1
+    assert src["fields"]["total_amount"]["confirmed"] == "¥120,000"
+    assert src["fields"]["total_amount"]["normalized"] == "120000.00"
+    assert [e["after"] for e in src["changes"] if e["field"] == "buyer_name"] == ["修正一次", VALUES["buyer_name"]]
+    second = ingest_api.extract_document("source.txt", base64.b64encode(content + b"!").decode(), "contract")
+    assert STORE.get(second["session_id"]).source_hash != src["sha256"]
+
+
+@pytest.mark.parametrize("raw,expected", [("0.5%", "0.005"), ("1%", "0.01"), ("13%", "0.13"), ("0.13", "0.13")])
+def test_tax_and_review_date(raw, expected):
+    docs = {k: dict(v) for k, v in DOC_VALUES.items()}
+    for k in (DocType.CONTRACT, DocType.INVOICE):
+        docs[k]["tax_rate"] = raw
+    ds, _, _ = compose_from_documents(docs, case_id="REPLAY", as_of=date(2026, 5, 1))
+    assert ds.as_of == date(2026, 5, 1)
+    assert ds.contract.tax_rate == ds.invoice.tax_rate == Decimal(expected)
 
 
 # ---------------------------------------------------------------- 兼容旧流程
@@ -235,6 +361,57 @@ def test_audit_uploaded_still_works(stub_provider) -> None:
     result = ingest_api.audit_uploaded(sid)
     assert result["can_pay"] is True
     assert result["warnings"]
+    assert result["mode"] == "demo" and "仅供演示" in result["report"]
+    assert result["evidence"] == []
+
+
+def test_replay_dates_change_only_the_review_clock():
+    sessions = _confirmed_bundle()
+    early = ingest_api.audit_bundle(sessions, history=History(), as_of=date(2026, 1, 26))
+    late = ingest_api.audit_bundle(sessions, history=History(), as_of=date(2026, 1, 28))
+    assert early["mode"] == late["mode"] == "uploaded"
+    assert "time_order_violation" in early["actual"] and not early["can_pay"]
+    assert late["can_pay"] and late["sources"] == early["sources"]
+
+
+def test_missing_terms_return_manual_without_invented_evidence():
+    result = _audit(DocType.CONTRACT, payment_terms="")
+    assert result["disposition"] == "manual" and not result["can_pay"]
+    assert "payment_terms" in result["report"] and not result["evidence"]
+
+
+def test_formatting_lines_is_not_a_human_correction():
+    sessions = _confirmed_bundle()
+    kind = DocType.PURCHASE_ORDER
+    value = json.dumps(json.loads(DOC_VALUES[kind]["line_items"]), indent=4)
+    ingest_api.confirm_document(sessions[kind.value], {"line_items": value})
+    result = ingest_api.audit_bundle(sessions, history=History())
+    assert result["sources"][kind.value]["changes"] == []
+
+
+def test_multi_page_extraction_combines_rows_without_inventing_single_page():
+    from spendguard.ingest.providers import merge_pages, parse_model_json
+
+    pages = [parse_model_json(json.dumps({"fields": {"lines": {"value": [
+        {"qty_ordered": "5", "qty_received": qty}
+    ]}}}), DocType.GOODS_RECEIPT, page=i) for i, qty in enumerate(("5", "3"), 1)]
+    merged = merge_pages(pages)["lines"]
+    assert merged.page is None
+    assert "qty_mismatch" in _audit(DocType.GOODS_RECEIPT, lines=merged.value)["actual"]
+
+
+def test_ambiguous_rate_requires_confirmation():
+    with pytest.raises(ComposeError, match="歧义"):
+        _audit(DocType.INVOICE, tax_rate="1")
+
+
+def test_document_digest_matches_actual_upload(stub_provider):
+    data = ingest_api.extract_document("file.txt", base64.b64encode(TEXT.encode()).decode(), "contract")
+    ds, _, _ = compose_from_documents(
+        DOC_VALUES, case_id="HASH", source_hashes={DocType.CONTRACT: data["source_hash"]}
+    )
+    assert ds.contract.source_hash == hashlib.sha256(TEXT.encode()).hexdigest()
+    assert len({d.source_hash for d in ds.documents()}) == 5
 
 
 # ---------------------------------------------------------------- 组装细节

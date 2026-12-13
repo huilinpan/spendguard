@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 647" width="1140" height="647" role="img" aria-labelledby="title desc">
+  <title id="title">SpendGuard 五单审核与离线取证实验</title>
+  <desc id="desc">人工确认后进行五单关联校验。冲突时转人工，否则规则引擎结合账本进行检查，按需取证，生成报告。V2 取证实验独立运行。</desc>
+  <defs><marker id="end" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path fill="#20796d" d="M0 0L6 3L0 6Z"/></marker>
+  <style>text{font:16px "Microsoft YaHei",sans-serif;fill:#375858}.ttl{font-size:28px;font-weight:bold;fill:#123d3b}.bold{font-size:20px;font-weight:bold;fill:#143d38}.small{font:14px Consolas,monospace;fill:#346c65}.tag{font-size:14px;font-weight:bold;fill:#11685c}.arrow{fill:none;stroke:#20796d;stroke-width:2;marker-end:url(#end)}</style></defs>
+  <rect width="1140" height="647" rx="20" fill="#f3f7f4"/>
+  <text class="ttl" x="32" y="49">SpendGuard　五单审核的数据流</text>
+  <text x="32" y="82">网页入口由 scripts/serve.py 提供。审核结果供人复核，系统不发起付款。</text>
+  <path class="arrow" d="M271 188H308"/><path class="arrow" d="M550 188H587"/><path class="arrow" d="M829 188H866"/>
+  <path class="arrow" d="M709 265V322"/><path class="arrow" d="M1030 325V268"/>
+  <path class="arrow" d="M938 265V294H717a8 8 0 0 0 -16 0H430V322"/><path class="arrow" d="M311 402H274"/>
+  <text class="tag" x="730" y="285">冲突</text>
+  <g transform="translate(32,112)">
+    <rect width="239" height="153" rx="12" fill="#fff" stroke="#c7dcd4"/>
+    <text class="tag" x="16" y="28">01</text><text class="bold" x="51" y="29">五份原始单据</text>
+    <text x="16" y="66">合同、订单、收货单</text><text x="16" y="92">发票、付款申请</text><text class="small" x="16" y="131">/ingest</text>
+  </g>
+  <g transform="translate(311,112)">
+    <rect width="239" height="153" rx="12" fill="#fff" stroke="#c7dcd4"/>
+    <text class="tag" x="16" y="28">02</text><text class="bold" x="51" y="29">解析与人工确认</text>
+    <text x="16" y="66">可选模型预填或手填</text><text x="16" y="92">保留原值、改动与摘要</text><text class="small" x="16" y="131">ingest_api.py</text>
+  </g>
+  <g transform="translate(590,112)">
+    <rect width="239" height="153" rx="12" fill="#fff" stroke="#c7dcd4"/>
+    <text class="tag" x="16" y="28">03</text><text class="bold" x="51" y="29">组装与关联校验</text>
+    <text x="16" y="66">校验单据引用和主体</text><text x="16" y="92">构造不可变 DocumentSet</text><text class="small" x="16" y="131">compose.py</text>
+  </g>
+  <g transform="translate(869,112)">
+    <rect width="239" height="153" rx="12" fill="#d9efe6" stroke="#c7dcd4"/>
+    <text class="tag" x="16" y="28">04</text><text class="bold" x="51" y="29">规则匹配</text>
+    <text x="16" y="66">15 条规则 · Decimal</text><text x="16" y="92">判定命中并记录检查范围</text><text class="small" x="16" y="131">match/engine.py</text>
+  </g>
+  <g transform="translate(32,325)">
+    <rect width="239" height="153" rx="12" fill="#d9efe6" stroke="#c7dcd4"/>
+    <text class="tag" x="16" y="28">06</text><text class="bold" x="51" y="29">报告与来源追溯</text>
+    <text x="16" y="66">展示阻断项、待补资料</text><text x="16" y="92">可核对字段与修改记录</text><text class="small" x="16" y="131">agent/report.py</text>
+  </g>
+  <g transform="translate(311,325)">
+    <rect width="239" height="153" rx="12" fill="#fff" stroke="#c7dcd4"/>
+    <text class="tag" x="16" y="28">05</text><text class="bold" x="51" y="29">取证与处置</text>
+    <text x="16" y="66">有异常时查现有条款</text><text x="16" y="92">无原文时不补模板依据</text><text class="small" x="16" y="131">agent/graph.py</text>
+  </g>
+  <g transform="translate(590,325)">
+    <rect width="239" height="153" rx="12" fill="#fff1df" stroke="#c7dcd4"/>
+    <text class="tag" x="16" y="28">!</text><text class="bold" x="51" y="29">关联冲突</text>
+    <text x="16" y="66">直接转人工复核</text><text x="16" y="92">15 项均标为未检查</text><text class="small" x="16" y="131">data_invalid</text>
+  </g>
+  <g transform="translate(869,325)">
+    <rect width="239" height="153" rx="12" fill="#e4ecf7" stroke="#c7dcd4"/>
+    <text class="tag" x="16" y="28">＋</text><text class="bold" x="51" y="29">账本上下文</text>
+    <text x="16" y="66">按审核日过滤并去重</text><text x="16" y="92">缺账本时保留其余检查</text><text class="small" x="16" y="131">contracts/history.py</text>
+  </g>
+  <rect x="32" y="510" width="1076" height="108" rx="12" fill="#173e3d"/>
+  <text class="bold" x="52" y="545" style="fill:#c8f2e6">离线实验　V2</text>
+  <text x="247" y="545" style="fill:white">合成合同与单一异常　 →　 标题规则 / BM25 / BGE　 →　 单条引用或弃答　 →　 评分与回放</text>
+  <text x="52" y="586" style="fill:#d8eae8">每题 12 条候选，最多引用 1 条。策略不接收标准答案，实验结果不改变网页审核结论。</text>
+</svg>

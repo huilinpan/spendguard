@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SpendGuard · 分期错判复现</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;color:#193735;background:#f4f6f2}
+main{max-width:1110px;margin:auto;padding:26px 26px 50px}header,nav,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}
+header b{font-size:20px;color:#08594d}nav{gap:5px}button,a{font:inherit;text-decoration:none;color:#245449;border:1px solid #cedcd4;background:white;padding:8px 13px;border-radius:8px;cursor:pointer}
+button[aria-pressed=true]{background:#114f45;color:white;border-color:#114f45}button:hover,a:hover{outline:2px solid #82bba6}b{font-weight:650}
+h1{margin:28px 0 4px;line-height:1.3;font-size:clamp(24px,3.2vw,35px)}p{margin:5px 0 15px}.muted,small{font-size:14px;color:#526969}
+.box{background:white;border:1px solid #dce4dd;border-radius:15px;margin:18px 0;padding:19px 23px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:15px}.cols .box{margin:0}
+.amount{font-weight:650;font-size:27px;line-height:1.3;font-variant-numeric:tabular-nums}.line{display:flex;height:15px;border-radius:5px;overflow:hidden;margin:16px 0 10px}
+.line i{display:block;background:#307c6d;width:25%}.line i+i{background:#e8b85a;width:5%}.line i+i+i{background:#dfe6e0;width:70%}
+.chip{display:inline-block;width:10px;height:10px;background:#307c6d;border-radius:2px;margin-right:6px}.gold{background:#e8b85a}.gray{background:#dfe6e0}
+#cases{justify-content:flex-start;gap:7px;margin:12px 0 18px}#cases button{font-size:14px}h2{font-size:18px;margin:0}h3{font-size:23px;margin:10px 0 2px}
+code{font:14px Consolas,monospace;word-break:break-all}.ok{color:#116653}.err{color:#b44026}.badge{font-size:12px;padding:2px 9px;border-radius:20px;background:#edf2ee}
+.expr{font-size:17px;margin:13px 0;border-top:1px solid #e6ede8;padding-top:12px;font-variant-numeric:tabular-nums}
+#why{background:#183e39;color:#fbfcf8;padding:17px 21px;border-radius:10px;margin:16px 0}
+svg{width:100%;height:auto;display:block}.flow{overflow:auto}summary{cursor:pointer;font-weight:bold;margin:12px 0 4px}details{padding:3px 0 8px;border-bottom:1px solid #dae4dd}
+[hidden]{display:none!important}footer{font-size:13px;color:#60746b;margin-top:20px}
+@media(max-width:680px){main{padding:16px}.cols{grid-template-columns:1fr}.box{padding:15px}.amount{font-size:21px}.flow svg{min-width:780px}nav button,nav a{font-size:14px;padding:7px 9px}}
+</style>
+<link rel="stylesheet" href="/site.css"></head>
+<body>
+<!--NAV-->
+<main>
+<header><b>分期额度核对</b><nav><button id="showDemo" aria-pressed="true">错判复现</button><button id="showFlow" aria-pressed="false">审核架构</button></nav></header>
+<section id="demo">
+<h1>申请没超过首期额度，为什么仍要拦截？</h1>
+<p class="muted">2026 年 3 月 5 日验收，3 月 15 日审核。首期为合同总额的 30%，余款在验收满 30 天后到期。</p>
+<div class="box">
+<div class="row"><div>合同总额<div class="amount">¥120,000.00</div></div><div>累计到期<div class="amount">¥36,000.00</div></div><div>历史占用<div class="amount">¥30,000.00</div></div><div>当前可用<div class="amount ok">¥6,000.00</div></div></div>
+<div class="line"><i></i><i></i><i></i></div>
+<div class="row muted"><span><i class="chip"></i>已占用 25%　 <i class="chip gold"></i>可用 5%</span><span><i class="chip gray"></i>尚未到期 70%</span></div></div>
+<div class="row"><h2>切换申请记录</h2><small>五笔独立案例 · 金额单位为元</small></div>
+<nav id="cases"></nav>
+<div class="cols"><section class="box"><div class="row"><b>修复前</b><span class="badge">2db4919</span></div><h3 id="prev"></h3><code id="prevCode"></code><div class="expr" id="oldMath"></div><small>旧规则分别比较本次申请与累计到期额、累计申请与合同总额。</small></section>
+<section class="box"><div class="row"><b>修复后</b><span class="badge">当前版本</span></div><h3 id="now"></h3><code id="nowCode"></code><div class="expr" id="newMath"></div><small id="explain"></small></section></div>
+<div id="why" aria-live="polite"></div>
+<p class="muted">合成案例实测回放 · 本地复现　<code>python scripts/demo_installment.py --json</code></p>
+</section>
+<section id="flowTab" hidden><h1>从五份单据到一份可复核的报告</h1>
+<p class="muted">规则引擎负责金额与匹配判断。下方展示单据来源、审核过程和缺少历史账本时的处理方式。</p><div class="flow"><!--FLOW-->
+</div>
+<details><summary>为什么旧版 872 项测试通过，仍然会漏判？</summary>两个约束各自成立，却没有检查历史占用与本次申请的合计是否越过当期额度。测试要覆盖跨条件组合，另加在途转已付与容差边界。</details>
+<details><summary>账本没有记录与账本不可用怎么区分？</summary>前者可以确认历史占用为零，后者无法确定。网页缺少账本时仍核对五单，将需要历史记录的判断交给人工。</details>
+<details><summary>两笔并发申请都读到 6,000 元余额怎么办？</summary>当前只读审核不提供并发预占。后续可把余额条件更新、申请唯一键及在途流水放在同一事务中，补充冲突重试、失败释放和对账。</details>
+<details><summary>为什么没有直接采用 BGE？</summary>24 道留出题中，BGE 相比 BM25 多找对 3 条证据，也多误引 3 次。高风险场景需权衡错误成本，两种策略目前都只用于离线评测。</details>
+</section>
+<footer>本页读取两版引擎在合成输入上的实测记录，不执行实时推理或付款。normal 只表示已执行规则没有命中异常。</footer>
+</main>
+<script>
+const data=/*CASE_DATA*/
+,el=id=>document.getElementById(id);
+const money=d=>(BigInt(d)/100n).toLocaleString('en-US')+'.'+String(BigInt(d)%100n).padStart(2,'0');
+function cents(value){const [w,f='']=value.split('.');return BigInt(w)*100n+BigInt(f.padEnd(2,'0'))}
+function display(id,row){const h=el(id);h.textContent=row.can_pay?'未发现阻断项':'拦截本次申请';h.className=row.can_pay?(id==='now'?'ok':''):'err';el(id+'Code').textContent=row.codes.join(', ')}
+function view(i){
+ const row=data.current[i],old=data['2db4919'][i],r=cents(row.requested),h=cents(row.committed),d=cents(row.due);
+ [...el('cases').children].forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+ display('prev',old);display('now',row);
+ el('oldMath').textContent=money(r)+' ≤ 36,000　且　'+money(r+h)+' ≤ 120,000';
+ el('newMath').textContent=money(h)+' + '+money(r)+' = '+money(h+r);
+ el('explain').textContent=row.can_pay?'占用加本次申请未超出到期额与容差之和。':'累计占用超过到期额 '+money(cents(row.overage_from_finding))+' 元。';
+ const state=row.status==='paid'?'已付':'在途';
+ el('why').textContent=state+'记录占用 30,000 元。'+(r===d-h?'本次申请恰好用完剩余额度。':row.can_pay?'超出 0.01 元，位于允许的绝对容差边界。':'本次超额 '+money(cents(row.overage_from_finding))+' 元，大于 0.01 元的绝对容差。');
+}
+data.current.forEach((r,i)=>{const b=document.createElement('button');b.textContent=(r.status==='paid'?'已付':'在途')+' · 申请 '+money(cents(r.requested));b.onclick=()=>view(i);el('cases').append(b)});
+function tab(flow){el('demo').hidden=flow;el('flowTab').hidden=!flow;el('showDemo').setAttribute('aria-pressed',String(!flow));el('showFlow').setAttribute('aria-pressed',String(flow))}
+el('showDemo').onclick=()=>tab(false);el('showFlow').onclick=()=>tab(true);view(0);
+</script></body></html>

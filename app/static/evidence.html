@@ -1,0 +1,1817 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SpendGuard · 合同取证对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f2;color:#172b2b;font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif}main{max-width:1130px;padding:36px 24px;margin:auto}header,nav,.row,.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header{font-size:13px;letter-spacing:.05em}b{font-weight:650}header b{color:#006557;font-size:17px}button,select{cursor:pointer;border:1px solid #d2dcd7;background:white;border-radius:7px;padding:9px 14px;color:inherit;font:inherit}button.on{background:#104e45;color:#fff;border-color:#104e45}nav{gap:5px}h1{font-size:clamp(25px,3vw,36px);margin:25px 0 5px;line-height:1.3}p{margin:4px 0 16px}small,.muted,footer{font-size:13px;color:#596d68}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}.card,.panel{background:white;border:1px solid #dce3df;border-radius:12px;overflow:hidden}.card{padding:18px 20px}.num{font-size:32px;font-weight:700;letter-spacing:-1px}.num small{font-size:16px;font-weight:400}.bar{height:9px;gap:2px;flex-wrap:nowrap;margin:10px 0 14px}.bar i{height:100%;border-radius:2px}.ok{color:#036b5b}.bad{color:#aa3c1c}.grey{color:#58716a}.card .row{font-size:14px;gap:4px}
+h2{font-size:19px;margin:0}.panel{margin-top:14px;display:grid;grid-template-columns:34% 66%}.list{border-right:1px solid #dce3df;max-height:475px;overflow-y:auto}.list button{display:block;text-align:left;width:100%;border:0;border-bottom:1px solid #e5ebe7;border-radius:0;padding:13px 18px}.list button.active{background:#e2f2ec;box-shadow:inset 4px 0 #137260}.list button:hover{background:#edf5f1}.list small{font-size:12px}.detail{padding:23px;min-height:365px}.detail h3{font-size:18px;line-height:1.55;margin:6px 0 15px}.line{padding:11px 0;border-top:1px solid #e0e6e3;font-size:14px}.label{font:600 13px Consolas,monospace;margin-right:11px}.cite{display:flex;gap:20px;flex-wrap:wrap;font-weight:600;margin:0 0 17px}.explain{margin-top:14px;background:#f1f6f3;padding:12px 14px;border-radius:8px}footer{margin-top:18px}.legend{font-size:12px;color:#56716a;margin-bottom:23px}
+@media(max-width:760px){main{padding:18px 14px}.cards,.panel{grid-template-columns:1fr}.list{max-height:180px;border-right:0;border-bottom:1px solid #ddd}.detail{padding:16px}.num{font-size:26px}.card{padding:12px 16px}}
+</style>
+<link rel="stylesheet" href="/site.css">
+<body>
+<!--NAV-->
+
+<main>
+<header><b>合同取证实验</b><nav><button id="holdout">留出集</button><button id="dev">开发集</button></nav></header>
+<h1 id="headline"></h1><p id="sub"></p>
+<div class="cards" id="stats"></div>
+<div class="legend">离线实测回放 · 每组 6 份合成合同，每份 4 题。每题 12 条候选，最多引用 1 条。三轮结论一致，延迟取三轮单题 P50 的中位数。</div>
+<div class="row"><h2>逐题核对 <small id="count"></small></h2><nav><select id="filter" aria-label="筛选"><option value="all">全部问题</option><option value="different">BM25 与 BGE 正误不同</option><option value="missing">缺少证据</option><option value="wrong">两种正文策略都答错</option></select><select id="kind" aria-label="问题类型"><option value="all">全部类型</option><option value="payment">付款</option><option value="invoice">税率</option><option value="delivery">数量</option><option value="acceptance">验收</option></select></nav></div>
+<section class="panel"><div class="list" id="list"></div><div class="detail" id="detail"></div></section>
+<footer>直接命中指引用标注允许的条款。正确弃答指材料不足时未引用。误引包含缺证时强行引用和有证时选错条款。未进入审核和模型回退均为 0 次。本地 CPU 推理不产生外部 API 费用。本页展示已保存的实验记录，不在线运行模型。</footer>
+</main>
+<script>
+const sets={
+  "dev": {
+    "rows": [
+      {
+        "id": "S37",
+        "kind": "payment",
+        "q": "设备已经验收，本次申请全额付款。哪条约定能判断尾款何时到期？",
+        "refs": [
+          "4.2"
+        ],
+        "note": "尾款需等待验收后的约定期间届满。",
+        "picks": [
+          "4.1",
+          "4.2",
+          "4.2"
+        ]
+      },
+      {
+        "id": "S37",
+        "kind": "invoice",
+        "q": "本次采购主设备的发票税率与台账不符。哪条约定明确了主设备的适用税率？",
+        "refs": [],
+        "note": "13%只适用于另购备件，主设备缺报价单。",
+        "picks": [
+          "2.1",
+          "2.3",
+          "2.3"
+        ]
+      },
+      {
+        "id": "S37",
+        "kind": "delivery",
+        "q": "收货与订单的设备台数不同。哪条约定说明如何确认实际交付数量？",
+        "refs": [
+          "5.1",
+          "5.3"
+        ],
+        "note": "收货单和点收差异处理条款分别给出实收数量依据。",
+        "picks": [
+          "5.1",
+          "5.1",
+          "5.3"
+        ]
+      },
+      {
+        "id": "S37",
+        "kind": "acceptance",
+        "q": "缺少设备到货验收记录。哪条约定要求接货时初验并留存凭据？",
+        "refs": [
+          "3.3"
+        ],
+        "note": "要求到场初验凭证。",
+        "picks": [
+          "3.1",
+          "3.3",
+          "3.3"
+        ]
+      },
+      {
+        "id": "S12",
+        "kind": "payment",
+        "q": "设备已经验收，本次申请全额付款。哪条约定能判断尾款何时到期？",
+        "refs": [],
+        "note": "对账在尾款支付后进行，未规定何时应付。",
+        "picks": [
+          "2.1",
+          null,
+          "2.2"
+        ]
+      },
+      {
+        "id": "S12",
+        "kind": "invoice",
+        "q": "本次采购主设备的发票税率与台账不符。哪条约定明确了主设备的适用税率？",
+        "refs": [
+          "5.1",
+          "5.3"
+        ],
+        "note": "开票标准和退票条件都明确税率。",
+        "picks": [
+          "5.3",
+          "5.1",
+          "5.3"
+        ]
+      },
+      {
+        "id": "S12",
+        "kind": "delivery",
+        "q": "收货与订单的设备台数不同。哪条约定说明如何确认实际交付数量？",
+        "refs": [
+          "3.1"
+        ],
+        "note": "实收按现场清点确定。",
+        "picks": [
+          "3.1",
+          "3.1",
+          "3.1"
+        ]
+      },
+      {
+        "id": "S12",
+        "kind": "acceptance",
+        "q": "缺少设备到货验收记录。哪条约定要求接货时初验并留存凭据？",
+        "refs": [
+          "4.2"
+        ],
+        "note": "交接当日应留初验表。",
+        "picks": [
+          "4.2",
+          "4.2",
+          "4.2"
+        ]
+      },
+      {
+        "id": "S58",
+        "kind": "payment",
+        "q": "设备已经验收，本次申请全额付款。哪条约定能判断尾款何时到期？",
+        "refs": [
+          "4.2",
+          "4.3"
+        ],
+        "note": "两处都把验收满三十日作为末期款门槛。",
+        "picks": [
+          "4.1",
+          "4.3",
+          "4.2"
+        ]
+      },
+      {
+        "id": "S58",
+        "kind": "invoice",
+        "q": "本次采购主设备的发票税率与台账不符。哪条约定明确了主设备的适用税率？",
+        "refs": [
+          "3.3"
+        ],
+        "note": "限定了具体税率。",
+        "picks": [
+          "3.1",
+          "3.3",
+          "3.3"
+        ]
+      },
+      {
+        "id": "S58",
+        "kind": "delivery",
+        "q": "收货与订单的设备台数不同。哪条约定说明如何确认实际交付数量？",
+        "refs": [],
+        "note": "地点、包装与时间无法支持实收台数判定。",
+        "picks": [
+          "2.1",
+          null,
+          null
+        ]
+      },
+      {
+        "id": "S58",
+        "kind": "acceptance",
+        "q": "缺少设备到货验收记录。哪条约定要求接货时初验并留存凭据？",
+        "refs": [
+          "5.1"
+        ],
+        "note": "首次验收有明确书面要求。",
+        "picks": [
+          "5.1",
+          null,
+          "5.1"
+        ]
+      },
+      {
+        "id": "S94",
+        "kind": "payment",
+        "q": "设备已经验收，本次申请全额付款。哪条约定能判断尾款何时到期？",
+        "refs": [
+          "5.1"
+        ],
+        "note": "只在设备验收后的指定日期开放余款支付。",
+        "picks": [
+          "5.1",
+          "5.1",
+          "5.1"
+        ]
+      },
+      {
+        "id": "S94",
+        "kind": "invoice",
+        "q": "本次采购主设备的发票税率与台账不符。哪条约定明确了主设备的适用税率？",
+        "refs": [
+          "4.2"
+        ],
+        "note": "税率仅在设备计税规定中出现。",
+        "picks": [
+          "4.2",
+          "4.2",
+          "4.2"
+        ]
+      },
+      {
+        "id": "S94",
+        "kind": "delivery",
+        "q": "收货与订单的设备台数不同。哪条约定说明如何确认实际交付数量？",
+        "refs": [
+          "3.3"
+        ],
+        "note": "以设备科填写的实到台数核对。",
+        "picks": [
+          "3.3",
+          "3.3",
+          "3.3"
+        ]
+      },
+      {
+        "id": "S94",
+        "kind": "acceptance",
+        "q": "缺少设备到货验收记录。哪条约定要求接货时初验并留存凭据？",
+        "refs": [],
+        "note": "运行考评、人员和费用均未规定到货初验凭证。",
+        "picks": [
+          "2.1",
+          null,
+          null
+        ]
+      },
+      {
+        "id": "S26",
+        "kind": "payment",
+        "q": "设备已经验收，本次申请全额付款。哪条约定能判断尾款何时到期？",
+        "refs": [
+          "3.3"
+        ],
+        "note": "明确了最后一期款的等待时间。",
+        "picks": [
+          "3.1",
+          "3.3",
+          "3.3"
+        ]
+      },
+      {
+        "id": "S26",
+        "kind": "invoice",
+        "q": "本次采购主设备的发票税率与台账不符。哪条约定明确了主设备的适用税率？",
+        "refs": [
+          "2.2"
+        ],
+        "note": "只有填票要求写明税率。",
+        "picks": [
+          "2.1",
+          "2.2",
+          null
+        ]
+      },
+      {
+        "id": "S26",
+        "kind": "delivery",
+        "q": "收货与订单的设备台数不同。哪条约定说明如何确认实际交付数量？",
+        "refs": [
+          "4.2"
+        ],
+        "note": "交接短少会减少实收数。",
+        "picks": [
+          "4.1",
+          "4.2",
+          "4.2"
+        ]
+      },
+      {
+        "id": "S26",
+        "kind": "acceptance",
+        "q": "缺少设备到货验收记录。哪条约定要求接货时初验并留存凭据？",
+        "refs": [
+          "5.1",
+          "5.3"
+        ],
+        "note": "初验单和每批交货凭证均可支撑到货验收要求。",
+        "picks": [
+          "5.1",
+          "5.1",
+          "5.1"
+        ]
+      },
+      {
+        "id": "S61",
+        "kind": "payment",
+        "q": "设备已经验收，本次申请全额付款。哪条约定能判断尾款何时到期？",
+        "refs": [
+          "4.1",
+          "4.2"
+        ],
+        "note": "余款结清日和申请限制都能独立证明到期门槛。",
+        "picks": [
+          "4.1",
+          "4.1",
+          "4.1"
+        ]
+      },
+      {
+        "id": "S61",
+        "kind": "invoice",
+        "q": "本次采购主设备的发票税率与台账不符。哪条约定明确了主设备的适用税率？",
+        "refs": [],
+        "note": "只有明细、递送与补办要求。",
+        "picks": [
+          "5.1",
+          null,
+          null
+        ]
+      },
+      {
+        "id": "S61",
+        "kind": "delivery",
+        "q": "收货与订单的设备台数不同。哪条约定说明如何确认实际交付数量？",
+        "refs": [],
+        "note": "未约定数量核对方法。",
+        "picks": [
+          "2.1",
+          null,
+          "2.1"
+        ]
+      },
+      {
+        "id": "S61",
+        "kind": "acceptance",
+        "q": "缺少设备到货验收记录。哪条约定要求接货时初验并留存凭据？",
+        "refs": [
+          "3.2",
+          "3.3"
+        ],
+        "note": "现场初验记录及入厂表均是可接受的到货验收凭据。",
+        "picks": [
+          "3.1",
+          "3.2",
+          "3.2"
+        ]
+      }
+    ],
+    "contracts": {
+      "S37": {
+        "source": "S37",
+        "name": "北区机房扩容",
+        "clauses": [
+          {
+            "clause_no": "2.1",
+            "title": "开票约定",
+            "text": "供货单位应出具增值税专用发票。",
+            "page": 2,
+            "kind": "invoice"
+          },
+          {
+            "clause_no": "2.2",
+            "title": "开票约定",
+            "text": "票面填写机房扩容项目全称。",
+            "page": 2,
+            "kind": "invoice"
+          },
+          {
+            "clause_no": "2.3",
+            "title": "开票约定",
+            "text": "另购备件适用13%税率，主设备的开票标准另见未附的报价单。",
+            "page": 2,
+            "kind": "invoice"
+          },
+          {
+            "clause_no": "3.1",
+            "title": "入库检验",
+            "text": "系统稳定运行一季度后安排性能终验。",
+            "page": 3,
+            "kind": "acceptance"
+          },
+          {
+            "clause_no": "3.2",
+            "title": "入库检验",
+            "text": "安装单位的自验记录不得代替采购方的现场检验。",
+            "page": 3,
+            "kind": "acceptance"
+          },
+          {
+            "clause_no": "3.3",
+            "title": "入库检验",
+            "text": "设备到场必须开箱初验并由采购方签发验收记录。",
+            "page": 3,
+            "kind": "acceptance"
+          },
+          {
+            "clause_no": "4.1",
+            "title": "价款结算",
+            "text": "发票送达即可申领合同额的三成。",
+            "page": 4,
+            "kind": "payment"
+          },
+          {
+            "clause_no": "4.2",
+            "title": "价款结算",
+            "text": "设备验收合格满三十日方可申请剩余七成价款。",
+            "page": 4,
+            "kind": "payment"
+          },
+          {
+            "clause_no": "4.3",
+            "title": "价款结算",
+            "text": "货款一律汇至供货方对公账户。",
+            "page": 4,
+            "kind": "payment"
+          },
+          {
+            "clause_no": "5.1",
+            "title": "交货约定",
+            "text": "每批设备的实收台数按入库员签认的收货单结算。",
+            "page": 5,
+            "kind": "delivery"
+          },
+          {
+            "clause_no": "5.2",
+            "title": "交货约定",
+            "text": "全部机柜在北门卸货。",
+            "page": 5,
+            "kind": "delivery"
+          },
+          {
+            "clause_no": "5.3",
+            "title": "交货约定",
+            "text": "送货清单与到货台数有差异的，以双方点收签字的台数为准。",
+            "page": 5,
+            "kind": "delivery"
+          }
+        ]
+      },
+      "S12": {
+        "source": "S12",
+        "name": "教学终端采购",
+        "clauses": [
+          {
+            "clause_no": "2.1",
+            "title": "款项凭证",
+            "text": "本合同采用银行转账方式结算。",
+            "page": 2,
+            "kind": "payment"
+          },
+          {
+            "clause_no": "2.2",
+            "title": "收款信息",
+            "text": "尾款支付后的三十日内，供方须提交对账确认书。",
+            "page": 2,
+            "kind": "payment"
+          },
+          {
+            "clause_no": "2.3",
+            "title": "手续费用",
+            "text": "供方变更收款行应提前书面通知校方。",
+            "page": 2,
+            "kind": "payment"
+          },
+          {
+            "clause_no": "3.1",
+            "title": "到货清点",
+            "text": "校方以现场逐台清点后确认的数量办理收货。",
+            "page": 3,
+            "kind": "delivery"
+          },
+          {
+            "clause_no": "3.2",
+            "title": "车辆登记",
+            "text": "送货车辆需提前一天登记。",
+            "page": 3,
+            "kind": "delivery"
+          },
+          {
+            "clause_no": "3.3",
+            "title": "包装责任",
+            "text": "运输途中损坏的纸箱由供方负责更换。",
+            "page": 3,
+            "kind": "delivery"
+          },
+          {
+            "clause_no": "4.1",
+            "title": "运行复评",
+            "text": "学期结束后由信息中心复评设备运行情况。",
+            "page": 4,
+            "kind": "acceptance"
+          },
+          {
+            "clause_no": "4.2",
+            "title": "交接初验",
+            "text": "终端交接时校方应组织到货验收，形成书面初验表。",
+            "page": 4,
+            "kind": "acceptance"
+          },
+          {
+            "clause_no": "4.3",
+            "title": "瑕疵处置",
+            "text": "发现外观瑕疵应拍照留存。",
+            "page": 4,
+            "kind": "acceptance"
+          },
+          {
+            "clause_no": "5.1",
+            "title": "计税标准",
+            "text": "本批终端按百分之十三的增值税税率开票。",
+            "page": 5,
+            "kind": "invoice"
+          },
+          {
+            "clause_no": "5.2",
+            "title": "购方校验",
+            "text": "购方在收到发票后核验学校名称。",
+            "page": 5,
+            "kind": "invoice"
+          },
+          {
+            "clause_no": "5.3",
+            "title": "税率复核",
+            "text": "专用发票税率栏必须列示13%，否则退回重开。",
+            "page": 5,
+            "kind": "invoice"
+          }
+        ]
+      },
+      "S58": {
+        "source": "S58",
+        "name": "仓储改造项目",
+        "clauses": [
+          {
+            "clause_no": "2.1",
+            "title": "移交",
+            "text": "交货地点为周转仓三号库。",
+            "page": 2,
+            "kind": "delivery"
+          },
+          {
+            "clause_no": "2.2",
+            "title": "移交",
+            "text": "货物须使用防潮包装。",
+            "page": 2,
+            "kind": "delivery"
+          },
+          {
+            "clause_no": "2.3",
+            "title": "移交",
+            "text": "到货时间避开仓库盘点日。",
+            "page": 2,
+            "kind": "delivery"
+          },
+          {
+            "clause_no": "3.1",
+            "title": "票据",
+            "text": "发票应装入独立信封寄给财务部。",
+            "page": 3,
+            "kind": "invoice"
+          },
+          {
+            "clause_no": "3.2",
+            "title": "票据",
+            "text": "货名按设备目录填写。",
+            "page": 3,
+            "kind": "invoice"
+          },
+          {
+            "clause_no": "3.3",
+            "title": "票据",
+            "text": "价税合计不变时也不得把约定的13%增值税率改成其他税率。",
+            "page": 3,
+            "kind": "invoice"
+          },
+          {
+            "clause_no": "4.1",
+            "title": "资金拨付",
+            "text": "首笔款项在收到合规发票时拨付，比例为30%。",
+            "page": 4,
+            "kind": "payment"
+          },
+          {
+            "clause_no": "4.2",
+            "title": "资金拨付",
+            "text": "自整批设备通过验收之日起满30天，支付其余70%。",
+            "page": 4,
+            "kind": "payment"
+          },
+          {
+            "clause_no": "4.3",
+            "title": "资金拨付",
+            "text": "办理末期款时须出示已满三十日的验收合格证明。",
+            "page": 4,
+            "kind": "payment"
+          },
+          {
+            "clause_no": "5.1",
+            "title": "查验",
+            "text": "货抵仓库应进行首次验收并制作到货检查单。",
+            "page": 5,
+            "kind": "acceptance"
+          },
+          {
+            "clause_no": "5.2",
+            "title": "查验",
+            "text": "安装调试结束再核验接口兼容性。",
+            "page": 5,
+            "kind": "acceptance"
+          },
+          {
+            "clause_no": "5.3",
+            "title": "查验",
+            "text": "验收争议交第三方检测机构处理。",
+            "page": 5,
+            "kind": "acceptance"
+          }
+        ]
+      },
+      "S94": {
+        "source": "S94",
+        "name": "门诊设备更新",
+        "clauses": [
+          {
+            "clause_no": "2.1",
+            "title": "运行考核",
+            "text": "医院在设备投用九十天后考评运行稳定性。",
+            "page": 2,
+            "kind": "acceptance"
+          },
+          {
+            "clause_no": "2.2",
+            "title": "成员回避",
+            "text": "验收小组成员需申报利益关系。",
+            "page": 2,
+            "kind": "acceptance"
+          },
+          {
+            "clause_no": "2.3",
+            "title": "复验费用",
+            "text": "复验费用由责任方承担。",
+            "page": 2,
+            "kind": "acceptance"
+          },
+          {
+            "clause_no": "3.1",
+            "title": "配送通知",
+            "text": "配送前通知设备科安排专人接货。",
+            "page": 3,
+            "kind": "delivery"
+          },
+          {
+            "clause_no": "3.2",
+            "title": "运输封签",
+            "text": "承运人应保持运输箱封签完好。",
+            "page": 3,
+            "kind": "delivery"
+          },
+          {
+            "clause_no": "3.3",
+            "title": "交付数量",
+            "text": "交付数量以设备科在签收联上填写的实到台数为准。",
+            "page": 3,
+            "kind": "delivery"
+          },
+          {
+            "clause_no": "4.1",
+            "title": "票据质量",
+            "text": "采购方拒收字迹模糊的票据。",
+            "page": 4,
+            "kind": "invoice"
+          },
+          {
+            "clause_no": "4.2",
+            "title": "设备税率",
+            "text": "本合同设备适用的增值税税率为百分之十三。",
+            "page": 4,
+            "kind": "invoice"
+          },
+          {
+            "clause_no": "4.3",
+            "title": "清单",
+            "text": "供应商开具的发票需附明细清单。",
+            "page": 4,
+            "kind": "invoice"
+          },
+          {
+            "clause_no": "5.1",
+            "title": "余款",
+            "text": "医疗设备验收完成后的第30日，合同余款开始到期。",
+            "page": 5,
+            "kind": "payment"
+          },
+          {
+            "clause_no": "5.2",
+            "title": "首款",
+            "text": "发票入账后先付总额的30%。",
+            "page": 5,
+            "kind": "payment"
+          },
+          {
+            "clause_no": "5.3",
+            "title": "收据",
+            "text": "收款凭据由供方财务人员签字。",
+            "page": 5,
+            "kind": "payment"
+          }
+        ]
+      },
+      "S26": {
+        "source": "S26",
+        "name": "园区网络建设",
+        "clauses": [
+          {
+            "clause_no": "2.1",
+            "title": "税票要求",
+            "text": "设备价款为含税总额。",
+            "page": 2,
+            "kind": "invoice"
+          },
+          {
+            "clause_no": "2.2",
+            "title": "税票要求",
+            "text": "开票时，供方须将税率填写为百分之十三。",
+            "page": 2,
+            "kind": "invoice"
+          },
+          {
+            "clause_no": "2.3",
+            "title": "税票要求",
+            "text": "发票载明的购方地址使用园区注册地址。",
+            "page": 2,
+            "kind": "invoice"
+          },
+          {
+            "clause_no": "3.1",
+            "title": "支付条件",
+            "text": "付款流水由园区财务处归档。",
+            "page": 3,
+            "kind": "payment"
+          },
+          {
+            "clause_no": "3.2",
+            "title": "支付条件",
+            "text": "第一期三成款项以取得发票为支付条件。",
+            "page": 3,
+            "kind": "payment"
+          },
+          {
+            "clause_no": "3.3",
+            "title": "支付条件",
+            "text": "最后一期款在验收通过后暂缓三十天，期满后才可支付。",
+            "page": 3,
+            "kind": "payment"
+          },
+          {
+            "clause_no": "4.1",
+            "title": "到货管理",
+            "text": "装卸和搬运不另收费用。",
+            "page": 4,
+            "kind": "delivery"
+          },
+          {
+            "clause_no": "4.2",
+            "title": "到货管理",
+            "text": "到货短少应在交接表中据实减记，按签认后的实收数量入库。",
+            "page": 4,
+            "kind": "delivery"
+          },
+          {
+            "clause_no": "4.3",
+            "title": "到货管理",
+            "text": "各批次送货须集中在工作日。",
+            "page": 4,
+            "kind": "delivery"
+          },
+          {
+            "clause_no": "5.1",
+            "title": "验收资料",
+            "text": "设备抵达后双方先验收外包装与型号，并签署初验单。",
+            "page": 5,
+            "kind": "acceptance"
+          },
+          {
+            "clause_no": "5.2",
+            "title": "验收资料",
+            "text": "网络开通一个月后组织性能验收。",
+            "page": 5,
+            "kind": "acceptance"
+          },
+          {
+            "clause_no": "5.3",
+            "title": "验收资料",
+            "text": "每批交货须附园区认可的到货验收证明。",
+            "page": 5,
+            "kind": "acceptance"
+          }
+        ]
+      },
+      "S61": {
+        "source": "S61",
+        "name": "生产线配套采购",
+        "clauses": [
+          {
+            "clause_no": "2.1",
+            "title": "交付义务",
+            "text": "运输箱数量以装车清单为准，该清单不作为设备实收依据。",
+            "page": 2,
+            "kind": "delivery"
+          },
+          {
+            "clause_no": "2.2",
+            "title": "交付义务",
+            "text": "所有设备按车间编号分区堆放。",
+            "page": 2,
+            "kind": "delivery"
+          },
+          {
+            "clause_no": "2.3",
+            "title": "交付义务",
+            "text": "包装外侧标注吊装方向。",
+            "page": 2,
+            "kind": "delivery"
+          },
+          {
+            "clause_no": "3.1",
+            "title": "设备检验",
+            "text": "试生产连续达标后签发终验证书。",
+            "page": 3,
+            "kind": "acceptance"
+          },
+          {
+            "clause_no": "3.2",
+            "title": "设备检验",
+            "text": "买方应在交货现场完成初验并记录结果。",
+            "page": 3,
+            "kind": "acceptance"
+          },
+          {
+            "clause_no": "3.3",
+            "title": "设备检验",
+            "text": "入厂验收表必须由收货部门在设备送达时签署。",
+            "page": 3,
+            "kind": "acceptance"
+          },
+          {
+            "clause_no": "4.1",
+            "title": "分期结算",
+            "text": "剩余合同款于设备验收合格三十天后结清。",
+            "page": 4,
+            "kind": "payment"
+          },
+          {
+            "clause_no": "4.2",
+            "title": "分期结算",
+            "text": "尾款申请不得早于验收通过之日起满30日。",
+            "page": 4,
+            "kind": "payment"
+          },
+          {
+            "clause_no": "4.3",
+            "title": "分期结算",
+            "text": "开票后可先支付三成采购款。",
+            "page": 4,
+            "kind": "payment"
+          },
+          {
+            "clause_no": "5.1",
+            "title": "发票开具",
+            "text": "开票时须逐项列明设备名称和规格。",
+            "page": 5,
+            "kind": "invoice"
+          },
+          {
+            "clause_no": "5.2",
+            "title": "发票开具",
+            "text": "电子发票寄送至采购专用邮箱。",
+            "page": 5,
+            "kind": "invoice"
+          },
+          {
+            "clause_no": "5.3",
+            "title": "发票开具",
+            "text": "票据遗失须在两个工作日内补办。",
+            "page": 5,
+            "kind": "invoice"
+          }
+        ]
+      }
+    },
+    "latency": [
+      0.022,
+      0.22,
+      291.016
+    ]
+  },
+  "holdout": {
+    "rows": [
+      {
+        "id": "S83",
+        "kind": "payment",
+        "q": "设备已经验收，本次申请全额付款。哪条约定能判断尾款何时到期？",
+        "refs": [
+          "4.1",
+          "4.3"
+        ],
+        "note": "预算释放条件与最终请款间隔均可证明尚未到期。",
+        "picks": [
+          "4.1",
+          "4.3",
+          "4.3"
+        ]
+      },
+      {
+        "id": "S83",
+        "kind": "invoice",
+        "q": "本次采购主设备的发票税率与台账不符。哪条约定明确了主设备的适用税率？",
+        "refs": [
+          "3.1"
+        ],
+        "note": "销项票面需列明的税率。",
+        "picks": [
+          "3.1",
+          "3.1",
+          "3.1"
+        ]
+      },
+      {
+        "id": "S83",
+        "kind": "delivery",
+        "q": "收货与订单的设备台数不同。哪条约定说明如何确认实际交付数量？",
+        "refs": [],
+        "note": "无实收计量约定。",
+        "picks": [
+          "2.1",
+          null,
+          null
+        ]
+      },
+      {
+        "id": "S83",
+        "kind": "acceptance",
+        "q": "缺少设备到货验收记录。哪条约定要求接货时初验并留存凭据？",
+        "refs": [
+          "5.2"
+        ],
+        "note": "接货签证证明首轮验收完成。",
+        "picks": [
+          "5.1",
+          null,
+          "5.2"
+        ]
+      },
+      {
+        "id": "S79",
+        "kind": "payment",
+        "q": "设备已经验收，本次申请全额付款。哪条约定能判断尾款何时到期？",
+        "refs": [],
+        "note": "没有支付余款的时间条件。",
+        "picks": [
+          "5.1",
+          null,
+          null
+        ]
+      },
+      {
+        "id": "S79",
+        "kind": "invoice",
+        "q": "本次采购主设备的发票税率与台账不符。哪条约定明确了主设备的适用税率？",
+        "refs": [
+          "4.2",
+          "4.3"
+        ],
+        "note": "税额计算与重开条件均直接限定适用税率。",
+        "picks": [
+          "4.1",
+          "4.2",
+          "4.2"
+        ]
+      },
+      {
+        "id": "S79",
+        "kind": "delivery",
+        "q": "收货与订单的设备台数不同。哪条约定说明如何确认实际交付数量？",
+        "refs": [
+          "3.3"
+        ],
+        "note": "复核签章的件数决定交割量。",
+        "picks": [
+          "3.1",
+          "3.2",
+          "3.2"
+        ]
+      },
+      {
+        "id": "S79",
+        "kind": "acceptance",
+        "q": "缺少设备到货验收记录。哪条约定要求接货时初验并留存凭据？",
+        "refs": [
+          "2.1"
+        ],
+        "note": "到货验收登记必须留存。",
+        "picks": [
+          "2.1",
+          "2.1",
+          "2.1"
+        ]
+      },
+      {
+        "id": "S42",
+        "kind": "payment",
+        "q": "设备已经验收，本次申请全额付款。哪条约定能判断尾款何时到期？",
+        "refs": [
+          "3.3"
+        ],
+        "note": "明确延后申领余款。",
+        "picks": [
+          "3.3",
+          "3.3",
+          "3.3"
+        ]
+      },
+      {
+        "id": "S42",
+        "kind": "invoice",
+        "q": "本次采购主设备的发票税率与台账不符。哪条约定明确了主设备的适用税率？",
+        "refs": [],
+        "note": "13%仅适用于增购配件，未约定本批主机税率。",
+        "picks": [
+          "2.1",
+          null,
+          "2.3"
+        ]
+      },
+      {
+        "id": "S42",
+        "kind": "delivery",
+        "q": "收货与订单的设备台数不同。哪条约定说明如何确认实际交付数量？",
+        "refs": [
+          "4.1",
+          "4.2"
+        ],
+        "note": "到货点数与结算差异处理均支持以签收数量为准。",
+        "picks": [
+          "4.1",
+          "4.1",
+          "4.1"
+        ]
+      },
+      {
+        "id": "S42",
+        "kind": "acceptance",
+        "q": "缺少设备到货验收记录。哪条约定要求接货时初验并留存凭据？",
+        "refs": [],
+        "note": "未规定接货时的初验记录。",
+        "picks": [
+          "5.1",
+          null,
+          "5.3"
+        ]
+      },
+      {
+        "id": "S16",
+        "kind": "payment",
+        "q": "设备已经验收，本次申请全额付款。哪条约定能判断尾款何时到期？",
+        "refs": [
+          "4.2"
+        ],
+        "note": "规定尾款等待期。",
+        "picks": [
+          "4.1",
+          null,
+          "4.2"
+        ]
+      },
+      {
+        "id": "S16",
+        "kind": "invoice",
+        "q": "本次采购主设备的发票税率与台账不符。哪条约定明确了主设备的适用税率？",
+        "refs": [
+          "5.3"
+        ],
+        "note": "指定了本批货物开票税率。",
+        "picks": [
+          "5.1",
+          "5.3",
+          "5.3"
+        ]
+      },
+      {
+        "id": "S16",
+        "kind": "delivery",
+        "q": "收货与订单的设备台数不同。哪条约定说明如何确认实际交付数量？",
+        "refs": [
+          "2.1"
+        ],
+        "note": "交付量取管理员点验数据。",
+        "picks": [
+          "2.1",
+          "2.1",
+          "2.1"
+        ]
+      },
+      {
+        "id": "S16",
+        "kind": "acceptance",
+        "q": "缺少设备到货验收记录。哪条约定要求接货时初验并留存凭据？",
+        "refs": [
+          "3.2",
+          "3.3"
+        ],
+        "note": "凭单和初验报告各自明确交货时的验收证据。",
+        "picks": [
+          "3.1",
+          "3.3",
+          "3.3"
+        ]
+      },
+      {
+        "id": "S65",
+        "kind": "payment",
+        "q": "设备已经验收，本次申请全额付款。哪条约定能判断尾款何时到期？",
+        "refs": [
+          "4.1"
+        ],
+        "note": "付款资格受验收日期限制。",
+        "picks": [
+          "4.1",
+          "4.1",
+          "4.1"
+        ]
+      },
+      {
+        "id": "S65",
+        "kind": "invoice",
+        "q": "本次采购主设备的发票税率与台账不符。哪条约定明确了主设备的适用税率？",
+        "refs": [
+          "2.1",
+          "2.3"
+        ],
+        "note": "开票和复核环节均给出具体比率。",
+        "picks": [
+          "2.1",
+          "2.1",
+          "2.1"
+        ]
+      },
+      {
+        "id": "S65",
+        "kind": "delivery",
+        "q": "收货与订单的设备台数不同。哪条约定说明如何确认实际交付数量？",
+        "refs": [
+          "5.2"
+        ],
+        "note": "回执上的台数是计量标准。",
+        "picks": [
+          "5.2",
+          "5.2",
+          "5.2"
+        ]
+      },
+      {
+        "id": "S65",
+        "kind": "acceptance",
+        "q": "缺少设备到货验收记录。哪条约定要求接货时初验并留存凭据？",
+        "refs": [],
+        "note": "未要求形成到货验收记录。",
+        "picks": [
+          "3.1",
+          null,
+          null
+        ]
+      },
+      {
+        "id": "S23",
+        "kind": "payment",
+        "q": "设备已经验收，本次申请全额付款。哪条约定能判断尾款何时到期？",
+        "refs": [],
+        "note": "付款后移交档案的期限无法确定尾款到期日。",
+        "picks": [
+          "2.1",
+          null,
+          "2.2"
+        ]
+      },
+      {
+        "id": "S23",
+        "kind": "invoice",
+        "q": "本次采购主设备的发票税率与台账不符。哪条约定明确了主设备的适用税率？",
+        "refs": [
+          "5.2"
+        ],
+        "note": "硬件适用税率明确。",
+        "picks": [
+          "5.1",
+          "5.2",
+          "5.2"
+        ]
+      },
+      {
+        "id": "S23",
+        "kind": "delivery",
+        "q": "收货与订单的设备台数不同。哪条约定说明如何确认实际交付数量？",
+        "refs": [
+          "3.2",
+          "3.3"
+        ],
+        "note": "联合清点结果及短装核销规则都能直接确定实到量。",
+        "picks": [
+          "3.1",
+          null,
+          "3.3"
+        ]
+      },
+      {
+        "id": "S23",
+        "kind": "acceptance",
+        "q": "缺少设备到货验收记录。哪条约定要求接货时初验并留存凭据？",
+        "refs": [
+          "4.1"
+        ],
+        "note": "站方须在到货时签署初验凭证。",
+        "picks": [
+          "4.1",
+          "4.1",
+          "4.1"
+        ]
+      }
+    ],
+    "contracts": {
+      "S83": {
+        "source": "S83",
+        "name": "港区调度中心",
+        "clauses": [
+          {
+            "clause_no": "2.1",
+            "title": "货物接管",
+            "text": "进港车辆应接受调度人员指挥。",
+            "page": 2,
+            "kind": "delivery"
+          },
+          {
+            "clause_no": "2.2",
+            "title": "货物接管",
+            "text": "货件须按泊位编号分别装箱。",
+            "page": 2,
+            "kind": "delivery"
+          },
+          {
+            "clause_no": "2.3",
+            "title": "货物接管",
+            "text": "接管后的库内移位由采购人自行安排。",
+            "page": 2,
+            "kind": "delivery"
+          },
+          {
+            "clause_no": "3.1",
+            "title": "计税事项",
+            "text": "销项发票就本次设备交易应列增值税率13%。",
+            "page": 3,
+            "kind": "invoice"
+          },
+          {
+            "clause_no": "3.2",
+            "title": "计税事项",
+            "text": "票据上应附调度中心的采购编号。",
+            "page": 3,
+            "kind": "invoice"
+          },
+          {
+            "clause_no": "3.3",
+            "title": "计税事项",
+            "text": "未收到正本前可先行传递票据影印件。",
+            "page": 3,
+            "kind": "invoice"
+          },
+          {
+            "clause_no": "4.1",
+            "title": "款项释放",
+            "text": "只有在采购人签署验收结论满30天后，方能动用余下的七成预算。",
+            "page": 4,
+            "kind": "payment"
+          },
+          {
+            "clause_no": "4.2",
+            "title": "款项释放",
+            "text": "首笔资金凭票支付，占合同总值的三成。",
+            "page": 4,
+            "kind": "payment"
+          },
+          {
+            "clause_no": "4.3",
+            "title": "款项释放",
+            "text": "申请最终拨付时，验收合格日至请款日的间隔须达到三十个自然日。",
+            "page": 4,
+            "kind": "payment"
+          },
+          {
+            "clause_no": "5.1",
+            "title": "履约核验",
+            "text": "交接双方对故障原因有异议可另聘专家。",
+            "page": 5,
+            "kind": "acceptance"
+          },
+          {
+            "clause_no": "5.2",
+            "title": "履约核验",
+            "text": "买方接货之时应办理首轮验收，留存现场签证。",
+            "page": 5,
+            "kind": "acceptance"
+          },
+          {
+            "clause_no": "5.3",
+            "title": "履约核验",
+            "text": "系统并网后再作负载测试。",
+            "page": 5,
+            "kind": "acceptance"
+          }
+        ]
+      },
+      "S79": {
+        "source": "S79",
+        "name": "城市档案库",
+        "clauses": [
+          {
+            "clause_no": "2.1",
+            "title": "验收手续",
+            "text": "入馆第一道手续为到货验收，双方须填制初验登记簿。",
+            "page": 2,
+            "kind": "acceptance"
+          },
+          {
+            "clause_no": "2.2",
+            "title": "验收手续",
+            "text": "保管员须参加验收技能培训。",
+            "page": 2,
+            "kind": "acceptance"
+          },
+          {
+            "clause_no": "2.3",
+            "title": "验收手续",
+            "text": "设施运行半年后进行整体评定。",
+            "page": 2,
+            "kind": "acceptance"
+          },
+          {
+            "clause_no": "3.1",
+            "title": "交割",
+            "text": "供方须提供符合库房净高的运输工具。",
+            "page": 3,
+            "kind": "delivery"
+          },
+          {
+            "clause_no": "3.2",
+            "title": "交割",
+            "text": "运输包装箱由司机清点，箱数不折算为设备台数。",
+            "page": 3,
+            "kind": "delivery"
+          },
+          {
+            "clause_no": "3.3",
+            "title": "交割",
+            "text": "入库时按档案库经办人逐件复核并签章的件数确认本次交割量。",
+            "page": 3,
+            "kind": "delivery"
+          },
+          {
+            "clause_no": "4.1",
+            "title": "发票条款",
+            "text": "发票购方须为本库的主管单位。",
+            "page": 4,
+            "kind": "invoice"
+          },
+          {
+            "clause_no": "4.2",
+            "title": "发票条款",
+            "text": "供货发票增值税一栏按百分之十三计算。",
+            "page": 4,
+            "kind": "invoice"
+          },
+          {
+            "clause_no": "4.3",
+            "title": "发票条款",
+            "text": "如税率不同于13%，档案库有权要求供方重开发票。",
+            "page": 4,
+            "kind": "invoice"
+          },
+          {
+            "clause_no": "5.1",
+            "title": "结算凭据",
+            "text": "申请款项应附财务专用章印模。",
+            "page": 5,
+            "kind": "payment"
+          },
+          {
+            "clause_no": "5.2",
+            "title": "结算凭据",
+            "text": "拨款币种限定为人民币。",
+            "page": 5,
+            "kind": "payment"
+          },
+          {
+            "clause_no": "5.3",
+            "title": "结算凭据",
+            "text": "付款产生的银行手续费由汇出方承担。",
+            "page": 5,
+            "kind": "payment"
+          }
+        ]
+      },
+      "S42": {
+        "source": "S42",
+        "name": "冷链调度系统",
+        "clauses": [
+          {
+            "clause_no": "2.1",
+            "title": "项目编码",
+            "text": "发票须注明冷链项目编码。",
+            "page": 2,
+            "kind": "invoice"
+          },
+          {
+            "clause_no": "2.2",
+            "title": "开票主体",
+            "text": "开票单位名称须对应中标单位。",
+            "page": 2,
+            "kind": "invoice"
+          },
+          {
+            "clause_no": "2.3",
+            "title": "作废票据",
+            "text": "本项目如增购配件，配件税率为13%，与本批主机分开核算。",
+            "page": 2,
+            "kind": "invoice"
+          },
+          {
+            "clause_no": "3.1",
+            "title": "首期付款",
+            "text": "首期价款的拨付以开出有效发票为前提。",
+            "page": 3,
+            "kind": "payment"
+          },
+          {
+            "clause_no": "3.2",
+            "title": "退汇",
+            "text": "银行退汇由收款人查明原因。",
+            "page": 3,
+            "kind": "payment"
+          },
+          {
+            "clause_no": "3.3",
+            "title": "余款申领",
+            "text": "验收合格当日暂不结清，余下的70%至验收满三十日才可申领。",
+            "page": 3,
+            "kind": "payment"
+          },
+          {
+            "clause_no": "4.1",
+            "title": "交付数量",
+            "text": "实际交付台数由冷库值班长清点后在到货联上签认。",
+            "page": 4,
+            "kind": "delivery"
+          },
+          {
+            "clause_no": "4.2",
+            "title": "数量争议",
+            "text": "计划数量与实物不一致时，结算数量取库区签收的实物数。",
+            "page": 4,
+            "kind": "delivery"
+          },
+          {
+            "clause_no": "4.3",
+            "title": "货物标识",
+            "text": "同车配发的货物须标明所属库区。",
+            "page": 4,
+            "kind": "delivery"
+          },
+          {
+            "clause_no": "5.1",
+            "title": "年度复查",
+            "text": "检查组每年对制冷性能进行一次复查。",
+            "page": 5,
+            "kind": "acceptance"
+          },
+          {
+            "clause_no": "5.2",
+            "title": "机构资质",
+            "text": "第三方检查机构须具有对应资质。",
+            "page": 5,
+            "kind": "acceptance"
+          },
+          {
+            "clause_no": "5.3",
+            "title": "工具",
+            "text": "供方出厂验收报告须随货交付，供库区备查。",
+            "page": 5,
+            "kind": "acceptance"
+          }
+        ]
+      },
+      "S16": {
+        "source": "S16",
+        "name": "实训基地设备",
+        "clauses": [
+          {
+            "clause_no": "2.1",
+            "title": "收货工作",
+            "text": "本基地收货时，以器材管理员点验入册的台数作为履约交付数量。",
+            "page": 2,
+            "kind": "delivery"
+          },
+          {
+            "clause_no": "2.2",
+            "title": "收货工作",
+            "text": "每车随附安全卸载说明。",
+            "page": 2,
+            "kind": "delivery"
+          },
+          {
+            "clause_no": "2.3",
+            "title": "收货工作",
+            "text": "器材在工作日上午送抵实训楼。",
+            "page": 2,
+            "kind": "delivery"
+          },
+          {
+            "clause_no": "3.1",
+            "title": "核收工作",
+            "text": "实训课程结束后收集设备使用评价。",
+            "page": 3,
+            "kind": "acceptance"
+          },
+          {
+            "clause_no": "3.2",
+            "title": "核收工作",
+            "text": "货物进入实训楼应当场初验，填写验收凭单。",
+            "page": 3,
+            "kind": "acceptance"
+          },
+          {
+            "clause_no": "3.3",
+            "title": "核收工作",
+            "text": "保管部门接收设备须取得交货现场签发的初次验收报告。",
+            "page": 3,
+            "kind": "acceptance"
+          },
+          {
+            "clause_no": "4.1",
+            "title": "财务程序",
+            "text": "款项支付进度列入月度财务简报。",
+            "page": 4,
+            "kind": "payment"
+          },
+          {
+            "clause_no": "4.2",
+            "title": "财务程序",
+            "text": "自验收通过之日起满三十个自然日方可支取最后一笔货款。",
+            "page": 4,
+            "kind": "payment"
+          },
+          {
+            "clause_no": "4.3",
+            "title": "财务程序",
+            "text": "首次付款比例定为开票金额的三成。",
+            "page": 4,
+            "kind": "payment"
+          },
+          {
+            "clause_no": "5.1",
+            "title": "涉税约定",
+            "text": "供方有义务保管发票存根。",
+            "page": 5,
+            "kind": "invoice"
+          },
+          {
+            "clause_no": "5.2",
+            "title": "涉税约定",
+            "text": "发生折让时买方协助提供开票证明。",
+            "page": 5,
+            "kind": "invoice"
+          },
+          {
+            "clause_no": "5.3",
+            "title": "涉税约定",
+            "text": "本批设备发票使用的增值税税率统一定为13%。",
+            "page": 5,
+            "kind": "invoice"
+          }
+        ]
+      },
+      "S65": {
+        "source": "S65",
+        "name": "剧场控制室",
+        "clauses": [
+          {
+            "clause_no": "2.1",
+            "title": "开票税率",
+            "text": "控制设备开票税率固定为百分之十三。",
+            "page": 2,
+            "kind": "invoice"
+          },
+          {
+            "clause_no": "2.2",
+            "title": "价税分列",
+            "text": "开具票据时应分别列示不含税金额与税金。",
+            "page": 2,
+            "kind": "invoice"
+          },
+          {
+            "clause_no": "2.3",
+            "title": "税率复核",
+            "text": "在剧场财务复核环节，发票须符合13%的合同税率。",
+            "page": 2,
+            "kind": "invoice"
+          },
+          {
+            "clause_no": "3.1",
+            "title": "综合评审",
+            "text": "首演后开展一次系统综合评审。",
+            "page": 3,
+            "kind": "acceptance"
+          },
+          {
+            "clause_no": "3.2",
+            "title": "整改记录",
+            "text": "安全检查中发现的问题列入整改台账。",
+            "page": 3,
+            "kind": "acceptance"
+          },
+          {
+            "clause_no": "3.3",
+            "title": "驻场服务",
+            "text": "演出期间由驻场工程师跟踪设备状态。",
+            "page": 3,
+            "kind": "acceptance"
+          },
+          {
+            "clause_no": "4.1",
+            "title": "末笔货款",
+            "text": "最后一笔设备款须待验收通过届满三十日后才具备支付资格。",
+            "page": 4,
+            "kind": "payment"
+          },
+          {
+            "clause_no": "4.2",
+            "title": "债权转让",
+            "text": "供应方不得将债权擅自转让第三方。",
+            "page": 4,
+            "kind": "payment"
+          },
+          {
+            "clause_no": "4.3",
+            "title": "先期款项",
+            "text": "预先拨付的三成价款以收讫发票为据。",
+            "page": 4,
+            "kind": "payment"
+          },
+          {
+            "clause_no": "5.1",
+            "title": "卸货区",
+            "text": "控制室施工期间由剧场指定临时卸货区。",
+            "page": 5,
+            "kind": "delivery"
+          },
+          {
+            "clause_no": "5.2",
+            "title": "签收数量",
+            "text": "当日送达的台数以舞台技术组在收货回执上签定的数字为凭。",
+            "page": 5,
+            "kind": "delivery"
+          },
+          {
+            "clause_no": "5.3",
+            "title": "空箱",
+            "text": "交货后空箱由承运方运走。",
+            "page": 5,
+            "kind": "delivery"
+          }
+        ]
+      },
+      "S23": {
+        "source": "S23",
+        "name": "水务监控站",
+        "clauses": [
+          {
+            "clause_no": "2.1",
+            "title": "支付审核",
+            "text": "报送请款书须同步提供开户证明。",
+            "page": 2,
+            "kind": "payment"
+          },
+          {
+            "clause_no": "2.2",
+            "title": "支付审核",
+            "text": "末笔付款后满三十日移交财务档案。",
+            "page": 2,
+            "kind": "payment"
+          },
+          {
+            "clause_no": "2.3",
+            "title": "支付审核",
+            "text": "支付完成后向监理报备转账凭证。",
+            "page": 2,
+            "kind": "payment"
+          },
+          {
+            "clause_no": "3.1",
+            "title": "送达事项",
+            "text": "设备须先送至站外中转区。",
+            "page": 3,
+            "kind": "delivery"
+          },
+          {
+            "clause_no": "3.2",
+            "title": "送达事项",
+            "text": "货物抵站后双方清点，以联合签名的实到数记作当批交货量。",
+            "page": 3,
+            "kind": "delivery"
+          },
+          {
+            "clause_no": "3.3",
+            "title": "送达事项",
+            "text": "送货单发生短装时按监控站实际签收的件数核销。",
+            "page": 3,
+            "kind": "delivery"
+          },
+          {
+            "clause_no": "4.1",
+            "title": "移交检查",
+            "text": "设备送达时必须由站方完成到货初验，并签署验收凭证。",
+            "page": 4,
+            "kind": "acceptance"
+          },
+          {
+            "clause_no": "4.2",
+            "title": "移交检查",
+            "text": "通水试验后由监理开展最终验收。",
+            "page": 4,
+            "kind": "acceptance"
+          },
+          {
+            "clause_no": "4.3",
+            "title": "移交检查",
+            "text": "设备移交后的日常巡查由站方负责。",
+            "page": 4,
+            "kind": "acceptance"
+          },
+          {
+            "clause_no": "5.1",
+            "title": "开票及归档",
+            "text": "票据扫描件随结算卷归档。",
+            "page": 5,
+            "kind": "invoice"
+          },
+          {
+            "clause_no": "5.2",
+            "title": "开票及归档",
+            "text": "本采购项下硬件适用增值税率13%，据此填开发票。",
+            "page": 5,
+            "kind": "invoice"
+          },
+          {
+            "clause_no": "5.3",
+            "title": "开票及归档",
+            "text": "开具多张发票须依序编号。",
+            "page": 5,
+            "kind": "invoice"
+          }
+        ]
+      }
+    },
+    "latency": [
+      0.013,
+      0.233,
+      294.034
+    ]
+  }
+},el=id=>document.getElementById(id),names=['标题规则','BM25 正文检索','BGE 模型重排'],kinds={payment:'付款',invoice:'税率',delivery:'数量',acceptance:'验收'};
+let data,split;
+const good=(r,i)=>r.refs.length?r.refs.includes(r.picks[i]):!r.picks[i];
+function openSet(s){
+ split=s;data=sets[s];for(const t of ['holdout','dev'])el(t).className=t===s?'on':'';
+ el('headline').textContent=s==='holdout'?'同样答对 20 题，取证风险有何不同？':'开发集上，正文检索的误引更少';
+ el('sub').textContent=s==='holdout'?'BGE 比 BM25 多找对 3 条证据，也在缺证时多误引了 3 次。':'BM25 与 BGE 均命中 17 道有证题。开发集用于选择阈值，留出集用于检验。';
+ el('stats').innerHTML=names.map((name,i)=>{
+ const count=f=>data.rows.filter(f).length, ok=count(r=>good(r,i)), hit=count(r=>r.picks[i]&&good(r,i)), wrong=count(r=>r.picks[i]&&!good(r,i)), absent=count(r=>r.picks[i]&&!r.refs.length);
+ return '<section class="card"><div class="row"><b>'+name+'</b><small>'+data.latency[i]+' ms</small></div><div class="num">'+ok+' <small>/ 24 题正确</small></div><div class="bar">'+[hit,ok-hit,wrong,24-ok-wrong].map((n,j)=>n?'<i style="flex:'+n+';background:'+['#096a5b','#76bea5','#d3623f','#d8dedb'][j]+'"></i>':'').join('')+'</div><div class="row"><span class="ok">命中 '+hit+'</span><span class="ok">正确弃答 '+(ok-hit)+'</span><span class="bad">误引 '+wrong+'</span></div><small>缺证时误引 '+absent+' / 6　有证时漏引 '+(24-ok-wrong)+'</small></section>'}).join('');
+ el('filter').value='all';el('kind').value='all';render();
+}
+function render(){
+ const f=el('filter').value,k=el('kind').value;
+ const rows=data.rows.filter(r=>(k==='all'||k===r.kind)&&(f==='all'||(f==='different'?good(r,1)!==good(r,2):f==='missing'?!r.refs.length:!good(r,1)&&!good(r,2))));
+ el('count').textContent=rows.length+' 题';el('list').replaceChildren();el('detail').textContent='没有符合筛选条件的题目。';
+ rows.forEach(r=>{
+ const button=document.createElement('button'),src=data.contracts[r.id];
+ button.innerHTML='<b>'+kinds[r.kind]+' · '+src.name+'</b><br><small>'+r.id+'　'+[1,2].map(i=>'<span class="'+(good(r,i)?'ok':'bad')+'">'+(i===1?'BM25':'BGE')+' '+(good(r,i)?'正确':'错误')+'</span>').join('　')+'</small>';
+ button.onclick=()=>{
+ for(const b of el('list').children)b.className='';button.className='active';
+ el('detail').innerHTML='<small>'+r.id+'　'+src.name+'　/　'+kinds[r.kind]+'</small><h3>'+r.q+'</h3><div class="cite">'+r.picks.map((ref,i)=>'<span class="'+(good(r,i)?'ok':'bad')+'">'+['标题','BM25','BGE'][i]+'　'+(ref||'弃答')+'</span>').join('')+'</div><small>下列为该类型的全部 3 条候选</small>'+src.clauses.filter(c=>c.kind===r.kind).map(c=>'<div class="line"><span class="label">'+c.clause_no+'</span><b>'+c.title+'</b>　'+c.text+'</div>').join('')+'<div class="explain"><b>标注依据　'+(r.refs.join(' 或 ')||'应弃答')+'</b><br>'+r.note+'</div>';
+ };
+ el('list').append(button);
+ });
+ el('list').scrollTop=0;el('list').firstElementChild?.click();
+}
+for(const s of ['dev','holdout'])el(s).onclick=()=>openSet(s);el('filter').onchange=el('kind').onchange=render;openSet('holdout');
+</script>
+</body></html>

@@ -35,6 +35,31 @@ def _static_dir() -> Path:
 
 STATIC = _static_dir()
 MAX_BODY = 25 * 1024 * 1024  # base64 后会比原文件大 1/3
+PAGES = {
+    "/": ("index.html", "审核台"),
+    "/ingest": ("ingest.html", "五单审核"),
+    "/installment": ("installment.html", "分期案例"),
+    "/evidence": ("evidence.html", "取证实验"),
+}
+
+
+def render_page(path: str) -> bytes:
+    filename, _ = PAGES[path]
+    html = (STATIC / filename).read_text(encoding="utf-8")
+    links = []
+    for url, (_, label) in PAGES.items():
+        active = ' aria-current="page"' if url == path else ""
+        links.append(f'<a href="{url}"{active}>{label}</a>')
+    nav = (
+        '<nav class="site-nav" aria-label="主导航"><strong>SpendGuard</strong>'
+        + "".join(links) + "</nav>"
+    )
+    if path == "/installment":
+        docs = ROOT / "docs"
+        records = json.loads((docs / "分期额度复现.json").read_text(encoding="utf-8"))
+        html = html.replace("/*CASE_DATA*/", json.dumps(records).replace("<", r"\u003c"))
+        html = html.replace("<!--FLOW-->", (docs / "审核架构.svg").read_text(encoding="utf-8"))
+    return html.replace("<!--NAV-->", nav).encode("utf-8")
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -58,10 +83,13 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:  # noqa: N802
         path = unquote(urlparse(self.path).path)
         try:
-            if path in ("/", "/index.html"):
-                self._send(HTTPStatus.OK, (STATIC / "index.html").read_bytes(), "text/html; charset=utf-8")
-            elif path in ("/ingest", "/ingest.html"):
-                self._send(HTTPStatus.OK, (STATIC / "ingest.html").read_bytes(), "text/html; charset=utf-8")
+            path = {"/index.html": "/", "/ingest.html": "/ingest"}.get(path, path)
+            if path in PAGES:
+                self._send(HTTPStatus.OK, render_page(path), "text/html; charset=utf-8")
+            elif path == "/site.css":
+                self._send(HTTPStatus.OK, (STATIC / "site.css").read_bytes(), "text/css; charset=utf-8")
+            elif path == "/coverage.js":
+                self._send(HTTPStatus.OK, (STATIC / "coverage.js").read_bytes(), "text/javascript; charset=utf-8")
             elif path == "/api/health":
                 self._json({"ok": True, "ocr": bool(os.environ.get("ZHIPU_API_KEY") or os.environ.get("GLM_API_KEY"))})
             elif path == "/api/stats":
@@ -100,7 +128,9 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         try:
-            if path == "/api/ingest/extract":
+            if path == "/api/ingest/sample":
+                result = ingest_api.sample_bundle()
+            elif path == "/api/ingest/extract":
                 result = ingest_api.extract_document(
                     filename=str(payload.get("filename") or "upload.bin"),
                     content_b64=str(payload.get("content_b64") or ""),
@@ -112,7 +142,13 @@ class Handler(BaseHTTPRequestHandler):
                     payload.get("values") or {},
                 )
             elif path == "/api/ingest/bundle":
-                result = ingest_api.audit_bundle(payload.get("sessions") or {})
+                from datetime import date
+
+                try:
+                    as_of = date.fromisoformat(payload["as_of"]) if payload.get("as_of") else date.today()
+                except (ValueError, TypeError) as exc:
+                    raise IngestError("审核日期应为 YYYY-MM-DD") from exc
+                result = ingest_api.audit_bundle(payload.get("sessions") or {}, as_of=as_of)
             elif path == "/api/ingest/audit":
                 result = ingest_api.audit_uploaded(str(payload.get("session_id") or ""))
             else:

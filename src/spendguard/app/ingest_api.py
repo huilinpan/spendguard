@@ -8,23 +8,31 @@ from __future__ import annotations
 
 import base64
 import binascii
+import hashlib
+import json
+from dataclasses import replace
+from datetime import date
 from typing import Any
 
-from ..ingest.compose import ComposeError, audit_composed, compose_document_set, compose_from_documents, validate_document
+from ..agent.report import coverage_section
+from ..contracts import History
+from ..match.coverage import unexecuted
+from ..ingest import sample
+from ..ingest.compose import (
+    ComposeError, ReferenceConflict, audit_composed, compose_document_set, compose_from_documents, validate_document,
+)
 from ..ingest.draft import build_draft
 from ..ingest.extract import ExtractionService
 from ..ingest.loader import IngestError, load
 from ..ingest.providers import provider_from_env
-from ..ingest.session import STORE, SessionNotFound
-from ..ingest.types import DocType
+from ..ingest.session import STORE, DraftSession, SessionNotFound, field_changed
+from ..ingest.values import _parse_amount, _parse_date, parse_rate
+from ..ingest.types import DocType, Extraction, FieldCandidate
 from ..ingest.verify import downgraded_fields
 
 
 def _provider():
-    provider = provider_from_env()
-    if provider is None:
-        raise IngestError("服务器未配置 OCR 供应商（需要设置 ZHIPU_API_KEY 或 GLM_API_KEY）")
-    return provider
+    return provider_from_env()
 
 
 def _decode(content_b64: str) -> bytes:
@@ -35,7 +43,37 @@ def _decode(content_b64: str) -> bytes:
 
 
 def _session_values(session) -> dict[str, str]:  # noqa: ANN001
+    if session.confirmed is not None:
+        return dict(session.confirmed)
     return {name: (c.value or "") for name, c in session.extraction.fields.items()}
+
+
+def _normalized(name: str, value: str) -> str:
+    if not value.strip():
+        return ""
+    if name in ("amount", "total_amount", "requested_amount"):
+        return f"{_parse_amount(value, name).amount:.2f}"
+    if name == "tax_rate":
+        return str(parse_rate(value))
+    if name in ("signed_on", "issued_on", "submitted_on", "received_on", "created_on", "effective_from", "effective_to"):
+        return _parse_date(value, name).isoformat()
+    return value.strip()
+
+
+def _source(session: DraftSession) -> dict[str, Any]:
+    fields = {}
+    for name, value in (session.confirmed or {}).items():
+        candidate = session.extraction.get(name)
+        original = candidate.value if candidate else None
+        page = candidate.page if candidate and original else None
+        fields[name] = {
+            "original": original, "original_page": page, "confirmed": value,
+            "normalized": _normalized(name, value),
+            "page": page if not field_changed(name, original or "", value) else None,
+        }
+    return {"provider": session.extraction.provider, "read_warning": session.extraction.read_warning,
+            "filename": session.filename, "sha256": session.source_hash, "revision": session.revision,
+            "fields": fields, "changes": list(session.changes)}
 
 
 def extract_document(filename: str, content_b64: str, doc_type: str) -> dict[str, Any]:
@@ -45,25 +83,51 @@ def extract_document(filename: str, content_b64: str, doc_type: str) -> dict[str
         raise IngestError(f"不支持的单据类型：{doc_type}") from exc
 
     content = _decode(content_b64)
-    extraction = ExtractionService(provider=_provider()).extract(content, filename, kind)
     document = load(content, filename)
     preview = "\n".join(p.text for p in document.texts)[:1500] if document.texts else ""
 
+    provider = _provider()
+    if provider is None:
+        extraction = Extraction(kind, {}, "manual", page_count=document.page_count,
+                                notes=("未配置识别模型，请对照原件手工填写并确认。",))
+    else:
+        extraction = ExtractionService(provider=provider).extract(content, filename, kind, document=document)
+    if document.total_pages and document.total_pages > document.page_count:
+        warning = (f"PDF 共 {document.total_pages} 页，仅读取前 {document.page_count} 页。"
+                   f"第 {document.page_count + 1} 页起未读取，请人工核对剩余内容。")
+        extraction = replace(extraction, read_warning=warning)
+    return _draft_response(filename, content, extraction, preview)
+
+
+def sample_bundle() -> dict[str, Any]:
+    drafts = {}
+    for kind, values in sample.DOCUMENTS.items():
+        preview = json.dumps(values, ensure_ascii=False, indent=2)
+        fields = {key: FieldCandidate(value, 1.0) for key, value in values.items()}
+        extraction = Extraction(kind, fields, "sample", notes=("虚构样本，直接载入预设字段，未调用模型。",))
+        drafts[kind.value] = _draft_response(f"demo-{kind.value}.json", preview.encode(), extraction, preview)
+    return {"as_of": sample.AS_OF, "documents": drafts}
+
+
+def _draft_response(filename: str, content: bytes, extraction: Extraction, preview: str) -> dict[str, Any]:
+    kind = extraction.doc_type
     draft = build_draft(extraction)
     session = STORE.create(
         doc_type=kind,
         filename=filename,
-        source_hash="",
+        source_hash=hashlib.sha256(content).hexdigest(),
         extraction=extraction,
         source_preview=preview,
     )
 
     return {
         "session_id": session.sid,
+        "source_hash": session.source_hash,
         "doc_type": kind.value,
         "filename": filename,
         "provider": extraction.provider,
         "notes": list(extraction.notes),
+        "read_warning": extraction.read_warning,
         "downgraded": list(downgraded_fields(extraction)),
         "source_preview": preview,
         "draft": {
@@ -95,10 +159,14 @@ def confirm_document(session_id: str, values: dict[str, str]) -> dict[str, Any]:
     merged.update({k: str(v) for k, v in (values or {}).items()})
 
     validate_document(session.doc_type, merged)
-    STORE.confirm(session_id, merged)
+    try:
+        session = STORE.confirm(session_id, merged, revision=session.revision)
+    except (ValueError, SessionNotFound) as exc:
+        raise IngestError("会话已过期或发生变化，请重新确认") from exc
 
     summary: dict[str, Any] = {
         "ok": True,
+        "revision": session.revision,
         "session_id": session_id,
         "doc_type": session.doc_type.value,
         "fields": len([v for v in merged.values() if v]),
@@ -115,9 +183,12 @@ def confirm_document(session_id: str, values: dict[str, str]) -> dict[str, Any]:
     return summary
 
 
-def audit_bundle(sessions: dict[str, str]) -> dict[str, Any]:
-    """五单齐了才审核。缺哪单就在错误里说清楚。"""
+def audit_bundle(
+    sessions: dict[str, str], *, history: History | None = None, as_of: date | None = None
+) -> dict[str, Any]:
+    """账本只由服务端传入。未接入时保留单据检查，转人工复核。"""
     docs: dict[DocType, dict[str, str]] = {}
+    sources: dict[str, dict[str, Any]] = {}
     for type_name, session_id in (sessions or {}).items():
         try:
             kind = DocType(type_name)
@@ -132,14 +203,49 @@ def audit_bundle(sessions: dict[str, str]) -> dict[str, Any]:
         if session.confirmed is None:
             raise IngestError(f"{type_name} 还没确认字段")
         docs[kind] = session.confirmed
+        sources[kind.value] = _source(session)
 
     missing = [t.value for t in DocType if t not in docs]
     if missing:
         raise IngestError(f"还缺少单据：{', '.join(missing)}")
 
-    ds, history, notes = compose_from_documents(docs, case_id="UP-" + next(iter(sessions.values()))[:6])
-    result = audit_composed(ds, history)
-    result["warnings"] = list(notes)
+    sample_count = sum(src["provider"] == "sample" for src in sources.values())
+    if 0 < sample_count < len(sources):
+        raise IngestError("模拟单据不能和上传单据混用，请重新开始")
+    case_id = "UP-" + sessions[DocType.CONTRACT.value][:6]
+    review_day = as_of or date.today()
+    try:
+        ds, ledger, notes = compose_from_documents(
+            docs, case_id=case_id, history=history, as_of=review_day,
+            source_hashes={k: sources[k.value]["sha256"] for k in docs},
+        )
+    except ComposeError as exc:
+        conflict = isinstance(exc, ReferenceConflict)
+        finding = {
+            "code": "data_invalid", "severity": "block", "disposition": "manual",
+            "field": exc.path if conflict else "document_set", "message": str(exc),
+            "expected": exc.expected if conflict else None, "actual": exc.actual if conflict else None,
+            "clause_no": None,
+        }
+        checks = unexecuted()
+        result = {
+            "coverage": [c.row() for c in checks],
+            "case_id": case_id, "as_of": review_day.isoformat(), "can_pay": False, "disposition": "manual",
+            "expected": [], "actual": ["data_invalid"], "findings": [finding], "evidence": [],
+            "warnings": ["单据组装未完成，尚未执行付款规则。"], "engine_findings": 0,
+            "steps": ["compose"], "report": f"不可付款，请人工复核。{exc}\n\n{coverage_section(checks)}",
+        }
+    else:
+        result = audit_composed(ds, ledger)
+        result["warnings"] = list(notes)
+    result["mode"] = "sample" if sample_count else "uploaded"
+    notices = [f"{s['filename']} · {s['read_warning']}" for s in sources.values() if s["read_warning"]]
+    if sample_count:
+        notices.insert(0, "虚构五单演示，未调用识别模型。")
+    if notices:
+        result["warnings"] = notices + result["warnings"]
+        result["report"] = "\n".join(notices) + "\n\n" + result["report"]
+    result["sources"] = sources
     return result
 
 
@@ -154,7 +260,12 @@ def audit_uploaded(session_id: str) -> dict[str, Any]:
 
     ds, history, notes = compose_document_set(session.confirmed, case_id=f"UP-{session.sid[:6]}")
     result = audit_composed(ds, history)
+    result["mode"] = "demo"
+    result["report"] = "仅供演示，已模拟其余四单。\n" + result["report"]
     result["warnings"] = list(notes)
+    if session.extraction.read_warning:
+        result["warnings"].insert(0, session.extraction.read_warning)
+        result["report"] = session.extraction.read_warning + "\n" + result["report"]
     return result
 
 
@@ -179,4 +290,5 @@ __all__ = [
     "confirm_document",
     "extract_document",
     "get_session",
+    "sample_bundle",
 ]
