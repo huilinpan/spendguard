@@ -16,7 +16,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from ..ingest.loader import IngestError
 from . import api, http_models as schema, ingest_api
 from .pages import PAGES, STATIC, render_page
-from . import jobs
+from . import jobs, ledger
 from .workspace import COOKIE_TTL, Database, Workspace, WorkspaceError
 
 MAX_BODY = 25 * 1024 * 1024
@@ -145,6 +145,26 @@ def workspace(space: Space):
     return {**space.status(), "ocr": _ocr(), "reports": space.recent()}
 
 
+@router.get("/ledger", tags=["企业账本"], summary="查看当前账本或指定版本")
+def get_ledger(space: Space, version: int | None = None):
+    return ledger.view(ledger.read(space, version))
+
+
+@router.post("/ledger/preview", tags=["企业账本"], summary="校验全量 CSV，不保存")
+def preview_ledger(body: ledger.Import, space: Space):
+    return ledger.import_csv(space, body, preview=True)
+
+
+@router.post("/ledger", tags=["企业账本"], summary="按版本提交完整账本")
+def save_ledger(body: ledger.Import, space: Space):
+    return ledger.import_csv(space, body)
+
+
+@router.post("/ledger/reserve/{report_id}", tags=["企业账本"], summary="基于今日审核报告登记在途，不执行付款")
+def reserve_ledger(report_id: str, space: Space):
+    return ledger.reserve(space, report_id)
+
+
 @router.get("/reports/{report_id}", tags=["企业工作区"], summary="读取当前企业的历史报告",
             response_model=schema.Report)
 def report(report_id: str, space: Space):
@@ -231,7 +251,8 @@ def confirm(body: schema.Confirmation, space: Space):
 @router.post("/ingest/bundle", tags=["五单审核"], summary="审核五份已确认单据，企业账户自动归档",
              response_model=schema.BundleResult)
 def bundle(body: schema.Bundle, space: Space):
-    result = ingest_api.audit_bundle(body.sessions, as_of=body.as_of, store=space)
+    result = ingest_api.audit_bundle(body.sessions, as_of=body.as_of, store=space,
+                                     scenario=body.demo_history)
     schema.Report.model_validate(result)
     return {**result, "report_id": space.archive(result)}
 
@@ -255,7 +276,7 @@ def _pages(app: FastAPI):
 
     for path in (*PAGES, "/index.html", "/ingest.html"):
         app.add_api_route(path, page, include_in_schema=False)
-    for path in ("/site.css", "/coverage.js", "/workspace.js"):
+    for path in ("/site.css", "/coverage.js", "/workspace.js", "/ledger.js"):
         app.add_api_route(path, asset, include_in_schema=False)
 
 
@@ -275,7 +296,7 @@ def create_app(database: Database | None = None) -> FastAPI:
                 app.state.database.close()
 
     app = FastAPI(
-        title="SpendGuard 采购付款审核", version="0.8.0", lifespan=lifespan, redoc_url=None,
+        title="SpendGuard 采购付款审核", version="0.9.0", lifespan=lifespan, redoc_url=None,
         description="先载入模拟五单，再逐份确认并审核。请保持同一浏览器会话。"
                     "企业审核会保存报告，访客不归档。测试时仅使用虚构数据。",
         swagger_ui_parameters={"validatorUrl": None},

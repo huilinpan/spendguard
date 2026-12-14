@@ -102,6 +102,7 @@ async function refreshWorkspace() {
     $('ocrPolicy').textContent = info.ocr
       ? '自动识别会将图片或文本发送至智谱。按整份文件预扣页数，失败不返还。PDF 最多读取前 4 页。请先脱敏。'
       : '未配置模型，请对照原件填写。';
+    $('book').hidden = !company || !$('demoOptions').hidden;
     $('jobPanel').hidden = !company;
     updateBackground();
     if (company) refreshJobs();

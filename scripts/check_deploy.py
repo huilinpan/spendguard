@@ -37,6 +37,7 @@ def main(argv: list[str]) -> int:
         paths = schema["paths"]
         ok = code == 200 and all(
             method in paths.get(path, {}) for path, method in [
+                ("/api/ledger", "get"), ("/api/ledger", "post"),
                 ("/api/ingest/jobs", "get"), ("/api/ingest/jobs", "post"),
                 ("/api/ingest/bundle", "post"), ("/api/ingest/extract", "post"),
                 ("/api/workspace", "get"), ("/api/reports/{report_id}", "get"),

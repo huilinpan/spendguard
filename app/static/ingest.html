@@ -60,6 +60,15 @@
   .source-table td{vertical-align:top;white-space:pre-wrap}
   @media(max-width:640px){.source-table{min-width:610px}.source-data{overflow:auto}}
   @media(max-width:640px){main{padding:10px}.card{padding:10px}td,th{padding:5px 3px}.bar{position:static}}
+  #book summary{color:#87baff;font-size:15px}
+  #book input,#book button,#book a{margin:5px 6px 5px 0;max-width:100%}
+  #book a{color:#87baff;text-decoration:underline;cursor:pointer}
+  .bookTable{max-height:260px;overflow:auto;white-space:nowrap}
+  .bookTable th{position:sticky;top:0;background:#161e2b}
+  .bookNumbers{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px}
+  .bookNumbers div{background:#111722;border-radius:8px;padding:10px;overflow-wrap:anywhere}
+  .bookNumbers strong{display:block;margin-top:4px;font-size:16px;font-variant-numeric:tabular-nums}
+  #bookMsg{overflow-wrap:anywhere}
 </style>
 <style>
   .space-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -110,13 +119,37 @@
     <p id="privacy" class="note"></p>
     <details id="archive" hidden><summary>最近审核</summary><div id="reportList"></div></details>
   </div>
+  <details id="book" class="card" hidden>
+    <summary>企业付款账本 · <span id="bookStatus">点击查看</span></summary>
+    <p class="note">按企业导入截至指定日期的全部人民币付款记录。仅使用脱敏材料。版本长期保存，已有记录只能从在途转为已付。</p>
+    <button id="bookRead">刷新当前版</button>
+    <label>历史版本 <input id="bookVersion" type="number" min="1" style="width:6em"></label>
+    <button id="bookHistory">回看</button>
+    <div id="bookRows"></div>
+    <hr>
+    <h3>导入新版本</h3>
+    <p class="note">UTF-8 CSV，每笔申请一行。日期用 YYYY-MM-DD，状态填已付或在途，金额单位为元。首次确认无付款记录时仅保留表头。</p>
+    <a download="付款账本.csv" id="bookTemplate">下载 CSV 模板</a>
+    <label>截止日 <input type="date" id="bookDate"></label>
+    <input type="file" id="bookFile" accept=".csv">
+    <p><label><input type="checkbox" id="bookComplete"> 我已核实这是企业截至当日的完整账本，包含全部已付和在途申请</label></p>
+    <button id="bookPreview">校验并预览</button>
+    <div id="bookDraft"></div>
+    <button id="bookSave" class="primary" hidden>确认保存新版本</button>
+    <p id="bookMsg" role="status"></p>
+  </details>
   <dialog id="saved"><div class="space-row"><b id="savedTitle">历史报告</b><button id="closeReport">关闭</button></div>
     <div id="savedBody"></div>
   </dialog>
-  <p class="note">仅支持人民币采购。五份单据分别确认，金额、供应商和数量按各单原值核对。当前未接历史账本，审核结果需人工复核。请使用脱敏样本。</p>
+  <p class="note">仅支持人民币采购。五份单据分别确认，金额、供应商和数量按各单原值核对。企业上传单据按审核日匹配账本，未提供当日账本时转人工复核。请使用脱敏样本。</p>
   <div class="card">
     <button id="sample" class="primary">载入模拟五单</button>
     <span class="note">无需密钥 · 订购 10 台，实收 8 台。逐份确认后审核，再把实收改为 10 台复核。</span>
+    <label id="demoOptions" hidden>模拟账本
+      <select id="demoHistory"><option value="missing">未提供</option><option value="empty">已核实为空</option>
+      <option value="paid">同号发票已付 1,000 元</option><option value="in_flight">同号发票在途 1,000 元</option></select>
+      <span class="note">仅用于模拟五单，不写入企业账本</span>
+    </label>
     <p class="note" id="mode"></p>
   </div>
   <div class="card" id="batchCard">
@@ -398,6 +431,7 @@ function updateStates() {
   $('audit').disabled = done !== TYPES.length;
 }
 
+$('demoHistory').onchange = () => invalidate();
 $('audit').addEventListener('click', async () => {
   const current = version;
   const sessions = {};
@@ -406,7 +440,7 @@ $('audit').addEventListener('click', async () => {
   try {
     const resp = await fetch('/api/ingest/bundle', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({sessions, as_of: $('asOf').value}),
+      body: JSON.stringify({sessions, demo_history: $('demoHistory').value, as_of: $('asOf').value}),
     });
     const data = await resp.json();
     if (!resp.ok) throw new Error(data.error || '审核失败');
@@ -459,6 +493,7 @@ function renderResult(audit, target = $('result')) {
     </div>
     ${rows ? `<table><thead><tr><th>异常码</th><th>字段</th><th>说明</th></tr></thead><tbody>${rows}</tbody></table>` : ''}
     <ul>${warnings}</ul>
+    ${ledgerMarkup(audit)}
     ${coverageMarkup(audit.coverage)}
     <h2>字段来源与修改记录</h2>${sources}
     <details><summary>审核报告</summary><pre>${esc(audit.report)}</pre></details>
@@ -466,7 +501,7 @@ function renderResult(audit, target = $('result')) {
 }
 $('sample').onclick = async () => {
   $('sample').disabled = true;
-  const uploads = document.querySelectorAll('input[type=file]');
+  const uploads = document.querySelectorAll('#batchCard input[type=file], #cards input[type=file]');
   uploads.forEach(el => el.disabled = true);
   try {
     const response = await fetch('/api/ingest/sample', {method: 'POST'});
@@ -479,6 +514,8 @@ $('sample').onclick = async () => {
       renderFields(type, draft);
     }
     $('terms').value = '验收后全额';
+    $('demoOptions').hidden = false;
+    $('book').hidden = true;
     $('batchCard').hidden = true;
     uploads.forEach(el => el.hidden = true);
     $('mode').textContent = '模拟演示中 · 预设字段可修改，点击“重来”恢复文件上传。';
@@ -497,6 +534,7 @@ if (new URLSearchParams(location.search).get('sample') === '1') {
   $('sample').click();
 }
 </script>
+<script src="/ledger.js"></script>
 <script src="/workspace.js"></script>
 </body>
 </html>

@@ -34,7 +34,8 @@ def test_openapi_and_pages(live_app):
     assert spec["info"]["title"].startswith("SpendGuard")
     paths = spec["paths"]
     assert set(paths["/api/ingest/jobs"]) == {"get", "post"}
-    assert len(paths) == 19 and all(path.startswith("/api/") for path in paths)
+    assert set(paths["/api/ledger"]) == {"get", "post"}
+    assert len(paths) == 22 and all(path.startswith("/api/") for path in paths)
     upload = paths["/api/ingest/extract"]["post"]
     assert set(upload["responses"]) >= {"200", "400", "413", "429", "502"}
     assert "422" not in upload["responses"]

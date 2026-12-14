@@ -34,6 +34,7 @@ class Confirmation(SessionRef):
 
 
 class Bundle(BaseModel):
+    demo_history: Literal["missing", "empty", "paid", "in_flight"] = "missing"
     sessions: dict[DocType, str] = Field(description="五种单据类型到对应会话 ID 的映射")
     as_of: date | None = Field(None, description="审核日期，省略时使用服务端当日")
 

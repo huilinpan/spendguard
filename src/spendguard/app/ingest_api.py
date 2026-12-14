@@ -193,7 +193,8 @@ def confirm_document(session_id: str, values: dict[str, str], *, store=None, rev
 
 
 def audit_bundle(
-    sessions: dict[str, str], *, store=None, history: History | None = None, as_of: date | None = None
+    sessions: dict[str, str], *, store=None, history: History | None = None, as_of: date | None = None,
+    scenario: str = "missing",
 ) -> dict[str, Any]:
     """账本只由服务端传入。未接入时保留单据检查，转人工复核。"""
     store = STORE if store is None else store
@@ -224,6 +225,12 @@ def audit_bundle(
         raise IngestError("模拟单据不能和上传单据混用，请重新开始")
     case_id = "UP-" + sessions[DocType.CONTRACT.value][:6]
     review_day = as_of or date.today()
+    from . import ledger as books
+    snapshot = None
+    if history is None and isinstance(store, Workspace):
+        snapshot = books.snapshot(store, bool(sample_count), scenario, review_day)
+        rev, cutoff, raw = snapshot
+        history = raw if cutoff == review_day.isoformat() else History(available=False)
     try:
         ds, ledger, notes = compose_from_documents(
             docs, case_id=case_id, history=history, as_of=review_day,
@@ -248,6 +255,13 @@ def audit_bundle(
     else:
         result = audit_composed(ds, ledger)
         result["warnings"] = list(notes)
+        if snapshot is not None:
+            result["ledger"] = books.summary(ds, ledger, rev, cutoff, bool(sample_count))
+            if cutoff and not ledger.available:
+                result["warnings"].append(f"账本截止日 {cutoff} 与审核日不一致，本次未使用该账本。")
+            if ledger.available:
+                label = "模拟账本" if sample_count else f"企业账本 v{rev}"
+                result["report"] = f"{label} · 截止 {cutoff} · 共 {len(ledger.records)} 笔\n" + result["report"]
     result["mode"] = "sample" if sample_count else "uploaded"
     notices = [f"{s['filename']} · {s['read_warning']}" for s in sources.values() if s["read_warning"]]
     if sample_count:

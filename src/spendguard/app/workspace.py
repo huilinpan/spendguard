@@ -85,8 +85,9 @@ class Database:
             self._lock = threading.Lock()
             self._memory = sqlite3.connect(":memory:", check_same_thread=False)
         from .jobs import DDL
+        from .ledger import DDL as ledger_sql
         with self.transaction() as query:
-            for sql in _SCHEMA + DDL:
+            for sql in _SCHEMA + DDL + (ledger_sql,):
                 query(sql)
 
     def close(self):
