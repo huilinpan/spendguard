@@ -1,6 +1,6 @@
 const bookApi = '/api/ledger';
 const bookHeader = '合同号,申请号,发票号,供应商,日期,状态,金额';
-const bookToday = new Date().toISOString().slice(0,10);
+let bookToday = $('asOf').value;
 $('bookTemplate').href = 'data:text/csv;charset=utf-8,' + encodeURIComponent('\ufeff' + bookHeader + '\r\n');
 $('bookDate').value = $('bookDate').max = bookToday;
 let currentBook = null, proposedBook = null, bookSeq = 0;

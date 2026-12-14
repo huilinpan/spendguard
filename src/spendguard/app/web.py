@@ -6,6 +6,7 @@ import logging
 import os
 import secrets
 from contextlib import asynccontextmanager
+from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
@@ -142,7 +143,8 @@ def narrative(case_id: str):
 @router.get("/workspace", tags=["企业工作区"], summary="查看当前账户、额度和最近报告",
             response_model=schema.WorkspaceInfo)
 def workspace(space: Space):
-    return {**space.status(), "ocr": _ocr(), "reports": space.recent()}
+    return {**space.status(), "ocr": _ocr(), "reports": space.recent(),
+            "audit_day": date.today().isoformat()}
 
 
 @router.get("/ledger", tags=["企业账本"], summary="查看当前账本或指定版本")
@@ -296,7 +298,7 @@ def create_app(database: Database | None = None) -> FastAPI:
                 app.state.database.close()
 
     app = FastAPI(
-        title="SpendGuard 采购付款审核", version="0.9.0", lifespan=lifespan, redoc_url=None,
+        title="SpendGuard 采购付款审核", version="0.9.1", lifespan=lifespan, redoc_url=None,
         description="先载入模拟五单，再逐份确认并审核。请保持同一浏览器会话。"
                     "企业审核会保存报告，访客不归档。测试时仅使用虚构数据。",
         swagger_ui_parameters={"validatorUrl": None},

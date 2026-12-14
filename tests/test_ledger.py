@@ -126,6 +126,14 @@ def test_concurrent_reservation(company):
     race(company)
 
 
+def test_service_calendar(http):
+    browser = http[1]()
+    assert browser("workspace")["audit_day"] == date.today().isoformat()
+    tomorrow = (date.today() + timedelta(days=1)).isoformat()
+    with pytest.raises(WorkspaceError, match="截止日"):
+        ledger.parse(body().model_copy(update={"as_of": tomorrow}))
+
+
 def test_guest_denied(http):
     client = http[1]()
     with pytest.raises(HTTPError) as err:

@@ -75,6 +75,7 @@ class WorkspaceInfo(BaseModel):
     limit: int
     remaining: int
     day: str
+    audit_day: date = Field(description="审核与登记在途使用的服务端日历日")
     reports: list[Record]
 
 

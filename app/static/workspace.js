@@ -86,6 +86,14 @@ async function refreshWorkspace() {
     const info = await workspaceAPI('/api/workspace');
     if (sequence !== workspaceRequest) return;
     const company = info.company;
+    if (info.audit_day) {
+      bookToday = info.audit_day;
+      $('bookDate').max = bookToday;
+      if (!initialized) {
+        $('bookDate').value = bookToday;
+        if (!version && $('demoOptions').hidden) $('asOf').value = bookToday;
+      }
+    }
     $('spaceName').textContent = company || '访客演示';
     $('loginOpen').hidden = Boolean(company) || !info.accounts;
     $('registerOpen').hidden = Boolean(company) || !info.signup;

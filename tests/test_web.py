@@ -23,7 +23,7 @@ def fetch(base, path, body=None, **headers):
 def test_openapi_and_pages(live_app):
     _, base = live_app
     for path in ["/", "/index.html", "/ingest", "/ingest.html", "/installment", "/evidence",
-                 "/workspace.js", "/coverage.js", "/site.css", "/docs"]:
+                 "/ledger.js", "/workspace.js", "/coverage.js", "/site.css", "/docs"]:
         status, headers, data = fetch(base, path)
         assert status == 200 and data
         assert headers["Cache-Control"] == "no-store"
