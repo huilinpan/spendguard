@@ -6,14 +6,14 @@ from spendguard.app.pages import PAGES, ROOT, render_page
 
 
 def test_public_navigation():
-    assert set(PAGES) == {"/", "/ingest", "/installment", "/evidence"}
+    assert set(PAGES) == {"/", "/ingest", "/installment", "/evidence", "/contract-demo", "/evaluation", "/cases"}
     for path in PAGES:
         html = render_page(path).decode()
-        assert html.count('aria-current="page"') == 1
+        assert html.count('aria-current="page"') == 2  # desktop and mobile menus
         assert f'href="{path}" aria-current="page"' in html
         assert 'href="/site.css"' in html
         assert all(f'href="{url}"' in html for url in PAGES)
-    assert 'href="/ingest?sample=1"' in render_page("/").decode()
+    assert 'href="/ingest?book=empty"' in render_page("/").decode()
 
 
 def test_installment_replay():

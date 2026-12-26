@@ -1,0 +1,172 @@
+{
+  "rows": [
+    {
+      "id": "P4-16",
+      "family": "G02",
+      "decision": "sufficient",
+      "full": true,
+      "correct": true,
+      "first": true,
+      "seen": 1,
+      "total": 1,
+      "refs": 1,
+      "corrections": 0,
+      "requests": 4,
+      "ms": 3112
+    },
+    {
+      "id": "P4-24",
+      "family": "G04",
+      "decision": "insufficient",
+      "full": true,
+      "correct": true,
+      "first": false,
+      "seen": 1,
+      "total": 1,
+      "refs": 0,
+      "corrections": 1,
+      "requests": 5,
+      "ms": 2661
+    },
+    {
+      "id": "P4-05",
+      "family": "G02",
+      "decision": "contradicted",
+      "full": true,
+      "correct": true,
+      "first": true,
+      "seen": 1,
+      "total": 1,
+      "refs": 1,
+      "corrections": 0,
+      "requests": 4,
+      "ms": 2614
+    },
+    {
+      "id": "P4-17",
+      "family": "G04",
+      "decision": "sufficient",
+      "full": true,
+      "correct": true,
+      "first": true,
+      "seen": 1,
+      "total": 1,
+      "refs": 1,
+      "corrections": 0,
+      "requests": 4,
+      "ms": 1843
+    },
+    {
+      "id": "P4-28",
+      "family": "G02",
+      "decision": "insufficient",
+      "full": true,
+      "correct": true,
+      "first": false,
+      "seen": 1,
+      "total": 1,
+      "refs": 0,
+      "corrections": 1,
+      "requests": 5,
+      "ms": 2194
+    },
+    {
+      "id": "P4-35",
+      "family": "G04",
+      "decision": "contradicted",
+      "full": true,
+      "correct": true,
+      "first": true,
+      "seen": 1,
+      "total": 1,
+      "refs": 1,
+      "corrections": 0,
+      "requests": 4,
+      "ms": 2015
+    },
+    {
+      "id": "P4-15",
+      "family": "G08",
+      "decision": "insufficient",
+      "full": true,
+      "correct": true,
+      "first": true,
+      "seen": 2,
+      "total": 2,
+      "refs": 0,
+      "corrections": 0,
+      "requests": 5,
+      "ms": 3648
+    },
+    {
+      "id": "P4-27",
+      "family": "G08",
+      "decision": "contradicted",
+      "full": true,
+      "correct": true,
+      "first": true,
+      "seen": 2,
+      "total": 2,
+      "refs": 1,
+      "corrections": 0,
+      "requests": 5,
+      "ms": 3514
+    },
+    {
+      "id": "P4-06",
+      "family": "G08",
+      "decision": "sufficient",
+      "full": false,
+      "correct": true,
+      "first": true,
+      "seen": 1,
+      "total": 2,
+      "refs": 1,
+      "corrections": 0,
+      "requests": 4,
+      "ms": 1993
+    }
+  ],
+  "requests": 40,
+  "inputs": 128121,
+  "outputs": 1508,
+  "upper": "0.268306",
+  "estimate": "0.02326404",
+  "stress": [
+    [
+      [
+        36,
+        36
+      ],
+      [
+        22,
+        67
+      ],
+      [
+        20,
+        20
+      ]
+    ],
+    [
+      [
+        36,
+        36
+      ],
+      [
+        12,
+        67
+      ],
+      [
+        20,
+        20
+      ]
+    ]
+  ],
+  "sources": {
+    "p004-real/check.log": "cb275d3c8a109fb1cf153846fca20554648a26d9da4c3d948b476bc1888a35b4",
+    "p004-real/results.csv": "d78f7c5847486c1454ba90910e2709aeaac3c85e02a8a9bf4ea61c005323749c",
+    "p005/demo-data.json": "7c57a4644769ea411e8f8b1cbb5604dc51236d9d87d9ffa76312863586de8e98",
+    "p004-eval/probes.csv": "d911f8ef8107d112763f4120edfe05dcf7e7525308e546cc423d5d2b408e1714",
+    "p005/both.csv": "d9e7afe7010ce6ad87c6922128b72150c3a7e4b080e1240b5802bfd3cb0a460e"
+  }
+}

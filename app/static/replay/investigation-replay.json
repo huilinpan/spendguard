@@ -1,0 +1,710 @@
+{
+  "label": "已录制，仅供演示",
+  "recorded": true,
+  "provider": "scripted-offline",
+  "note": "本地离线脚本运行真实 Agent 工具链后录制；不是实时模型输出，不调用付费 API，不写入企业调查记录。",
+  "generated_by": "scripts/build_a08_replay.py",
+  "scenarios": [
+    {
+      "id": "duplicate-payment",
+      "title": "重复付款风险调查",
+      "question": "这张发票是否存在重复付款风险？",
+      "report": {
+        "case_id": "DEMO-RPT-01",
+        "as_of": "2026-12-01",
+        "ledger_version": 3,
+        "ledger": {
+          "version": 3,
+          "as_of": "2026-12-01",
+          "available": true,
+          "demo": false,
+          "contract": "DEMO-HT-001",
+          "total": "11300.00",
+          "requested": "11300.00",
+          "paid": "0.00",
+          "in_flight": "1000.00",
+          "remaining": "10300.00",
+          "projected": "-1000.00",
+          "count": 1,
+          "enough": false
+        },
+        "note": "合成报告与合成账本，已脱敏"
+      },
+      "answer": {
+        "turn": 1,
+        "question": "这张发票是否存在重复付款风险？",
+        "answer": "在途 1000.00 元；发票 DEMO-INV-001 在 180 天窗口内已有付款记录（在途）；账本额度：剩余 10300.00 元，预计 -1000.00 元（已付 0.00，在途 1000.00）（依据：e2、e5、e7）",
+        "claims": [
+          {
+            "kind": "payment_status",
+            "refs": [
+              "t1-e7"
+            ],
+            "display": "在途 1000.00 元"
+          },
+          {
+            "kind": "finding",
+            "refs": [
+              "t1-e2"
+            ],
+            "display": "发票 DEMO-INV-001 在 180 天窗口内已有付款记录（在途）"
+          },
+          {
+            "kind": "balance",
+            "refs": [
+              "t1-e5"
+            ],
+            "display": "账本额度：剩余 10300.00 元，预计 -1000.00 元（已付 0.00，在途 1000.00）"
+          }
+        ],
+        "evidence": [
+          {
+            "id": "t1-e1",
+            "internal_id": "e1",
+            "kind": "verdict",
+            "locator": "verdict"
+          },
+          {
+            "id": "t1-e2",
+            "internal_id": "e2",
+            "kind": "finding",
+            "locator": "findings/duplicate_payment/payment_request.invoice_nos"
+          },
+          {
+            "id": "t1-e3",
+            "internal_id": "e3",
+            "kind": "finding",
+            "locator": "findings/qty_mismatch/goods_receipt.lines[].qty_accepted"
+          },
+          {
+            "id": "t1-e4",
+            "internal_id": "e4",
+            "kind": "finding",
+            "locator": "findings/cumulative_over_contract/payment_request.requested_amount"
+          },
+          {
+            "id": "t1-e5",
+            "internal_id": "e5",
+            "kind": "quota",
+            "locator": "ledger/quota"
+          },
+          {
+            "id": "t1-e6",
+            "internal_id": "e6",
+            "kind": "payment",
+            "locator": "ledger/v3/p1"
+          },
+          {
+            "id": "t1-e7",
+            "internal_id": "e7",
+            "kind": "payment",
+            "locator": "ledger/v3/p1/status"
+          }
+        ],
+        "gaps": [],
+        "evidence_details": {
+          "t1-e1": {
+            "id": "t1-e1",
+            "turn": 1,
+            "kind": "verdict",
+            "locator": "verdict",
+            "digest": "eed10e9ec07cb91c4bf886df2955f2ce3fa3d561bd70c8f593ac1ac820d4c370"
+          },
+          "t1-e2": {
+            "id": "t1-e2",
+            "turn": 1,
+            "kind": "finding",
+            "locator": "findings/duplicate_payment/payment_request.invoice_nos",
+            "digest": "11076ee1b714aa9729a11c9eba4fbbbd3531aac29270616430958a1bb0d3cc3d",
+            "claims": [
+              "发票 DEMO-INV-001 在 180 天窗口内已有付款记录（在途）"
+            ]
+          },
+          "t1-e3": {
+            "id": "t1-e3",
+            "turn": 1,
+            "kind": "finding",
+            "locator": "findings/qty_mismatch/goods_receipt.lines[].qty_accepted",
+            "digest": "a940863413728ae2edf0f0cf005be4e7f4b92bd3a37a5fc99a955f47d1476e82"
+          },
+          "t1-e4": {
+            "id": "t1-e4",
+            "turn": 1,
+            "kind": "finding",
+            "locator": "findings/cumulative_over_contract/payment_request.requested_amount",
+            "digest": "83a8097845f3ad54c100f30a4d323f30ace0f93a0a2adbb8f032b7543b273cfe"
+          },
+          "t1-e5": {
+            "id": "t1-e5",
+            "turn": 1,
+            "kind": "quota",
+            "locator": "ledger/quota",
+            "digest": "4634d2ca26f825931b9b2ab3c74c07cf4e6d0ebabc29e26a04942431065d74cd",
+            "claims": [
+              "账本额度：剩余 10300.00 元，预计 -1000.00 元（已付 0.00，在途 1000.00）"
+            ]
+          },
+          "t1-e6": {
+            "id": "t1-e6",
+            "turn": 1,
+            "kind": "payment",
+            "locator": "ledger/v3/p1",
+            "digest": "be6ed2aa17e8933c7592b02f9395b998da0c0056f781af75b6c7e492ca8ef1b5"
+          },
+          "t1-e7": {
+            "id": "t1-e7",
+            "turn": 1,
+            "kind": "payment",
+            "locator": "ledger/v3/p1/status",
+            "digest": "02553022c8e3cfc16fce21ea0e93c2a849c03f4a08cfc836d960d0f1f5acfd34",
+            "claims": [
+              "在途 1000.00 元"
+            ]
+          }
+        }
+      },
+      "events": [
+        {
+          "seq": 1,
+          "event": "queued",
+          "data": {
+            "turn": 1,
+            "status": "queued",
+            "seq": 1
+          }
+        },
+        {
+          "seq": 2,
+          "event": "started",
+          "data": {
+            "status": "running",
+            "turn": 1,
+            "seq": 2
+          }
+        },
+        {
+          "seq": 3,
+          "event": "tool_started",
+          "data": {
+            "status": "running",
+            "tool": "inspect_report",
+            "turn": 1,
+            "seq": 3
+          }
+        },
+        {
+          "seq": 4,
+          "event": "tool_finished",
+          "data": {
+            "elapsed_ms": 0,
+            "refs": [
+              "t1-e1",
+              "t1-e2",
+              "t1-e3",
+              "t1-e4",
+              "t1-e5"
+            ],
+            "status": "ok",
+            "tool": "inspect_report",
+            "turn": 1,
+            "seq": 4
+          }
+        },
+        {
+          "seq": 5,
+          "event": "tool_started",
+          "data": {
+            "status": "running",
+            "tool": "lookup_ledger",
+            "turn": 1,
+            "seq": 5
+          }
+        },
+        {
+          "seq": 6,
+          "event": "tool_finished",
+          "data": {
+            "elapsed_ms": 0,
+            "refs": [
+              "t1-e6"
+            ],
+            "status": "ok",
+            "tool": "lookup_ledger",
+            "turn": 1,
+            "seq": 6
+          }
+        },
+        {
+          "seq": 7,
+          "event": "tool_started",
+          "data": {
+            "status": "running",
+            "tool": "trace_payment",
+            "turn": 1,
+            "seq": 7
+          }
+        },
+        {
+          "seq": 8,
+          "event": "tool_finished",
+          "data": {
+            "elapsed_ms": 0,
+            "refs": [
+              "t1-e7"
+            ],
+            "status": "ok",
+            "tool": "trace_payment",
+            "turn": 1,
+            "seq": 8
+          }
+        },
+        {
+          "seq": 9,
+          "event": "completed",
+          "data": {
+            "evidence_ids": [
+              "t1-e1",
+              "t1-e2",
+              "t1-e3",
+              "t1-e4",
+              "t1-e5",
+              "t1-e6",
+              "t1-e7"
+            ],
+            "model_calls": 4,
+            "status": "completed",
+            "tool_calls": 3,
+            "turn": 1,
+            "seq": 9
+          }
+        }
+      ],
+      "evidence": {
+        "t1-e1": {
+          "id": "t1-e1",
+          "turn": 1,
+          "kind": "verdict",
+          "locator": "verdict",
+          "digest": "eed10e9ec07cb91c4bf886df2955f2ce3fa3d561bd70c8f593ac1ac820d4c370"
+        },
+        "t1-e2": {
+          "id": "t1-e2",
+          "turn": 1,
+          "kind": "finding",
+          "locator": "findings/duplicate_payment/payment_request.invoice_nos",
+          "digest": "11076ee1b714aa9729a11c9eba4fbbbd3531aac29270616430958a1bb0d3cc3d",
+          "claims": [
+            "发票 DEMO-INV-001 在 180 天窗口内已有付款记录（在途）"
+          ]
+        },
+        "t1-e3": {
+          "id": "t1-e3",
+          "turn": 1,
+          "kind": "finding",
+          "locator": "findings/qty_mismatch/goods_receipt.lines[].qty_accepted",
+          "digest": "a940863413728ae2edf0f0cf005be4e7f4b92bd3a37a5fc99a955f47d1476e82"
+        },
+        "t1-e4": {
+          "id": "t1-e4",
+          "turn": 1,
+          "kind": "finding",
+          "locator": "findings/cumulative_over_contract/payment_request.requested_amount",
+          "digest": "83a8097845f3ad54c100f30a4d323f30ace0f93a0a2adbb8f032b7543b273cfe"
+        },
+        "t1-e5": {
+          "id": "t1-e5",
+          "turn": 1,
+          "kind": "quota",
+          "locator": "ledger/quota",
+          "digest": "4634d2ca26f825931b9b2ab3c74c07cf4e6d0ebabc29e26a04942431065d74cd",
+          "claims": [
+            "账本额度：剩余 10300.00 元，预计 -1000.00 元（已付 0.00，在途 1000.00）"
+          ]
+        },
+        "t1-e6": {
+          "id": "t1-e6",
+          "turn": 1,
+          "kind": "payment",
+          "locator": "ledger/v3/p1",
+          "digest": "be6ed2aa17e8933c7592b02f9395b998da0c0056f781af75b6c7e492ca8ef1b5"
+        },
+        "t1-e7": {
+          "id": "t1-e7",
+          "turn": 1,
+          "kind": "payment",
+          "locator": "ledger/v3/p1/status",
+          "digest": "02553022c8e3cfc16fce21ea0e93c2a849c03f4a08cfc836d960d0f1f5acfd34",
+          "claims": [
+            "在途 1000.00 元"
+          ]
+        }
+      },
+      "usage": {
+        "model_calls": 4,
+        "tool_calls": 3,
+        "reported_tokens": 160,
+        "note": "录制时假 transport 的已知用量，不代表真实模型计费"
+      },
+      "resumed_from_waiting": false
+    },
+    {
+      "id": "contract-payment",
+      "title": "合同付款条件调查",
+      "question": "当前付款申请是否符合合同约定？",
+      "report": {
+        "case_id": "DEMO-RPT-01",
+        "as_of": "2026-12-01",
+        "ledger_version": 0,
+        "ledger": {
+          "available": false
+        },
+        "note": "合成报告与合成合同，已脱敏"
+      },
+      "answer": {
+        "turn": 1,
+        "question": "当前付款申请是否符合合同约定？",
+        "answer": "合同第 2–3 行（相关片段；已索引 4 块 / 131 字（索引至第 7 行，总行数 8））：第一条 付款条件\n验收合格后 30 日内支付合同尾款；未取得双方签署的验收记录前不得付款。\n（依据：e1）",
+        "claims": [
+          {
+            "kind": "contract_quote",
+            "refs": [
+              "t1-e1"
+            ],
+            "display": "合同第 2–3 行（相关片段；已索引 4 块 / 131 字（索引至第 7 行，总行数 8））：第一条 付款条件\n验收合格后 30 日内支付合同尾款；未取得双方签署的验收记录前不得付款。\n"
+          }
+        ],
+        "evidence": [
+          {
+            "id": "t1-e1",
+            "internal_id": "e1",
+            "kind": "contract",
+            "locator": "contract/c2"
+          }
+        ],
+        "gaps": [],
+        "evidence_details": {
+          "t1-e1": {
+            "id": "t1-e1",
+            "turn": 1,
+            "kind": "contract",
+            "locator": "contract/c2",
+            "digest": "33fc5f642952f78639737d3d33bd26e05f99d0487bd6503ce447472f9e08b796",
+            "excerpt": "第一条 付款条件\n验收合格后 30 日内支付合同尾款；未取得双方签署的验收记录前不得付款。\n",
+            "location": {
+              "page": null,
+              "line_range": [
+                2,
+                3
+              ]
+            },
+            "claims": [
+              "合同第 2–3 行（相关片段；已索引 4 块 / 131 字（索引至第 7 行，总行数 8））：第一条 付款条件\n验收合格后 30 日内支付合同尾款；未取得双方签署的验收记录前不得付款。\n"
+            ]
+          }
+        }
+      },
+      "events": [
+        {
+          "seq": 1,
+          "event": "queued",
+          "data": {
+            "turn": 1,
+            "status": "queued",
+            "seq": 1
+          }
+        },
+        {
+          "seq": 2,
+          "event": "started",
+          "data": {
+            "status": "running",
+            "turn": 1,
+            "seq": 2
+          }
+        },
+        {
+          "seq": 3,
+          "event": "tool_started",
+          "data": {
+            "status": "running",
+            "tool": "search_contract",
+            "turn": 1,
+            "seq": 3
+          }
+        },
+        {
+          "seq": 4,
+          "event": "tool_finished",
+          "data": {
+            "elapsed_ms": 0,
+            "refs": [],
+            "status": "ok",
+            "tool": "search_contract",
+            "turn": 1,
+            "seq": 4
+          }
+        },
+        {
+          "seq": 5,
+          "event": "tool_started",
+          "data": {
+            "status": "running",
+            "tool": "fetch_clause",
+            "turn": 1,
+            "seq": 5
+          }
+        },
+        {
+          "seq": 6,
+          "event": "tool_finished",
+          "data": {
+            "elapsed_ms": 0,
+            "refs": [
+              "t1-e1"
+            ],
+            "status": "ok",
+            "tool": "fetch_clause",
+            "turn": 1,
+            "seq": 6
+          }
+        },
+        {
+          "seq": 7,
+          "event": "completed",
+          "data": {
+            "evidence_ids": [
+              "t1-e1"
+            ],
+            "model_calls": 3,
+            "status": "completed",
+            "tool_calls": 2,
+            "turn": 1,
+            "seq": 7
+          }
+        }
+      ],
+      "evidence": {
+        "t1-e1": {
+          "id": "t1-e1",
+          "turn": 1,
+          "kind": "contract",
+          "locator": "contract/c2",
+          "digest": "33fc5f642952f78639737d3d33bd26e05f99d0487bd6503ce447472f9e08b796",
+          "excerpt": "第一条 付款条件\n验收合格后 30 日内支付合同尾款；未取得双方签署的验收记录前不得付款。\n",
+          "location": {
+            "page": null,
+            "line_range": [
+              2,
+              3
+            ]
+          },
+          "claims": [
+            "合同第 2–3 行（相关片段；已索引 4 块 / 131 字（索引至第 7 行，总行数 8））：第一条 付款条件\n验收合格后 30 日内支付合同尾款；未取得双方签署的验收记录前不得付款。\n"
+          ]
+        }
+      },
+      "usage": {
+        "model_calls": 3,
+        "tool_calls": 2,
+        "reported_tokens": 120,
+        "note": "录制时假 transport 的已知用量，不代表真实模型计费"
+      },
+      "resumed_from_waiting": false
+    },
+    {
+      "id": "missing-contract-resume",
+      "title": "材料不足与补件恢复",
+      "question": "缺合同：验收合格后多久付款？",
+      "report": {
+        "case_id": "DEMO-RPT-01",
+        "as_of": "2026-12-01",
+        "ledger_version": 0,
+        "ledger": {
+          "available": false
+        },
+        "note": "合成报告与合成合同，已脱敏"
+      },
+      "answer": {
+        "turn": 1,
+        "question": "缺合同：验收合格后多久付款？",
+        "answer": "合同第 2–3 行（相关片段；已索引 4 块 / 131 字（索引至第 7 行，总行数 8））：第一条 付款条件\n验收合格后 30 日内支付合同尾款；未取得双方签署的验收记录前不得付款。\n（依据：e1）",
+        "claims": [
+          {
+            "kind": "contract_quote",
+            "refs": [
+              "t1-e1"
+            ],
+            "display": "合同第 2–3 行（相关片段；已索引 4 块 / 131 字（索引至第 7 行，总行数 8））：第一条 付款条件\n验收合格后 30 日内支付合同尾款；未取得双方签署的验收记录前不得付款。\n"
+          }
+        ],
+        "evidence": [
+          {
+            "id": "t1-e1",
+            "internal_id": "e1",
+            "kind": "contract",
+            "locator": "contract/c2"
+          }
+        ],
+        "gaps": [],
+        "evidence_details": {
+          "t1-e1": {
+            "id": "t1-e1",
+            "turn": 1,
+            "kind": "contract",
+            "locator": "contract/c2",
+            "digest": "33fc5f642952f78639737d3d33bd26e05f99d0487bd6503ce447472f9e08b796",
+            "excerpt": "第一条 付款条件\n验收合格后 30 日内支付合同尾款；未取得双方签署的验收记录前不得付款。\n",
+            "location": {
+              "page": null,
+              "line_range": [
+                2,
+                3
+              ]
+            },
+            "claims": [
+              "合同第 2–3 行（相关片段；已索引 4 块 / 131 字（索引至第 7 行，总行数 8））：第一条 付款条件\n验收合格后 30 日内支付合同尾款；未取得双方签署的验收记录前不得付款。\n"
+            ]
+          }
+        }
+      },
+      "events": [
+        {
+          "seq": 1,
+          "event": "queued",
+          "data": {
+            "turn": 1,
+            "status": "queued",
+            "seq": 1
+          }
+        },
+        {
+          "seq": 2,
+          "event": "started",
+          "data": {
+            "status": "running",
+            "turn": 1,
+            "seq": 2
+          }
+        },
+        {
+          "seq": 3,
+          "event": "waiting_input",
+          "data": {
+            "evidence_ids": [],
+            "model_calls": 1,
+            "status": "waiting_input",
+            "tool_calls": 0,
+            "turn": 1,
+            "seq": 3
+          }
+        },
+        {
+          "seq": 4,
+          "event": "queued",
+          "data": {
+            "turn": 1,
+            "status": "queued",
+            "resumed": true,
+            "seq": 4
+          }
+        },
+        {
+          "seq": 5,
+          "event": "started",
+          "data": {
+            "status": "running",
+            "turn": 1,
+            "seq": 5
+          }
+        },
+        {
+          "seq": 6,
+          "event": "tool_started",
+          "data": {
+            "status": "running",
+            "tool": "search_contract",
+            "turn": 1,
+            "seq": 6
+          }
+        },
+        {
+          "seq": 7,
+          "event": "tool_finished",
+          "data": {
+            "elapsed_ms": 0,
+            "refs": [],
+            "status": "ok",
+            "tool": "search_contract",
+            "turn": 1,
+            "seq": 7
+          }
+        },
+        {
+          "seq": 8,
+          "event": "tool_started",
+          "data": {
+            "status": "running",
+            "tool": "fetch_clause",
+            "turn": 1,
+            "seq": 8
+          }
+        },
+        {
+          "seq": 9,
+          "event": "tool_finished",
+          "data": {
+            "elapsed_ms": 0,
+            "refs": [
+              "t1-e1"
+            ],
+            "status": "ok",
+            "tool": "fetch_clause",
+            "turn": 1,
+            "seq": 9
+          }
+        },
+        {
+          "seq": 10,
+          "event": "completed",
+          "data": {
+            "evidence_ids": [
+              "t1-e1"
+            ],
+            "model_calls": 3,
+            "status": "completed",
+            "tool_calls": 2,
+            "turn": 1,
+            "seq": 10
+          }
+        }
+      ],
+      "evidence": {
+        "t1-e1": {
+          "id": "t1-e1",
+          "turn": 1,
+          "kind": "contract",
+          "locator": "contract/c2",
+          "digest": "33fc5f642952f78639737d3d33bd26e05f99d0487bd6503ce447472f9e08b796",
+          "excerpt": "第一条 付款条件\n验收合格后 30 日内支付合同尾款；未取得双方签署的验收记录前不得付款。\n",
+          "location": {
+            "page": null,
+            "line_range": [
+              2,
+              3
+            ]
+          },
+          "claims": [
+            "合同第 2–3 行（相关片段；已索引 4 块 / 131 字（索引至第 7 行，总行数 8））：第一条 付款条件\n验收合格后 30 日内支付合同尾款；未取得双方签署的验收记录前不得付款。\n"
+          ]
+        }
+      },
+      "usage": {
+        "model_calls": 4,
+        "tool_calls": 2,
+        "reported_tokens": 160,
+        "note": "录制时假 transport 的已知用量，不代表真实模型计费"
+      },
+      "resumed_from_waiting": true
+    }
+  ]
+}

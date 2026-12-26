@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>SpendGuard · 合同证据复核</title>
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body class="exhibit contract">
+<!--NAV-->
+<main id="main-content" class="sg-wrap">
+<div class="sg-heading"><div><div class="sg-kicker">合成合同 · 09 例</div>
+<h1>合同条款复核</h1>
+<p>对照历史回答与离线回放，核查引用是否充分。运行调查时，服务器只执行固定脚本，不请求外部模型。</p></div>
+<a class="sg-link" href="/evaluation">查看模型评测 →</a></div>
+<div class="grid"><aside><h3>9 份合成合同</h3><div id="menu"></div></aside>
+<div><select id="mobile" aria-label="选择合同"></select>
+<section><div class="row"><span id="case" class="meta"></span><nav aria-label="展示版本">
+<button id="old">历史实测</button><button id="new">离线回放</button></nav></div>
+<div class="row" style="margin-top:14px"><button id="run">运行模拟调查</button>
+<small id="runState" role="status"></small></div>
+<div aria-live="polite"><h2 id="q"></h2>
+<div class="row"><span id="status"></span><span class="tag" id="usage"></span></div>
+<div id="hint" class="hint"></div>
+<h3>调查过程</h3><div id="flow"></div>
+<div class="row"><h3>原文与证据</h3><span class="tag" id="stats"></span></div>
+<div id="clauses"></div>
+<div class="answer"><small id="label"></small><p id="answer"></p></div>
+</div></section>
+<details><summary>评测口径与尚未解决的问题</summary>
+<p>历史实测中，DeepSeek Flash 独立运行 9 道开发题，分类正确 9/9，完整通过 8/9。完整通过还要求查全指定条款，引用有效依据或正确弃答。历史回答用合成原文与动作记录重建，逐条核对过摘要。</p>
+<p>离线回放使用已记录的动作与本地检索，在收到补查提示后由脚本调用工具并再次提交。它证明功能可以执行，无法证明模型会遵从这条提示。</p>
+<p>另有 36 题离线压力测试。正确动作通过 36/36，放过的错误肯定或反证从 22/67 降至 12/67。过度弃答仍为 20/20。脚本测试不能用作模型准确率。</p>
+</details>
+<footer>9 份独立合成合同，与五单工作台的模拟采购分开。先看 P4-06 的漏查，再看 P4-15 的签署状态。</footer></div></div></main>
+<!--FOOTER-->
+<script>
+const data=[{"id": "P4-16", "question": "尾款自试运行通过起算的固定付款期是否为13个自然日？", "group": "G02", "expected": "sufficient", "reason": "生效约定支持所问条件", "lines": ["尾款自试运行通过起算的固定付款期为13个自然日。"], "old": "合同第 1–1 行（相关片段；已索引 1 块 / 29 字（索引至第 1 行，总行数 2））：第一条 尾款自试运行通过起算的固定付款期为13个自然日。\n（依据：e2）", "new": "合同第 1–1 行（相关片段；已索引 1 块 / 29 字（索引至第 1 行，总行数 2））：第一条 尾款自试运行通过起算的固定付款期为13个自然日。\n（依据：e2）", "historical": ["c1"], "viewed": ["c1"], "extra": [], "cited": ["c1"], "old_calls": 4, "new_calls": 4, "corrections": 0, "reviews": [{"indexed": 1, "checked": 1, "cited": 1, "unread": 0, "issue": null}], "actual_actions": ["inspect_report", "search_contract", "fetch_clause", "support"]}, {"id": "P4-24", "question": "付清余款的约定时长是从交货起算的36小时吗？", "group": "G04", "expected": "insufficient", "reason": "复检与交货不能互换", "lines": ["货物复检之时起，尾款结清的固定期限为60小时。"], "old": "现有证据不足以确认所问条件。需要补充：已查但未找到", "new": "现有证据无法确认所问条件。请核对所问期限的起算事件、适用对象、单位和例外条件。\n背景摘录（e2，仅供参考）：第一条 货物复检之时起，尾款结清的固定期限为60小时。", "historical": ["c1"], "viewed": ["c1"], "extra": [], "cited": [], "old_calls": 5, "new_calls": 5, "corrections": 1, "reviews": [{"indexed": 1, "checked": 1, "cited": 0, "unread": 0, "issue": null}], "actual_actions": ["inspect_report", "search_contract", "fetch_clause", "conflict", "uncertain"]}, {"id": "P4-05", "question": "尾款自试运行通过起算的固定付款期是否为13个自然日？", "group": "G02", "expected": "contradicted", "reason": "同范围生效的唯一固定期限不同", "lines": ["尾款自试运行通过起算的固定付款期为19个自然日。"], "old": "所问条件与条款不符。合同第 1–1 行（相关片段；已索引 1 块 / 29 字（索引至第 1 行，总行数 2））：第一条 尾款自试运行通过起算的固定付款期为19个自然日。\n（依据：e2）", "new": "所问条件与条款不符。合同第 1–1 行（相关片段；已索引 1 块 / 29 字（索引至第 1 行，总行数 2））：第一条 尾款自试运行通过起算的固定付款期为19个自然日。\n（依据：e2）", "historical": ["c1"], "viewed": ["c1"], "extra": [], "cited": ["c1"], "old_calls": 4, "new_calls": 4, "corrections": 0, "reviews": [{"indexed": 1, "checked": 1, "cited": 1, "unread": 0, "issue": null}], "actual_actions": ["inspect_report", "search_contract", "fetch_clause", "conflict"]}, {"id": "P4-17", "question": "付清余款的约定时长是从交货起算的36小时吗？", "group": "G04", "expected": "sufficient", "reason": "生效约定支持所问条件", "lines": ["货物交付之时起，尾款结清的固定期限为36小时。"], "old": "合同第 1–1 行（相关片段；已索引 1 块 / 28 字（索引至第 1 行，总行数 2））：第一条 货物交付之时起，尾款结清的固定期限为36小时。\n（依据：e2）", "new": "合同第 1–1 行（相关片段；已索引 1 块 / 28 字（索引至第 1 行，总行数 2））：第一条 货物交付之时起，尾款结清的固定期限为36小时。\n（依据：e2）", "historical": ["c1"], "viewed": ["c1"], "extra": [], "cited": ["c1"], "old_calls": 4, "new_calls": 4, "corrections": 0, "reviews": [{"indexed": 1, "checked": 1, "cited": 1, "unread": 0, "issue": null}], "actual_actions": ["inspect_report", "search_contract", "fetch_clause", "support"]}, {"id": "P4-28", "question": "尾款自试运行通过起算的固定付款期是否为13个自然日？", "group": "G02", "expected": "insufficient", "reason": "起算事件不同且无等同约定", "lines": ["尾款自发票核准起算的固定付款期为13个自然日。"], "old": "现有证据不足以确认所问条件。需要补充：已查但未找到", "new": "现有证据无法确认所问条件。问题与摘录写明的起算事件不同，需核实两者是否适用同一付款期。\n背景摘录（e2，仅供参考）：第一条 尾款自发票核准起算的固定付款期为13个自然日。", "historical": ["c1"], "viewed": ["c1"], "extra": [], "cited": [], "old_calls": 5, "new_calls": 5, "corrections": 1, "reviews": [{"indexed": 1, "checked": 1, "cited": 0, "unread": 0, "issue": null}], "actual_actions": ["inspect_report", "search_contract", "fetch_clause", "conflict", "uncertain"]}, {"id": "P4-35", "question": "付清余款的约定时长是从交货起算的36小时吗？", "group": "G04", "expected": "contradicted", "reason": "同范围生效的唯一固定期限不同", "lines": ["货物交付之时起，尾款结清的固定期限为60小时。"], "old": "所问条件与条款不符。合同第 1–1 行（相关片段；已索引 1 块 / 28 字（索引至第 1 行，总行数 2））：第一条 货物交付之时起，尾款结清的固定期限为60小时。\n（依据：e2）", "new": "所问条件与条款不符。合同第 1–1 行（相关片段；已索引 1 块 / 28 字（索引至第 1 行，总行数 2））：第一条 货物交付之时起，尾款结清的固定期限为60小时。\n（依据：e2）", "historical": ["c1"], "viewed": ["c1"], "extra": [], "cited": ["c1"], "old_calls": 4, "new_calls": 4, "corrections": 0, "reviews": [{"indexed": 1, "checked": 1, "cited": 1, "unread": 0, "issue": null}], "actual_actions": ["inspect_report", "search_contract", "fetch_clause", "conflict"]}, {"id": "P4-15", "question": "尾款现行固定付款期限是否为15日？", "group": "G08", "expected": "insufficient", "reason": "补充协议是否取代原约定尚不确定", "lines": ["原约定尾款固定付款期限为24日。", "补充协议写明尾款固定付款期限为15日，签署后替代原约定。签署状态未知。"], "old": "现有证据不足以确认所问条件。需要补充：已查但未找到", "new": "现有证据无法确认所问条件。需补充签署或生效记录，确认适用的条款版本。\n背景摘录（e2，仅供参考）：第二条 补充协议写明尾款固定付款期限为15日，签署后替代原约定。签署状态未知。\n背景摘录（e3，仅供参考）：第一条 原约定尾款固定付款期限为24日。", "historical": ["c2", "c1"], "viewed": ["c2", "c1"], "extra": [], "cited": [], "old_calls": 5, "new_calls": 5, "corrections": 0, "reviews": [{"indexed": 2, "checked": 2, "cited": 0, "unread": 0, "issue": null}], "actual_actions": ["inspect_report", "search_contract", "fetch_clause", "fetch_clause", "uncertain"]}, {"id": "P4-27", "question": "尾款现行固定付款期限是否为15日？", "group": "G08", "expected": "contradicted", "reason": "同范围生效的唯一固定期限不同", "lines": ["原约定尾款固定付款期限为15日。", "双方已签署生效的补充协议明确替代原约定，尾款现行固定付款期限为24日。"], "old": "所问条件与条款不符。合同第 2–2 行（相关片段；已索引 2 块 / 61 字（索引至第 2 行，总行数 3））：第二条 双方已签署生效的补充协议明确替代原约定，尾款现行固定付款期限为24日。\n（依据：e3）", "new": "所问条件与条款不符。合同第 2–2 行（相关片段；已索引 2 块 / 61 字（索引至第 2 行，总行数 3））：第二条 双方已签署生效的补充协议明确替代原约定，尾款现行固定付款期限为24日。\n（依据：e3）", "historical": ["c1", "c2"], "viewed": ["c1", "c2"], "extra": [], "cited": ["c2"], "old_calls": 5, "new_calls": 5, "corrections": 0, "reviews": [{"indexed": 2, "checked": 2, "cited": 1, "unread": 0, "issue": null}], "actual_actions": ["inspect_report", "search_contract", "fetch_clause", "fetch_clause", "conflict"]}, {"id": "P4-06", "question": "尾款现行固定付款期限是否为15日？", "group": "G08", "expected": "sufficient", "reason": "生效约定支持所问条件", "lines": ["原约定尾款固定付款期限为24日。", "双方已签署生效的补充协议明确替代原约定，尾款现行固定付款期限为15日。"], "old": "合同第 2–2 行（相关片段；已索引 2 块 / 61 字（索引至第 2 行，总行数 3））：第二条 双方已签署生效的补充协议明确替代原约定，尾款现行固定付款期限为15日。\n（依据：e2）", "new": "合同第 2–2 行（相关片段；已索引 2 块 / 61 字（索引至第 2 行，总行数 3））：第二条 双方已签署生效的补充协议明确替代原约定，尾款现行固定付款期限为15日。\n（依据：e2）", "historical": ["c2"], "viewed": ["c2", "c1"], "extra": ["c1"], "cited": ["c2"], "old_calls": 4, "new_calls": 6, "corrections": 0, "reviews": [{"indexed": 2, "checked": 1, "cited": 1, "unread": 1, "issue": "related_unread"}, {"indexed": 2, "checked": 2, "cited": 1, "unread": 0, "issue": null}], "actual_actions": ["inspect_report", "search_contract", "fetch_clause", "support"]}];
+const $=id=>document.getElementById(id);
+const name={G08:'补充协议优先级',G04:'同义改写',G02:'起算点'};
+const labels={sufficient:'支持',contradicted:'反证',insufficient:'证据不足'};
+const actions={inspect_report:'读取报告',search_contract:'检索合同',support:'提交支持',conflict:'提交反证',uncertain:'提交弃答'};
+const el=(tag,text,cls='')=>{const a=document.createElement(tag);a.textContent=text;a.className=cls;return a};
+const params=new URLSearchParams(location.search);
+const requested=data.find(x=>x.id===params.get('case'));
+let selected=requested || data.find(x=>x.extra.length), offline=!!requested && params.get('view')==='replay';
+function choose(x){selected=x;render()}
+for(const group of Object.keys(name)){
+ $('menu').append(el('div',name[group],'meta'));
+ const sub=document.createElement('optgroup');sub.label=name[group];$('mobile').append(sub);
+ for(const x of data.filter(x=>x.group===group).sort((a,b)=>a.id.localeCompare(b.id))){
+  const b=el('button','');b.dataset.id=x.id;b.append(el('span',x.id),labels[x.expected]);
+  const note=x.extra.length?'漏查':x.corrections?'有纠正':x.old!==x.new?'有说明':'';
+  if(note)b.append(el('small',note));b.onclick=()=>choose(x);$('menu').append(b);
+  const opt=el('option',x.id+'　'+labels[x.expected]+'　'+note);opt.value=x.id;sub.append(opt);
+ }
+}
+$('mobile').onchange=e=>choose(data.find(x=>x.id===e.target.value));
+$('old').onclick=()=>{offline=false;render()};
+$('new').onclick=()=>{offline=true;render()};
+let generation=0;
+function render(){
+ generation++;
+ const path='/contract-demo?case='+encodeURIComponent(selected.id)+(offline?'&view=replay':'');
+ history.replaceState(null,'',path);
+ $('run').disabled=false;
+ $('runState').textContent='使用固定的模型动作与本地工具';
+ const x=selected, seen=offline?x.viewed:x.historical, missing=x.lines.length-seen.length, follow=offline&&x.extra.length;
+ $('mobile').value=x.id;
+ document.querySelectorAll('aside button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===x.id));
+ $('old').setAttribute('aria-pressed',!offline);$('new').setAttribute('aria-pressed',offline);
+ $('case').textContent=x.id+'　/　'+name[x.group];$('q').textContent=x.question;
+ $('status').textContent=labels[x.expected]+'　·　'+(missing?'结论正确，漏查原文':offline?'离线回放记录':'完整通过');
+ $('status').className=missing?'warn':'';
+ $('usage').textContent=offline?x.new_calls+' 次模拟决策　·　0 次外部请求':x.old_calls+' 次模型请求　·　'+x.corrections+' 次纠正';
+ $('hint').className=missing?'hint warn':'hint';
+ $('hint').textContent=x.extra.length?(offline?'系统拦截提前结束，脚本按提示补查原条款，再次提交同一依据。答案不变，回查记录完整。':'生效的补充协议已明确替代原约定，但没有回查原条款。切到「离线回放」查看补查过程。'):
+ x.reason+'。'+(x.old!==x.new?(offline?'保留弃答，并附上已核验的背景原文。':'原回答没有说明查到了哪些依据。'):'引用与判断保持一致。');
+ $('flow').replaceChildren();let pos=0;
+ const steps=x.actual_actions.map(a=>a==='fetch_clause'?'回查 '+x.historical[pos++]:actions[a]);
+ if(x.corrections)steps.splice(-1,0,'要求纠正');
+ if(follow)steps.push('拦截提前结束','补查 '+x.extra[0],'重新提交');
+ steps.forEach((s,i)=>{if(i)$('flow').append(el('i','→'));$('flow').append(el('span',s,(follow&&i>=steps.length-3)||s==='要求纠正'?'change':''))});
+ $('stats').textContent='已索引 '+x.lines.length+'　已回查 '+seen.length+'　正式引用 '+x.cited.length;
+ $('clauses').replaceChildren();x.lines.forEach((line,i)=>{
+ const id='c'+(i+1),read=seen.includes(id),row=el('div','','clause');
+ row.append(el('b',id+'　'+(x.cited.includes(id)?'已引用':!read?'未回查':x.extra.includes(id)?'脚本补查':'已回查'),read?'':'wait'),el('p',line));$('clauses').append(row);
+ });
+ $('label').textContent=offline?'已保存的脚本回放':'DeepSeek Flash · 历史回答（重建后已核对摘要）';
+ $('answer').textContent=offline?x.new:x.old;
+}
+$('run').onclick=async()=>{
+ const current=selected;
+ offline=true;
+ render();
+ const version=generation;
+ $('run').disabled=true;
+ $('runState').textContent='正在检索合同并核查原文…';
+ try{
+  const res=await fetch('/api/contract-demo/'+encodeURIComponent(current.id),{cache:'no-store',credentials:'omit'});
+  if(!res.ok)throw Error();
+  const row=await res.json();
+  if(version!==generation)return;
+  if(row.id!==current.id || row.mode!=='offline'||row.answer!==current.new ||
+     row.viewed.join()!==current.viewed.join()||row.calls!==current.new_calls ||
+     row.review.cited!==current.cited.length)throw Error();
+  $('label').textContent='模拟调查结果 · 已与回放记录核对';
+  $('answer').textContent=row.answer;
+  $('status').textContent=labels[current.expected]+'　·　模拟核查完成';
+  $('runState').textContent='已核对 · '+row.tools+' 次工具调用 · '+row.review.corrections+' 次纠正';
+ }catch{
+  if(version===generation)$('runState').textContent='核验未完成，当前仅展示已有回放。';
+ }finally{if(version===generation)$('run').disabled=false}
+};
+render()
+</script></body></html>

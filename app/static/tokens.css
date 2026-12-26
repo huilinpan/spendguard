@@ -1,0 +1,167 @@
+/* SpendGuard A10 design tokens — wired into app/static (2026-12 A10).
+   Design intent: a white gallery for the product story; a calm, high-clarity
+   ledger surface for the audit workbench. Original naming, layout and copy.
+   System fonts only; no external fonts, logos, imagery or licensed assets. */
+
+:root {
+  color-scheme: light;
+
+  /* Typography: system stack only (no external/webfont requests) */
+  --sg-font-sans: system-ui, ui-sans-serif, "Segoe UI", "Microsoft YaHei",
+    "Noto Sans CJK SC", sans-serif;
+  --sg-font-mono: ui-monospace, "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+
+  /* Palette: white gallery + one restrained accent blue */
+  --sg-color-canvas: #ffffff;
+  --sg-color-mist: #f5f5f7;
+  --sg-color-frost: #fafafc;
+  --sg-color-ink: #1d1d1f;
+  --sg-color-slate: #6e6e73;
+  --sg-color-steel: #86868b;      /* decorative / inactive only; not body text */
+  --sg-color-hairline: #d2d2d7;
+  --sg-color-control: #e8e8ed;
+  --sg-color-overlay: rgba(29, 29, 31, 0.42);
+
+  /* Accent: reserve the bright blue for links and compact primary actions */
+  --sg-color-accent: #0b63ce;
+  --sg-color-accent-hover: #0855b8;
+  --sg-color-accent-active: #07499c;
+  --sg-color-link: #0a57b0;
+  --sg-color-focus: #0b63ce;
+
+  /* Business status colours (always paired with text/icon; never colour-only) */
+  --sg-color-success-ink: #1b6e46;
+  --sg-color-success-bg: #edf7f1;
+  --sg-color-success-border: #b8dfca;
+  --sg-color-warning-ink: #8a4b00;
+  --sg-color-warning-bg: #fff4e2;
+  --sg-color-warning-border: #eccb9a;
+  --sg-color-danger-ink: #a61b1b;
+  --sg-color-danger-bg: #fdecea;
+  --sg-color-danger-border: #efb5b0;
+  --sg-color-info-ink: #0a4fa0;
+  --sg-color-info-bg: #eaf2fe;
+  --sg-color-info-border: #b9d1f4;
+  --sg-color-neutral-ink: #5f6368;
+  --sg-color-neutral-bg: #f1f1f4;
+  --sg-color-neutral-border: #d8d8de;
+
+  /* Type scale: display is tight for Latin; CJK keeps generous line-height and
+     zero/positive tracking. All sizes are desktop-first clamps where useful. */
+  --sg-text-display-xl: clamp(2.5rem, 6vw, 4.5rem);       /* 40 → 72px */
+  --sg-text-display-lg: clamp(2rem, 4.2vw, 3rem);        /* 32 → 48px */
+  --sg-text-h1: clamp(1.75rem, 3vw, 2.5rem);             /* 28 → 40px */
+  --sg-text-h2: clamp(1.5rem, 2.2vw, 2rem);              /* 24 → 32px */
+  --sg-text-h3: 1.3125rem;                                /* 21px */
+  --sg-text-body-lg: 1.125rem;                            /* 18px */
+  --sg-text-body: 1.0625rem;                              /* 17px */
+  --sg-text-small: 0.875rem;                              /* 14px */
+  --sg-text-micro: 0.75rem;                               /* 12px */
+
+  --sg-leading-display: 1.08;
+  --sg-leading-heading: 1.2;
+  --sg-leading-body: 1.7;
+  --sg-leading-small: 1.55;
+  --sg-tracking-display: -0.02em;   /* Latin only; do not apply to CJK */
+  --sg-tracking-heading: -0.01em;
+  --sg-tracking-overline: 0.08em;
+  --sg-weight-regular: 400;
+  --sg-weight-medium: 500;
+  --sg-weight-semibold: 600;
+
+  /* 4px base spacing; generous section rhythm on home, compact in workbench */
+  --sg-space-1: 0.25rem;
+  --sg-space-2: 0.5rem;
+  --sg-space-3: 0.75rem;
+  --sg-space-4: 1rem;
+  --sg-space-5: 1.25rem;
+  --sg-space-6: 1.5rem;
+  --sg-space-7: 1.75rem;
+  --sg-space-8: 2rem;
+  --sg-space-10: 2.5rem;
+  --sg-space-12: 3rem;
+  --sg-space-16: 4rem;
+  --sg-space-20: 5rem;
+  --sg-space-24: 6rem;
+  --sg-space-32: 8rem;
+  --sg-section-y: clamp(4rem, 8vw, 7rem);                 /* 64 → 112px */
+  --sg-gutter: clamp(1rem, 3vw, 1.5rem);
+
+  /* Layout */
+  --sg-width-page: 75rem;        /* 1200px editorial */
+  --sg-width-workbench: 82.5rem; /* 1320px tables/workbench */
+  --sg-width-report: 71.25rem;   /* 1140px report */
+  --sg-topbar-h: 3.5rem;
+  --sg-workbench-subbar-h: 3.25rem;
+
+  /* Radii: 28px feature cards, 20px workbench panels, 12px controls */
+  --sg-radius-media: 1.75rem;
+  --sg-radius-card: 1.75rem;
+  --sg-radius-panel: 1.25rem;
+  --sg-radius-table: 1rem;
+  --sg-radius-control: 0.75rem;
+  --sg-radius-field: 0.625rem;
+  --sg-radius-pill: 999px;
+  --sg-radius-chip: 0.375rem;
+
+  /* Elevation: flat by default; hairline edges do the work. Dialog is the exception. */
+  --sg-shadow-none: none;
+  --sg-shadow-edge: 0 0 0 1px var(--sg-color-hairline);
+  --sg-shadow-dialog: 0 1.5rem 4rem rgba(29, 29, 31, 0.18);
+  --sg-shadow-sticky: 0 1px 0 var(--sg-color-hairline);
+
+  /* Motion: short, purposeful, transform/opacity only */
+  --sg-duration-fast: 120ms;
+  --sg-duration-base: 200ms;
+  --sg-duration-slow: 320ms;
+  --sg-ease-standard: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --sg-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+
+  /* Focus and controls */
+  --sg-focus-width: 2px;
+  --sg-focus-offset: 2px;
+  --sg-control-height: 2.75rem;  /* 44px */
+  --sg-control-height-sm: 2.25rem;
+  --sg-control-height-lg: 3rem;
+
+  /* Z layers */
+  --sg-z-header: 20;
+  --sg-z-sticky-bar: 30;
+  --sg-z-dialog: 50;
+}
+
+/* Home hero uses the largest type; workbench never uses display sizes for data. */
+@media (max-width: 48rem) {
+  :root {
+    --sg-topbar-h: 3.5rem;
+    --sg-leading-display: 1.14;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --sg-duration-fast: 0.01ms;
+    --sg-duration-base: 0.01ms;
+    --sg-duration-slow: 0.01ms;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --sg-color-slate: #424245;
+    --sg-color-hairline: #8e8e93;
+    --sg-color-control: #d0d0d6;
+    --sg-color-accent: #07499c;
+  }
+}
+
+/* Usage notes:
+   - Home: --sg-color-canvas sections alternating with --sg-color-mist bands;
+     28px cards, no shadows; hero type uses --sg-text-display-xl.
+   - Workbench: white surface + mist bands; compact spacing (--sg-space-4..6);
+     tables use hairline row separators and tabular numbers.
+   - Status: background + ink + border from the matching status triple; always
+     include a text label (and icon where available), never colour alone.
+   - Do not use --sg-color-steel for body copy or essential labels.
+   - Do not add gradients; only dialogs may use --sg-shadow-dialog.
+   - No external fonts or licensed assets; system fonts only. */

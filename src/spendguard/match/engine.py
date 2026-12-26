@@ -198,6 +198,10 @@ def _detect_time_order(ds: DocumentSet, hist: History, cfg: MatchConfig) -> list
     return []
 
 
+def _payment_state(status: str) -> str:
+    return {"paid": "存在已付款记录", "in_flight": "有付款申请在途，尚未确认付出"}.get(status, "有历史申请，状态待核实")
+
+
 def _detect_duplicate(ds: DocumentSet, hist: History, cfg: MatchConfig) -> list[Finding]:
     nos = ds.payment_request.invoice_nos
     # 先查"本次申请内部"重复：账本可能延迟，但请求自己就矛盾
@@ -219,7 +223,7 @@ def _detect_duplicate(ds: DocumentSet, hist: History, cfg: MatchConfig) -> list[
             return [_mk(
                 AnomalyCode.DUPLICATE_PAYMENT,
                 field_path="payment_request.request_no",
-                message=f"本合同申请 {record.request_no} 已有付款记录（{record.status}）",
+                message=f"本合同申请 {record.request_no} {_payment_state(record.status)}",
                 evidence=(record.request_no,),
             )]
     hits = hist.duplicated(nos, ds.as_of, cfg.duplicate_window_days)
@@ -232,7 +236,7 @@ def _detect_duplicate(ds: DocumentSet, hist: History, cfg: MatchConfig) -> list[
             field_path="payment_request.invoice_nos",
             expected="未付",
             actual=f"{h.status} @ {h.paid_on}",
-            message=f"发票 {h.invoice_no} 在 {cfg.duplicate_window_days} 天窗口内已有付款记录（{h.status}）",
+            message=f"发票 {h.invoice_no} 在 {cfg.duplicate_window_days} 天窗口内{_payment_state(h.status)}",
             evidence=(h.request_no,) if h.request_no else (),
         )
     ]
@@ -264,23 +268,24 @@ def _detect_qty(ds: DocumentSet, hist: History, cfg: MatchConfig) -> list[Findin
     po_qty = sum((li.quantity for li in ds.purchase_order.line_items), Decimal("0"))
     gr_qty = gr.total_accepted
     inv_qty = sum((li.quantity for li in ds.invoice.line_items), Decimal("0"))
-    diffs = []
-    if abs(gr_qty - po_qty) > cfg.qty_tolerance:
-        diffs.append(f"实收 {gr_qty} vs 订单 {po_qty}")
-    if abs(inv_qty - po_qty) > cfg.qty_tolerance and inv_qty != 0:
-        diffs.append(f"开票 {inv_qty} vs 订单 {po_qty}")
-    if not diffs:
-        return []
-    return [
-        _mk(
-            AnomalyCode.QTY_MISMATCH,
-            field_path="goods_receipt.lines[].qty_accepted",
-            expected=str(po_qty),
-            actual=str(gr_qty),
-            delta=str(gr_qty - po_qty),
-            message="数量不一致：" + "；".join(diffs),
-        )
-    ]
+    # A finding describes one aggregate comparison, never a guessed line number.
+    results = []
+    for quantity, path, label, available in (
+        (gr_qty, "goods_receipt.lines[].qty_accepted", "实收", True),
+        (inv_qty, "invoice.line_items[].quantity", "开票", inv_qty != 0),
+    ):
+        if not available:
+            continue
+        if abs(quantity - po_qty) > cfg.qty_tolerance:
+            results.append(_mk(
+                AnomalyCode.QTY_MISMATCH,
+                field_path=path,
+                expected=str(po_qty),
+                actual=str(quantity),
+                delta=str(quantity - po_qty),
+                message=f"数量不一致：{label} {quantity}，订单 {po_qty}",
+            ))
+    return results
 
 
 def _detect_amount(ds: DocumentSet, hist: History, cfg: MatchConfig) -> list[Finding]:

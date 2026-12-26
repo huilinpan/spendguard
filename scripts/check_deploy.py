@@ -87,10 +87,17 @@ def main(argv: list[str]) -> int:
 
     try:
         code, body = get(base, "/")
-        ok = code == 200 and b"SpendGuard" in body
+        ok = code == 200 and b"SpendGuard" in body and b'class="exhibit overview"' in body
         results.append(("GET /", ok, f"{code} {len(body)} bytes"))
     except Exception as exc:  # noqa: BLE001
         results.append(("GET /", False, f"失败：{exc}"))
+
+    try:
+        code, body = get(base, "/api/preview/ready")
+        ok = code == 200 and json.loads(body).get("site") == "SpendGuard-P014"
+        results.append(("GET /api/preview/ready", ok, f"{code}"))
+    except Exception as exc:  # noqa: BLE001
+        results.append(("GET /api/preview/ready", False, f"失败：{exc}"))
 
     print(f"自检目标：{base}\n")
     print("| 检查项 | 结果 | 说明 |")

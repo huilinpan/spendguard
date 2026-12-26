@@ -109,7 +109,7 @@ class Harness:
         if unknown:
             raise ToolDenied(f"白名单里有未注册的工具：{sorted(unknown)}")
 
-    def call(self, name: str, **kwargs: Any) -> Any:
+    def call(self, name: str, *, use_cache: bool = True, **kwargs: Any) -> Any:
         seq = len(self.records) + 1
         started = time.perf_counter()
         args_hash = _hash_args(kwargs)
@@ -121,8 +121,8 @@ class Harness:
             raise ToolDenied(f"流程无权调用工具：{name}")
         spec = self.registry.spec(name)
 
-        # 2) 幂等
-        if key in self._cache:
+        # 2) 幂等（可定向禁用：状态会变化的工具不能缓存拒绝）
+        if use_cache and key in self._cache:
             self._audit(seq, name, args_hash, ok=True, cached=True, started=started)
             return self._cache[key]
 
@@ -143,7 +143,8 @@ class Harness:
             self._audit(seq, name, args_hash, ok=False, cached=False, started=started, error=str(exc))
             raise ToolFailed(f"{name} 执行失败：{exc}") from exc
 
-        self._cache[key] = value
+        if use_cache:
+            self._cache[key] = value
         self._audit(seq, name, args_hash, ok=True, cached=False, started=started)
         return value
 

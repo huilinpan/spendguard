@@ -206,16 +206,21 @@ class Workspace:
     def create(self, *, doc_type, filename, source_hash, extraction, source_preview=""):
         draft = DraftSession(secrets.token_urlsafe(16), doc_type, filename, source_hash, extraction,
                              source_preview=source_preview[:4000])
+        self.save_drafts([draft])
+        return draft
+
+    def save_drafts(self, drafts):
+        """Reserve capacity and publish all staged drafts in the same transaction."""
         now = int(time.time())
         with self.db.transaction() as query:
             query("DELETE FROM sg_drafts WHERE expires<=?", (now,))
             if not self.company:
                 count = query("SELECT COUNT(*) FROM sg_drafts WHERE substr(owner,1,6)='guest-'").fetchone()[0]
-                if count >= 500:
+                if count + len(drafts) > 500:
                     raise WorkspaceError("访客草稿已满，请稍后重试", 429)
-            query("INSERT INTO sg_drafts(owner,sid,revision,expires,body) VALUES (?,?,?,?,?)",
-                  (self.owner, draft.sid, 0, now + DRAFT_TTL, _pack(draft)))
-        return draft
+            for draft in drafts:
+                query("INSERT INTO sg_drafts(owner,sid,revision,expires,body) VALUES (?,?,?,?,?)",
+                      (self.owner, draft.sid, 0, now + DRAFT_TTL, _pack(draft)))
 
     def get(self, sid):
         with self.db.transaction() as query:
@@ -253,9 +258,17 @@ class Workspace:
         if not self.company:
             return []
         with self.db.transaction() as query:
-            rows = query("SELECT id,created,case_id,mode FROM sg_reports WHERE account=? "
+            rows = query("SELECT id,created,case_id,mode,body FROM sg_reports WHERE account=? "
                          "ORDER BY created DESC LIMIT 20", (self.owner,)).fetchall()
-        return [{"id": k, "created": t // 1000, "case_id": case, "mode": mode} for k, t, case, mode in rows]
+        result = []
+        for key, created, case, mode, body in rows:
+            try:
+                as_of = json.loads(body).get("as_of") or ""
+            except Exception:  # noqa: BLE001 - 旧坏数据不影响列表
+                as_of = ""
+            result.append({"id": key, "created": created // 1000, "case_id": case, "mode": mode,
+                           "as_of": as_of})
+        return result
 
     def read_report(self, key):
         with self.db.transaction() as query:

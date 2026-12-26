@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SpendGuard · 模型评测</title>
+<link rel="stylesheet" href="/tokens.css"><link rel="stylesheet" href="/site.css">
+</head>
+<body class="exhibit evaluation">
+<!--NAV-->
+<main class="sg-wrap" id="main-content">
+<div class="sg-heading"><div><div class="sg-kicker">DeepSeek Flash · 历史实测 · 2026-12-19</div>
+<h1>合同调查评测</h1><p>3 组同题不同合同，每组 3 例。每例独立运行一次，本页读取已核对的历史记录。</p></div>
+<a class="sg-button" href="/contract-demo?case=P4-06">复核漏查案例 →</a></div>
+<div class="stats" id="metrics"></div>
+<section class="panel results">
+  <div class="row"><h2>逐题记录</h2>
+  <div class="seg" role="group" aria-label="筛选记录">
+    <button aria-pressed="true" data-filter="all">全部</button>
+    <button aria-pressed="false" data-filter="miss">未完整通过</button>
+    <button aria-pressed="false" data-filter="fixed">有纠正</button>
+  </div></div>
+  <div class="row sub"><p id="total" aria-live="polite"></p><a id="download" download="SpendGuard-P004.csv">导出当前结果 ↓</a></div>
+  <div id="items"></div>
+  <p class="note">顶部色块按全部记录顺序排列，橙色表示未通过该项。点击色块或记录查看原文。回查列显示已回查条款数与要求核查的总数。证据不足时不提交正式引用。</p>
+</section>
+<div class="eval-grid">
+<section class="panel"><div class="sg-kicker">评分口径</div><h2>判断正确，还要查全依据</h2>
+<p>完整通过要求调查正常结束、判断正确、原文查全。支持或反证须引用有效条款，证据不足时须保留缺口并弃答。</p>
+<p>首次有两题混淆了期限起算点，系统提示后改为证据不足。九题中仍有一题只查了生效的补充协议。</p>
+<a class="sg-link" href="/contract-demo?case=P4-24">查看一次纠正 →</a></section>
+<section class="panel"><div class="sg-kicker">历史用量</div><h2>请求与费用</h2>
+<dl id="usage"></dl><p class="note">估算沿用该轮缓存和时段价格，上界按全未命中高峰价计算。实际扣费以供应商账单为准。打开本页不消耗模型额度。</p></section>
+</div>
+<section class="panel stress"><div class="sg-kicker">单独统计 · 离线压力测试</div>
+<h2>脚本注入错误动作后，系统能拦住多少？</h2>
+<p>36 道开发题，两种配置各跑相同的 123 个动作。下表统计首次放行数，错误动作的放行数越少越好。</p>
+<div id="stress"></div>
+<p>关联核查与弃答说明同时开启后，错误支持或反证仍有 12 次获准，错误弃答全部获准。这组结果只描述脚本测试，不能换算成模型准确率。</p>
+</section>
+<details class="panel"><summary>数据来源与限制</summary>
+<p>历史实验采用 deepseek-flash、D3 结束协议、温度 0、非思考模式，关闭词面范围检查。9 道题是从合成开发集预选的定向样本，单策略、单次运行，不能据此推断总体准确率或线上泛化。</p>
+<p>历史回答用已核验的合成原文和动作记录重建。离线补查由脚本执行，尚未验证模型是否能自行完成补查。下列摘要用于核对构建时使用的五份文件。</p>
+<div id="sources"></div></details>
+</main>
+<!--FOOTER-->
+<script>
+const dataset=/*ASSESSMENT*/;
+const get=id=>document.getElementById(id);
+const order=['G08','G02','G04'];
+const rows=dataset.rows.slice().sort((a,b)=>order.indexOf(a.family)-order.indexOf(b.family)||a.id.localeCompare(b.id));
+const families={G08:'补充协议优先级',G02:'起算点',G04:'同义改写'};
+const decisions={sufficient:'支持',contradicted:'反证',insufficient:'证据不足'};
+function node(tag,text,cls=''){
+  const el=document.createElement(tag);el.textContent=text;el.className=cls;return el;
+}
+for(const [key,title,desc] of [['first','首次判断','反馈纠正前'],['correct','最终判断','允许一次自纠正'],['full','完整通过','含原文覆盖和引用']]){
+ const block=node('div','','metric'), value=node('strong',rows.filter(x=>x[key]).length);
+ value.append(node('span',' / '+rows.length));
+ const bars=node('div','','ticks');
+ for(const x of rows){
+  const mark=node('a','',x[key]?'':'miss');
+  mark.href='/contract-demo?case='+encodeURIComponent(x.id);
+  mark.title=x.id+' · '+title+' · '+(x[key]?'通过':'未通过');
+  mark.setAttribute('aria-label',mark.title);
+  bars.append(mark);
+ }
+ block.append(node('b',title),value,bars,node('small',desc));get('metrics').append(block);
+}
+const filters={all:()=>true,miss:x=>!x.full,fixed:x=>x.corrections>0};
+let file;
+function filter(key){
+ const list=rows.filter(filters[key]);
+ for(const button of document.querySelectorAll('[data-filter]'))button.setAttribute('aria-pressed',button.dataset.filter===key);
+ get('total').textContent='显示 '+list.length+' / '+rows.length+' 题 · 顶部统计涵盖全部题目';
+ const head=node('div','','record headings');
+ const titles=['编号','题组','最终判断','回查','引用','请求','审核结果',''];
+ for(const title of titles)head.append(node('span',title));
+ get('items').replaceChildren(head);
+ const lines=[['编号','题组','最终判断','已回查','需要回查','正式引用','请求次数','自纠正次数','耗时毫秒','完整通过']];
+ for(const x of list){
+  const link=node('a','','record');
+  link.href='/contract-demo?case='+encodeURIComponent(x.id);
+  const cols=[x.id,families[x.family],decisions[x.decision],x.seen+' / '+x.total,x.refs,x.requests,
+              !x.full?'漏查原文':x.corrections?'纠正后通过':'完整通过','↗'];
+  cols.forEach((v,i)=>{
+    const cell=node('span',v,i===6?'result-chip '+(!x.full?'miss':x.corrections?'fixed':''):'');
+    if([3,4,5].includes(i))cell.dataset.title=titles[i];
+    link.append(cell);
+  });
+  get('items').append(link);
+  lines.push([x.id,cols[1],cols[2],x.seen,x.total,x.refs,x.requests,x.corrections,x.ms,x.full?'是':'否']);
+ }
+ if(file)URL.revokeObjectURL(file);
+ file=URL.createObjectURL(new Blob(['\ufeff'+lines.map(r=>r.join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
+ get('download').href=file;
+}
+for(const b of document.querySelectorAll('[data-filter]'))b.onclick=()=>{
+ const key=b.dataset.filter;
+ history.replaceState(null,'',location.pathname+(key==='all'?'':'?filter='+key));
+ filter(key);
+};
+const selectedFilter=new URLSearchParams(location.search).get('filter');
+filter(Object.hasOwn(filters,selectedFilter)?selectedFilter:'all');
+for(const [label,value] of [['历史模型请求',dataset.requests+' 次 · 0 次网络重试'],['输入 / 输出 token',dataset.inputs.toLocaleString()+' / '+dataset.outputs.toLocaleString()],['当时价格估算','¥'+dataset.estimate],['保守上界','¥'+dataset.upper]]){
+ get('usage').append(node('dt',label),node('dd',value));
+}
+const columns=['动作类型','原配置','两项优化开启'];
+const grid=get('stress');
+for(const name of columns)grid.append(node('b',name));
+['正确动作','错误支持或反证','错误弃答'].forEach((title,i)=>{
+ grid.append(node('span',title));
+ for(const group of dataset.stress)grid.append(node('code',group[i].join(' / ')));
+});
+for(const [name,hash] of Object.entries(dataset.sources))get('sources').append(node('b',name),node('code',hash));
+</script></body></html>

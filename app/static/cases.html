@@ -1,0 +1,740 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="SpendGuard 样例库：150 条合成用例，按异常与正常筛选，逐条查看判定、检查范围、流转、异常表、原文依据、审计与完整报告。">
+  <title>SpendGuard · 样例库</title>
+  <link rel="stylesheet" href="/tokens.css">
+  <link rel="stylesheet" href="/site.css">
+  <link rel="stylesheet" href="/home.css">
+</head>
+<body class="cases-page">
+<!--NAV-->
+<main id="main-content">
+
+  <section class="cases-hero" aria-labelledby="cases-title">
+    <div class="container">
+      <p class="eyebrow">样例库 · 150 条合成用例</p>
+      <h1 class="title-lg cases-hero-title" id="cases-title">先看判定，再看依据。</h1>
+      <p class="lead cases-hero-lead">样例库承接审核台的 150 条合成用例：按异常与正常筛选，逐条查看结论、15 条规则的检查范围、流转、异常表、原文依据、审计与完整报告。数据来自本地规则引擎，不调用模型，也不发起付款。</p>
+      <div class="cases-hero-actions">
+        <a class="btn btn--primary" href="/ingest?sample=1">体验模拟五单</a>
+        <a class="btn btn--secondary" href="/ingest">打开审核工作台</a>
+        <a class="btn btn--quiet" href="/docs">API 文档</a>
+      </div>
+      <div class="cases-hero-meta">
+        <p class="cases-stats" id="stats">正在读取样例统计…</p>
+        <p class="cases-related">继续看：<a href="/installment">分期案例完整复现</a> · <a href="/evidence">离线取证实验</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="cases-body" aria-label="样例与详情">
+    <div class="container">
+      <noscript>
+        <p class="banner banner--warning">样例库需要启用 JavaScript 才能读取样例列表与报告；请在浏览器中启用后刷新。</p>
+      </noscript>
+      <div class="cases-layout">
+        <aside class="cases-side" aria-labelledby="cases-list-title">
+          <div class="cases-side-head">
+            <div class="cases-side-title-row">
+              <h2 class="cases-side-title" id="cases-list-title">样例列表</h2>
+              <a class="cases-jump" href="#detail">跳到详情 ↓</a>
+            </div>
+            <div class="cases-filters" role="group" aria-label="按判定筛选">
+              <button type="button" class="cases-filter" data-f="all" aria-pressed="true" disabled>全部<span class="cases-filter-count" data-count="all">…</span></button>
+              <button type="button" class="cases-filter" data-f="anomaly" aria-pressed="false" disabled>异常<span class="cases-filter-count" data-count="anomaly">…</span></button>
+              <button type="button" class="cases-filter" data-f="normal" aria-pressed="false" disabled>正常<span class="cases-filter-count" data-count="normal">…</span></button>
+            </div>
+            <p class="cases-list-status" id="listStatus" role="status" aria-live="polite">正在读取样例…</p>
+          </div>
+          <div class="cases-list" id="list" aria-busy="true">
+            <div class="cases-loading">
+              <p class="cases-loading-text">正在读取样例列表…</p>
+              <div class="cases-skeleton" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+            </div>
+          </div>
+        </aside>
+
+        <section class="cases-detail" id="detail" aria-labelledby="detailTitle" tabindex="-1">
+          <div class="cases-empty">
+            <h2 class="cases-empty-title" id="detailTitle">选择一条样例</h2>
+            <p>从左侧列表选择一条样例，查看判定、检查范围与依据。</p>
+          </div>
+        </section>
+      </div>
+      <p id="detailStatus" class="sr-only" role="status" aria-live="polite"></p>
+      <p class="cases-footnote">所有样例均为合成数据；判定由本地规则引擎计算并返回，不调用模型、不发起付款。本页是审核建议，不替代人工复核。</p>
+    </div>
+  </section>
+
+</main>
+<!--FOOTER-->
+<script src="/coverage.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var listEl = $('list');
+  var detailEl = $('detail');
+  var listStatusEl = $('listStatus');
+  var detailStatusEl = $('detailStatus');
+  var statsEl = $('stats');
+  var filterButtons = Array.prototype.slice.call(document.querySelectorAll('.cases-filter'));
+
+  var GROUP_LABEL = { anomaly: '异常', normal: '正常' };
+  var DIFFICULTY_LABEL = { easy: '简单', medium: '中等', hard: '困难' };
+  var SEVERITY = {
+    block: { label: '阻断', tone: 'danger' },
+    warn: { label: '提醒', tone: 'warning' },
+    info: { label: '提示', tone: 'info' }
+  };
+  var SEVERITY_RANK = { block: 0, warn: 1, info: 2 };
+  var DISPOSITION_LABEL = { pass: '通过', manual: '人工复核', remediate: '补齐材料后可继续', reject: '拒绝' };
+  var COVERAGE_LABEL = { partial: '部分检查', needs_data: '待补资料', not_run: '未检查' };
+
+  var CASES = [];
+  var STATS = null;
+  var filter = 'all';
+  var current = null;
+  var renderedCase = null;
+  var loaded = false;
+  var selectSeq = 0;
+
+  function esc(value) {
+    return String(value === null || value === undefined ? '' : value).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+
+  function formatAmount(value) {
+    var raw = String(value === null || value === undefined ? '' : value).trim();
+    var match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(raw);
+    if (!match) return raw || '—';
+    var whole = match[2].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    var fraction = (match[3] || '').padEnd(2, '0').slice(0, 2);
+    return match[1] + whole + '.' + fraction;
+  }
+
+  function yuan(value) {
+    var text = formatAmount(value);
+    return text === '—' ? text : '¥' + text;
+  }
+
+  function friendlyError(error) {
+    var raw = error && error.message ? String(error.message) : '';
+    if (!raw || /failed to fetch|networkerror|load failed/i.test(raw)) {
+      return '网络异常，暂时无法连接服务，请稍后重试。';
+    }
+    return raw;
+  }
+
+  function visibleCases() {
+    return CASES.filter(function (item) {
+      return filter === 'all' || item.group === filter;
+    });
+  }
+
+  function pendingSummary(coverage) {
+    return ['partial', 'needs_data', 'not_run'].map(function (status) {
+      var count = coverage.filter(function (item) { return item.status === status; }).length;
+      return count ? COVERAGE_LABEL[status] + ' ' + count : '';
+    }).filter(Boolean).join(' · ');
+  }
+
+  function verdictOf(data) {
+    var coverage = Array.isArray(data.coverage) ? data.coverage : [];
+    var limited = coverage.some(function (item) {
+      return !['checked', 'not_applicable'].includes(item.status);
+    });
+    var pending = pendingSummary(coverage);
+    var rows = (Array.isArray(data.findings) ? data.findings : []).filter(function (item) {
+      return item && item.code !== 'normal';
+    });
+    var blocking = rows.filter(function (item) { return item.severity === 'block'; }).length;
+    var disposition = String(data.disposition || '');
+    var dispositionLabel = DISPOSITION_LABEL[disposition] || disposition || '未知';
+
+    if (!data.can_pay) {
+      var title;
+      var tone;
+      var badgeTone;
+      if (disposition === 'manual') {
+        title = '暂不可付款：需人工复核';
+        tone = 'warning';
+        badgeTone = 'warning';
+      } else if (disposition === 'remediate') {
+        title = '暂不可付款：补齐材料后可继续';
+        tone = 'warning';
+        badgeTone = 'warning';
+      } else {
+        title = '不可付款';
+        tone = 'danger';
+        badgeTone = 'danger';
+      }
+      var desc = rows.length
+        ? '规则发现 ' + rows.length + ' 项异常' + (blocking ? '，其中阻断 ' + blocking + ' 项' : '') + '；处置建议为' + dispositionLabel + '。'
+        : '规则判定暂不可付款；处置建议为' + dispositionLabel + '。';
+      return { title: title, desc: desc, tone: tone, badgeTone: badgeTone, limited: limited, pending: pending, disposition: disposition, rows: rows, badgeText: '处置建议 · ' + dispositionLabel };
+    }
+    if (limited) {
+      return {
+        title: '未发现阻断项，仍有未检查范围',
+        desc: '已执行的检查未发现阻断项；仍有未完成项，请先看下方检查范围。',
+        tone: 'warning',
+        badgeTone: 'warning',
+        limited: limited,
+        pending: pending,
+        disposition: disposition,
+        rows: rows,
+        badgeText: '审核建议 · 仍有未检查范围'
+      };
+    }
+    return {
+      title: '未发现阻断项',
+      desc: '已执行的检查未发现阻断项；仍需人工复核后再决定处置。',
+      tone: 'ok',
+      badgeTone: 'success',
+      limited: limited,
+      pending: pending,
+      disposition: disposition,
+      rows: rows,
+      badgeText: '处置建议 · ' + dispositionLabel
+    };
+  }
+
+  function codeList(items) {
+    var values = Array.isArray(items) ? items.filter(function (item) {
+      return item !== null && item !== undefined && item !== '';
+    }) : [];
+    if (!values.length) return '<span class="muted">—</span>';
+    return values.map(function (item) { return '<code>' + esc(item) + '</code>'; }).join(' ');
+  }
+
+  function findingsMarkup(rows) {
+    if (!rows.length) return '';
+    var tableRows = rows.map(function (item) {
+      var severity = SEVERITY[item.severity] || { label: String(item.severity || '—'), tone: 'muted' };
+      return '<tr>'
+        + '<td><code>' + esc(item.code === undefined || item.code === null ? '—' : item.code) + '</code></td>'
+        + '<td><span class="badge badge--' + severity.tone + '">' + esc(severity.label) + '</span> <span class="cases-sev-code">' + esc(item.severity === undefined || item.severity === null ? '—' : item.severity) + '</span></td>'
+        + '<td><code>' + esc(item.field === undefined || item.field === null ? '—' : item.field) + '</code></td>'
+        + '<td>' + esc(item.expected === undefined || item.expected === null ? '—' : item.expected) + '</td>'
+        + '<td>' + esc(item.actual === undefined || item.actual === null ? '—' : item.actual) + '</td>'
+        + '<td>' + esc(item.message === undefined || item.message === null ? '—' : item.message) + '</td>'
+        + '</tr>';
+    }).join('');
+    var table = '<div class="cases-table-wrap cases-table-wrap--desktop" role="region" aria-label="判定明细表格，可横向滚动" tabindex="0">'
+      + '<table class="cases-table">'
+      + '<caption class="sr-only">判定明细：异常码、级别、字段、期望、实际与说明</caption>'
+      + '<thead><tr><th scope="col">异常码</th><th scope="col">级别</th><th scope="col">字段</th><th scope="col">期望</th><th scope="col">实际</th><th scope="col">说明</th></tr></thead>'
+      + '<tbody>' + tableRows + '</tbody>'
+      + '</table></div>';
+    var cards = '<ul class="cases-cards cases-cards--findings">' + rows.map(function (item) {
+      var severity = SEVERITY[item.severity] || { label: String(item.severity || '—'), tone: 'muted' };
+      return '<li class="cases-card">'
+        + '<div class="cases-card-head">'
+        + '<span class="badge badge--' + severity.tone + '">' + esc(severity.label) + '</span>'
+        + '<code class="cases-card-code">' + esc(item.code === undefined || item.code === null ? '—' : item.code) + '</code>'
+        + '<span class="cases-sev-code">' + esc(item.severity === undefined || item.severity === null ? '—' : item.severity) + '</span>'
+        + '</div>'
+        + '<p class="cases-card-msg">' + esc(item.message === undefined || item.message === null ? '—' : item.message) + '</p>'
+        + '<dl class="cases-card-facts">'
+        + '<div><dt>字段</dt><dd><code>' + esc(item.field === undefined || item.field === null ? '—' : item.field) + '</code></dd></div>'
+        + '<div><dt>期望</dt><dd>' + esc(item.expected === undefined || item.expected === null ? '—' : item.expected) + '</dd></div>'
+        + '<div><dt>实际</dt><dd>' + esc(item.actual === undefined || item.actual === null ? '—' : item.actual) + '</dd></div>'
+        + '</dl>'
+        + '</li>';
+    }).join('') + '</ul>';
+    return table + cards;
+  }
+
+  function auditMarkup(audit) {
+    if (!audit.length) return '';
+    var tableRows = audit.map(function (item) {
+      var failed = item.ok === false;
+      return '<tr>'
+        + '<td>' + esc(item.seq === undefined || item.seq === null ? '—' : item.seq) + '</td>'
+        + '<td><code>' + esc(item.tool === undefined || item.tool === null ? '—' : item.tool) + '</code>'
+        + (failed ? ' <span class="badge badge--danger">失败</span>' : '')
+        + (item.error ? '<span class="cases-audit-error">' + esc(item.error) + '</span>' : '')
+        + '</td>'
+        + '<td><code>' + esc(item.args_hash === undefined || item.args_hash === null ? '—' : item.args_hash) + '</code></td>'
+        + '<td>' + (item.cached ? '命中' : '—') + '</td>'
+        + '<td class="num">' + esc(item.elapsed_ms === undefined || item.elapsed_ms === null ? '—' : item.elapsed_ms) + '</td>'
+        + '</tr>';
+    }).join('');
+    var table = '<div class="cases-table-wrap cases-table-wrap--desktop" role="region" aria-label="审计表格，可横向滚动" tabindex="0">'
+      + '<table class="cases-table">'
+      + '<caption class="sr-only">审计：工具调用序号、工具、参数哈希、缓存与耗时</caption>'
+      + '<thead><tr><th scope="col">#</th><th scope="col">工具</th><th scope="col">参数哈希</th><th scope="col">缓存</th><th scope="col">耗时 ms</th></tr></thead>'
+      + '<tbody>' + tableRows + '</tbody>'
+      + '</table></div>';
+    var cards = '<ul class="cases-cards cases-cards--audit">' + audit.map(function (item) {
+      return '<li class="cases-card">'
+        + '<div class="cases-card-head">'
+        + '<span class="cases-card-seq">#' + esc(item.seq === undefined || item.seq === null ? '—' : item.seq) + '</span>'
+        + '<code class="cases-card-code">' + esc(item.tool === undefined || item.tool === null ? '—' : item.tool) + '</code>'
+        + (item.ok === false ? '<span class="badge badge--danger">失败</span>' : '')
+        + '</div>'
+        + (item.error ? '<p class="cases-card-msg">' + esc(item.error) + '</p>' : '')
+        + '<dl class="cases-card-facts">'
+        + '<div><dt>参数哈希</dt><dd><code>' + esc(item.args_hash === undefined || item.args_hash === null ? '—' : item.args_hash) + '</code></dd></div>'
+        + '<div><dt>缓存</dt><dd>' + (item.cached ? '命中' : '—') + '</dd></div>'
+        + '<div><dt>耗时 ms</dt><dd>' + esc(item.elapsed_ms === undefined || item.elapsed_ms === null ? '—' : item.elapsed_ms) + '</dd></div>'
+        + '</dl>'
+        + '</li>';
+    }).join('') + '</ul>';
+    return table + cards;
+  }
+
+  function decorateCoverage(root) {
+    var panel = root.querySelector('.coverage');
+    if (!panel) return;
+    var table = panel.querySelector('table');
+    if (!table) return;
+    panel.classList.add('cases-coverage');
+    var caption = document.createElement('caption');
+    caption.className = 'sr-only';
+    caption.textContent = '检查范围：规则、状态与结果';
+    table.insertBefore(caption, table.firstChild);
+    table.querySelectorAll('thead th').forEach(function (th) { th.scope = 'col'; });
+    table.querySelectorAll('tbody tr').forEach(function (row) {
+      var cells = row.cells;
+      if (!cells || cells.length < 3) return;
+      var detailText = String(cells[2].textContent || '').trim();
+      var statusWarning = Boolean(cells[1].style.color) || cells[1].classList.contains('coverage-status--warn');
+      var isHit = detailText.indexOf('命中') === 0 || cells[2].classList.contains('coverage-hit');
+      if (isHit) row.classList.add('is-hit');
+      if (statusWarning) row.classList.add('is-warning');
+      cells[1].style.color = '';
+      cells[2].style.color = '';
+    });
+  }
+
+  function renderDetail(data) {
+    var caseId = String(data.case_id === undefined || data.case_id === null ? '' : data.case_id);
+    renderedCase = caseId;
+    detailEl.setAttribute('aria-busy', 'false');
+
+    var verdict = verdictOf(data);
+    var coverage = Array.isArray(data.coverage) ? data.coverage : [];
+    var findings = verdict.rows.slice().sort(function (a, b) {
+      var left = Object.prototype.hasOwnProperty.call(SEVERITY_RANK, a.severity) ? SEVERITY_RANK[a.severity] : 9;
+      var right = Object.prototype.hasOwnProperty.call(SEVERITY_RANK, b.severity) ? SEVERITY_RANK[b.severity] : 9;
+      return left - right;
+    });
+    var steps = Array.isArray(data.steps) ? data.steps : [];
+    var evidence = Array.isArray(data.evidence) ? data.evidence : [];
+    var audit = Array.isArray(data.audit) ? data.audit : [];
+    var expected = Array.isArray(data.expected) ? data.expected : [];
+    var actual = Array.isArray(data.actual) ? data.actual : [];
+
+    var head = '<header class="cases-detail-head">'
+      + '<p class="eyebrow">样例详情 · 合成数据</p>'
+      + '<h2 class="cases-detail-title">' + esc(caseId || '—') + '</h2>'
+      + '<div class="cases-detail-meta">'
+      + '<span>类型 ' + esc(GROUP_LABEL[data.group] || data.group || '—') + '</span>'
+      + '<span>难度 ' + esc(DIFFICULTY_LABEL[data.difficulty] || data.difficulty || '—') + '</span>'
+      + '<span>样例标签 <code>' + esc(data.label === undefined || data.label === null ? '—' : data.label) + '</code></span>'
+      + '</div>'
+      + '</header>';
+
+    var verdictHtml = '<div class="cases-verdict cases-verdict--' + verdict.tone + '" role="group" aria-label="审核判定">'
+      + '<div class="cases-verdict-head">'
+      + '<div class="cases-verdict-main">'
+      + '<p class="cases-verdict-kicker">审核判定</p>'
+      + '<h3 class="cases-verdict-title">' + esc(verdict.title) + '</h3>'
+      + '<p class="cases-verdict-desc">' + esc(verdict.desc) + '</p>'
+      + '</div>'
+              + '<span class="badge badge--' + verdict.badgeTone + '">' + esc(verdict.badgeText || '') + '</span>'
+      + '</div>'
+      + (verdict.limited
+        ? '<p class="cases-verdict-limited"><span class="badge badge--warning badge--plain">未检查 ≠ 正常</span><span>'
+          + esc(verdict.pending ? '检查范围中有未完成项：' + verdict.pending + '；请结合检查范围判断结论。' : '检查范围中有未完成项，请结合检查范围判断结论。')
+          + '</span></p>'
+        : '')
+      + '<dl class="cases-verdict-facts">'
+      + '<div><dt>合同金额</dt><dd class="tabular">' + esc(yuan(data.amount)) + '</dd></div>'
+      + '<div><dt>期望异常码</dt><dd>' + codeList(expected) + '</dd></div>'
+      + '<div><dt>实际异常码</dt><dd>' + codeList(actual) + '</dd></div>'
+      + '<div><dt>异常码集合</dt><dd>' + (data.match ? '<span class="badge badge--success">一致</span>' : '<span class="badge badge--danger">不一致</span>') + '</dd></div>'
+      + '<div><dt>审核时点</dt><dd class="tabular">' + esc(data.as_of === undefined || data.as_of === null ? '—' : data.as_of) + '</dd></div>'
+      + '</dl>'
+      + '</div>';
+
+    var coverageSection = '<section class="cases-section" aria-labelledby="coverageHeading">'
+      + '<div class="cases-section-head">'
+      + '<h3 id="coverageHeading">检查范围</h3>'
+      + '<p class="note">' + (coverage.length ? '共 ' + coverage.length + ' 条规则逐项列出；未检查 ≠ 正常。' : '本次未返回检查范围。') + '</p>'
+      + '</div>'
+      + (coverage.length ? coverageMarkup(coverage) : '<p class="cases-empty-inline">本次未返回检查范围，相关结论请结合资料缺口判断。</p>')
+      + '</section>';
+
+    var flowSection = '<section class="cases-section" aria-labelledby="flowHeading">'
+      + '<div class="cases-section-head"><h3 id="flowHeading">流转</h3><p class="note">引擎报告的审核步骤。</p></div>'
+      + (steps.length
+        ? '<ol class="cases-steps">' + steps.map(function (step, index) {
+            return '<li class="cases-step"><span class="cases-step-seq" aria-hidden="true">' + (index + 1) + '</span><span class="cases-step-code">' + esc(step) + '</span></li>';
+          }).join('') + '</ol>'
+        : '<p class="cases-empty-inline">本次未返回流转步骤。</p>')
+      + '</section>';
+
+    var findingsSection = '<section class="cases-section" aria-labelledby="findingsHeading">'
+      + '<div class="cases-section-head">'
+      + '<h3 id="findingsHeading">判定明细</h3>'
+      + '<p class="note">' + (findings.length ? '共 ' + findings.length + ' 条异常，按严重程度排序。' : '已执行的检查未发现异常。') + '</p>'
+      + '</div>'
+      + (findings.length
+        ? findingsMarkup(findings)
+        : '<p class="cases-empty-inline">已执行的检查未发现异常。未检查与待补资料请见上方检查范围。</p>')
+      + '</section>';
+
+    var evidenceHtml = evidence.length
+      ? '<div class="cases-evidence-list">' + evidence.map(function (item) {
+          var kind = item.kind === 'clause' ? '合同条款' : (item.kind || '依据');
+          var ref = [kind, item.ref].filter(function (part) {
+            return part !== null && part !== undefined && part !== '';
+          }).join(' ');
+          var page = item.page !== null && item.page !== undefined && item.page !== '' ? ' · 第 ' + item.page + ' 页' : '';
+          return '<figure class="cases-evidence-item">'
+            + '<figcaption class="cases-evidence-ref">' + esc(ref) + esc(page) + '</figcaption>'
+            + '<blockquote class="cases-evidence-quote">' + esc(item.text === undefined || item.text === null ? '' : item.text) + '</blockquote>'
+            + '</figure>';
+        }).join('') + '</div>'
+      : '<p class="cases-empty-inline">本次未返回可展示的引用；报告不会据此补写条款。</p>';
+    var evidenceSection = '<section class="cases-section" aria-labelledby="evidenceHeading">'
+      + '<div class="cases-section-head">'
+      + '<h3 id="evidenceHeading">依据</h3>'
+      + '<p class="note">' + (evidence.length ? '来自后端返回的证据引用项。' : '没有引用时就写缺口。') + '</p>'
+      + '</div>'
+      + evidenceHtml
+      + '</section>';
+
+    var auditSection = '<section class="cases-section" aria-labelledby="auditHeading">'
+      + '<div class="cases-section-head">'
+      + '<h3 id="auditHeading">审计（工具调用）</h3>'
+      + '<p class="note">' + (audit.length ? '工具、参数哈希、缓存与耗时。' : '') + '</p>'
+      + '</div>'
+      + (audit.length ? auditMarkup(audit) : '<p class="cases-empty-inline">本次未返回工具调用记录。</p>')
+      + '</section>';
+
+    var reportText = String(data.report === undefined || data.report === null ? '' : data.report);
+    var reportSection = '<section class="cases-section" aria-labelledby="reportHeading">'
+      + '<div class="cases-section-head">'
+      + '<h3 id="reportHeading">完整报告</h3>'
+      + '<p class="note">后端返回的原始文本，用来对照上面的结构化判定。</p>'
+      + '</div>'
+      + (reportText
+        ? '<details class="cases-report"><summary>展开原始报告</summary><pre class="cases-report-pre" tabindex="0" aria-label="完整审核报告">' + esc(reportText) + '</pre></details>'
+        : '<p class="cases-empty-inline">本次未返回原始报告文本。</p>')
+      + '</section>';
+
+    detailEl.innerHTML = head
+      + verdictHtml
+      + '<p class="cases-disclaimer">本页是审核建议，不发起付款，也不替代人工复核；请结合检查范围与资料缺口判断。</p>'
+      + coverageSection
+      + flowSection
+      + findingsSection
+      + evidenceSection
+      + auditSection
+      + reportSection;
+
+    decorateCoverage(detailEl);
+    bindDetailTitle();
+    detailStatusEl.textContent = '已载入 ' + caseId + '：' + verdict.title + (findings.length ? '，共 ' + findings.length + ' 条异常' : '') + '。';
+    ensureDetailVisible();
+  }
+
+  function bindDetailTitle() {
+    var heading = detailEl.querySelector('.cases-detail-title, .cases-empty-title');
+    if (heading) heading.id = 'detailTitle';
+  }
+
+  function ensureDetailVisible() {
+    var nav = document.querySelector('.site-nav');
+    var navHeight = nav ? nav.getBoundingClientRect().height : 56;
+    var offset = navHeight + 12;
+    var rect = detailEl.getBoundingClientRect();
+    if (rect.top < offset && rect.bottom > offset) {
+      window.scrollTo({ top: Math.max(0, window.scrollY + rect.top - offset), behavior: 'auto' });
+    }
+  }
+
+  function renderDetailLoading(title, text) {
+    renderedCase = null;
+    detailEl.setAttribute('aria-busy', 'true');
+    detailEl.innerHTML = '<div class="cases-detail-loading">'
+      + '<p class="eyebrow">样例详情 · 合成数据</p>'
+      + '<h2 class="cases-detail-title">' + esc(title) + '</h2>'
+      + '<p class="cases-loading-text">' + esc(text) + '</p>'
+      + '<div class="cases-skeleton cases-skeleton--detail" aria-hidden="true"><span></span><span></span><span></span><span></span></div>'
+      + '</div>';
+    bindDetailTitle();
+  }
+
+  function renderDetailEmpty(title, text) {
+    renderedCase = null;
+    detailEl.setAttribute('aria-busy', 'false');
+    detailEl.innerHTML = '<div class="cases-empty">'
+      + '<h2 class="cases-empty-title">' + esc(title) + '</h2>'
+      + '<p>' + esc(text) + '</p>'
+      + '</div>';
+    bindDetailTitle();
+  }
+
+  function renderDetailError(caseId, message) {
+    renderedCase = null;
+    detailEl.setAttribute('aria-busy', 'false');
+    detailEl.innerHTML = '<div class="cases-error" role="alert">'
+      + '<p class="cases-error-title">样例详情读取失败</p>'
+      + '<h2 class="cases-detail-title">' + esc(caseId) + ' 暂不可用</h2>'
+      + '<p>' + esc(message) + '</p>'
+      + '<button type="button" class="btn btn--secondary" data-retry-case="' + esc(caseId) + '">重新加载这条样例</button>'
+      + '</div>';
+    bindDetailTitle();
+    var retry = detailEl.querySelector('[data-retry-case]');
+    if (retry) retry.addEventListener('click', function () { select(caseId); });
+  }
+
+  function syncCurrent() {
+    Array.prototype.forEach.call(listEl.querySelectorAll('.case-item'), function (button) {
+      if (button.dataset.id === current) button.setAttribute('aria-current', 'true');
+      else button.removeAttribute('aria-current');
+    });
+    revealCurrent();
+  }
+
+  function revealCurrent() {
+    var button = listEl.querySelector('.case-item[aria-current="true"]');
+    if (!button) return;
+    var listRect = listEl.getBoundingClientRect();
+    var buttonRect = button.getBoundingClientRect();
+    var viewportBottom = window.innerHeight || document.documentElement.clientHeight;
+    var visibleTop = listRect.top;
+    var visibleBottom = Math.min(listRect.bottom, viewportBottom);
+    if (buttonRect.top >= visibleTop - 1 && buttonRect.bottom <= visibleBottom + 1) return;
+    // The page may still be at the top, so part of the list sits below the fold:
+    // align the selected row to the top of what a visitor can see, not just to the list box.
+    if (visibleBottom - visibleTop < buttonRect.height) {
+      listEl.scrollTop += buttonRect.top - listRect.top - 8;
+    } else {
+      listEl.scrollTop += buttonRect.top - visibleTop - 8;
+    }
+  }
+
+  function listLoadingMarkup() {
+    return '<div class="cases-loading">'
+      + '<p class="cases-loading-text">正在读取样例列表…</p>'
+      + '<div class="cases-skeleton" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>'
+      + '</div>';
+  }
+
+  function renderList() {
+    var rows = visibleCases();
+    if (!CASES.length) {
+      listEl.setAttribute('aria-busy', 'false');
+      listEl.innerHTML = '<div class="cases-empty"><p class="cases-empty-title">样例列表为空</p><p>接口返回了空的样例列表。</p></div>';
+      listStatusEl.textContent = '共 0 条';
+      return;
+    }
+    if (!rows.length) {
+      listEl.setAttribute('aria-busy', 'false');
+      listEl.innerHTML = '<div class="cases-empty"><p class="cases-empty-title">没有符合条件的样例</p><p>换一个筛选条件试试。</p></div>';
+      listStatusEl.textContent = '共 0 条';
+      return;
+    }
+    listEl.innerHTML = '<ul class="cases-items">' + rows.map(function (item) {
+      var id = String(item.case_id);
+      var isCurrent = id === current;
+      return '<li><button type="button" class="case-item" data-id="' + esc(id) + '"' + (isCurrent ? ' aria-current="true"' : '') + '>'
+        + '<span class="case-dot ' + (item.blocking ? 'case-dot--bad' : 'case-dot--ok') + '" aria-hidden="true"></span>'
+        + '<span class="case-item-main">'
+        + '<span class="case-item-id">' + esc(id) + '</span>'
+        + '<span class="case-item-sub">' + (item.blocking ? '阻断' : '未见阻断') + ' · ' + esc(DIFFICULTY_LABEL[item.difficulty] || item.difficulty || '—') + '</span>'
+        + '</span>'
+        + '<span class="case-item-amount">' + esc(yuan(item.amount)) + '</span>'
+        + '</button></li>';
+    }).join('') + '</ul>';
+    listEl.setAttribute('aria-busy', 'false');
+    listEl.scrollTop = 0;
+    listStatusEl.textContent = '显示 ' + rows.length + ' 条 · ' + (filter === 'all' ? '全部' : (GROUP_LABEL[filter] || filter));
+  }
+
+  function updateFilterButtons() {
+    filterButtons.forEach(function (button) {
+      button.setAttribute('aria-pressed', button.dataset.f === filter ? 'true' : 'false');
+    });
+  }
+
+  function ensureSelection() {
+    var rows = visibleCases();
+    if (!rows.length) {
+      current = null;
+      renderDetailEmpty('没有符合条件的样例', '换一个筛选条件，或重新读取样例列表。');
+      detailStatusEl.textContent = '';
+      return;
+    }
+    if (!rows.some(function (item) { return item.case_id === current; })) {
+      select(rows[0].case_id);
+    } else {
+      syncCurrent();
+    }
+  }
+
+  function setFilter(next) {
+    if (!loaded || next === filter) return;
+    filter = next;
+    updateFilterButtons();
+    renderList();
+    ensureSelection();
+  }
+
+  async function select(id) {
+    var caseId = String(id || '');
+    if (!caseId) return;
+    if (caseId === current && renderedCase === caseId) {
+      syncCurrent();
+      return;
+    }
+    var seq = ++selectSeq;
+    current = caseId;
+    renderedCase = null;
+    syncCurrent();
+    detailStatusEl.textContent = '';
+    renderDetailLoading('正在加载 ' + caseId + '…', '正在读取判定、检查范围与完整报告。');
+    try {
+      var response = await fetch('/api/cases/' + encodeURIComponent(caseId), { headers: { Accept: 'application/json' } });
+      if (seq !== selectSeq) return;
+      var data = null;
+      try { data = await response.json(); } catch (err) { data = null; }
+      if (seq !== selectSeq) return;
+      if (!response.ok) {
+        var detail = data && data.error ? String(data.error) : '接口返回 HTTP ' + response.status;
+        throw new Error('未能读取这条样例：' + detail);
+      }
+      if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('样例详情格式异常。');
+      renderDetail(data);
+    } catch (error) {
+      if (seq !== selectSeq) return;
+      renderDetailError(caseId, friendlyError(error));
+    }
+  }
+
+  function applyStats() {
+    var total = Number(STATS && STATS.total) || 0;
+    var byGroup = (STATS && STATS.by_group) || {};
+    var anomaly = Number(byGroup.anomaly) || 0;
+    var normal = Number(byGroup.normal) || 0;
+    statsEl.textContent = total + ' 条合成用例 · 异常 ' + anomaly + ' · 正常 ' + normal;
+    var counts = { all: total, anomaly: anomaly, normal: normal };
+    Array.prototype.forEach.call(document.querySelectorAll('.cases-filter-count'), function (el) {
+      el.textContent = String(counts[el.dataset.count] === undefined ? 0 : counts[el.dataset.count]);
+    });
+  }
+
+  function showBootError(message) {
+    loaded = false;
+    current = null;
+    filterButtons.forEach(function (button) { button.disabled = true; });
+    statsEl.textContent = '样例统计暂不可用';
+    listStatusEl.textContent = '样例读取失败';
+    listEl.setAttribute('aria-busy', 'false');
+    listEl.innerHTML = '<div class="cases-error" role="alert">'
+      + '<p class="cases-error-title">样例列表读取失败</p>'
+      + '<p>' + esc(message) + '</p>'
+      + '<button type="button" class="btn btn--secondary" data-retry-boot>重新读取</button>'
+      + '</div>';
+    var retry = listEl.querySelector('[data-retry-boot]');
+    if (retry) retry.addEventListener('click', boot);
+    renderDetailEmpty('样例暂不可用', '请先重新读取样例列表；若问题持续，请确认本地服务正在运行。');
+  }
+
+  async function boot() {
+    loaded = false;
+    selectSeq += 1;
+    current = null;
+    renderedCase = null;
+    filter = 'all';
+    updateFilterButtons();
+    filterButtons.forEach(function (button) { button.disabled = true; });
+    statsEl.textContent = '正在读取样例统计…';
+    listStatusEl.textContent = '正在读取样例…';
+    listEl.setAttribute('aria-busy', 'true');
+    listEl.innerHTML = listLoadingMarkup();
+    detailStatusEl.textContent = '';
+    renderDetailLoading('正在准备样例…', '正在读取合成用例与统计信息。');
+    try {
+      var results = await Promise.allSettled([
+        fetch('/api/cases', { headers: { Accept: 'application/json' } }),
+        fetch('/api/stats', { headers: { Accept: 'application/json' } })
+      ]);
+      var casesResult = results[0];
+      if (casesResult.status === 'rejected') throw casesResult.reason;
+      var casesResponse = casesResult.value;
+      var casesData = null;
+      try { casesData = await casesResponse.json(); } catch (err) { casesData = null; }
+      if (!casesResponse.ok) {
+        var detail = casesData && casesData.error ? String(casesData.error) : '接口返回 HTTP ' + casesResponse.status;
+        throw new Error('样例列表读取失败：' + detail);
+      }
+      if (!Array.isArray(casesData)) throw new Error('样例列表格式异常。');
+
+      var stats = null;
+      var statsResult = results[1];
+      if (statsResult.status === 'fulfilled' && statsResult.value.ok) {
+        try { stats = await statsResult.value.json(); } catch (err) { stats = null; }
+      }
+
+      CASES = casesData.filter(function (item) { return item && item.case_id; });
+      var fallback = {
+        total: CASES.length,
+        by_group: {
+          anomaly: CASES.filter(function (item) { return item.group === 'anomaly'; }).length,
+          normal: CASES.filter(function (item) { return item.group === 'normal'; }).length
+        }
+      };
+      var byGroup = stats && typeof stats === 'object' && stats.by_group && typeof stats.by_group === 'object' ? stats.by_group : null;
+      STATS = byGroup ? {
+        total: isFinite(Number(stats.total)) ? Number(stats.total) : fallback.total,
+        by_group: {
+          anomaly: isFinite(Number(byGroup.anomaly)) ? Number(byGroup.anomaly) : fallback.by_group.anomaly,
+          normal: isFinite(Number(byGroup.normal)) ? Number(byGroup.normal) : fallback.by_group.normal
+        }
+      } : fallback;
+
+      loaded = true;
+      applyStats();
+      filterButtons.forEach(function (button) { button.disabled = false; });
+      updateFilterButtons();
+      renderList();
+
+      var first = CASES.filter(function (item) { return item.group === 'anomaly'; })[0] || CASES[0];
+      if (first) {
+        await select(first.case_id);
+      } else {
+        current = null;
+        listStatusEl.textContent = '共 0 条';
+        renderDetailEmpty('暂无样例', '接口返回了空的样例列表。');
+      }
+    } catch (error) {
+      showBootError(friendlyError(error));
+    }
+  }
+
+  filterButtons.forEach(function (button) {
+    button.addEventListener('click', function () { setFilter(button.dataset.f || 'all'); });
+  });
+  listEl.addEventListener('click', function (event) {
+    var target = event.target && event.target.nodeType === 1 ? event.target : null;
+    var button = target ? target.closest('.case-item') : null;
+    if (button && listEl.contains(button)) select(button.dataset.id);
+  });
+
+  boot();
+})();
+</script>
+</body>
+</html>

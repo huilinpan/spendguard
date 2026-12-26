@@ -3,101 +3,71 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>SpendGuard · 五单审核</title>
-<style>
-  :root{--bg:#0f1115;--panel:#171a21;--panel2:#1d2129;--line:#2a2f3a;--text:#e6e8ee;--muted:#8b93a7;
-        --green:#3ddc97;--red:#ff6b6b;--amber:#ffb454;--blue:#6aa6ff}
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
-  header{display:flex;align-items:baseline;gap:16px;padding:16px 24px;border-bottom:1px solid var(--line);background:var(--panel)}
-  header h1{font-size:16px;margin:0}
-  header .sub{color:var(--muted);font-size:12px}
-  header a{color:var(--blue);text-decoration:none;font-size:12px;margin-left:auto}
-  main{max-width:1080px;margin:0 auto;padding:20px 24px 80px}
-  .note{color:var(--muted);font-size:12px;margin:6px 0}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0}
-  .card.done{border-color:#1f4a3a}
-  .card h3{margin:0 0 8px;font-size:14px;display:flex;align-items:center;gap:10px}
-  .state{font-size:11px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
-  .state.ok{color:var(--green);border-color:#1f4a3a}
-  .state.warn{color:var(--amber);border-color:#4a3a20}
-  input[type=file]{font-size:12px;color:var(--muted)}
-  input[type=text]{width:100%;padding:5px 8px;border-radius:6px;border:1px solid var(--line);background:#11141a;color:var(--text);font-size:13px}
-  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
-  th{text-align:left;color:var(--muted);font-weight:500;font-size:12px;padding:5px 8px;border-bottom:1px solid var(--line)}
-  td{padding:5px 8px;border-bottom:1px solid #20242c;vertical-align:middle}
-  tr.confirm{background:#2a2415}
-  tr.missing{background:#2a1618}
-  .badge{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11px;border:1px solid var(--line)}
-  .badge.auto{color:var(--green);border-color:#1f4a3a}
-  .badge.confirm{color:var(--amber);border-color:#4a3a20}
-  .badge.missing{color:var(--red);border-color:#4a2730}
-  button{padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--text);cursor:pointer;font-size:13px}
-  button.primary{border-color:var(--blue);background:#1b2433}
-  button:disabled{opacity:.45;cursor:not-allowed}
-  .bar{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 0;display:flex;gap:12px;align-items:center}
-  .err{color:var(--red);font-size:13px}
-  .verdict{padding:14px 16px;border-radius:10px;margin:12px 0;border:1px solid var(--line)}
-  .verdict.bad{border-color:#4a2730;background:#221820}
-  .verdict.ok{border-color:#1f4a3a;background:#152420}
-  .verdict h3{margin:0;font-size:18px}
-  pre{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px;white-space:pre-wrap;font-size:12px;max-height:300px;overflow:auto}
-  details summary{cursor:pointer;color:var(--muted);font-size:12px}
-  td,pre{overflow-wrap:anywhere}
-  .lines{overflow-x:auto;margin:12px 0}
-  .lines table{min-width:410px}
-  .lines td{padding:5px 3px}
-  .lines input{min-width:65px}
-  select,input[type=date],textarea{color:var(--text);background:var(--panel2);padding:6px;border:1px solid var(--line);border-radius:6px}
-  textarea{width:100%}
-  .bar{flex-wrap:wrap}
-  #result details{padding:8px 0}
-  .coverage summary{color:#87baff;font-size:14px}
-  #result .note,#result li{overflow-wrap:anywhere}
-  .source-table{table-layout:fixed}
-  .source-table th:first-child{width:16%}
-  .source-table th:last-child{width:10%}
-  .source-table td{vertical-align:top;white-space:pre-wrap}
-  @media(max-width:640px){.source-table{min-width:610px}.source-data{overflow:auto}}
-  @media(max-width:640px){main{padding:10px}.card{padding:10px}td,th{padding:5px 3px}.bar{position:static}}
-  #book summary{color:#87baff;font-size:15px}
-  #book input,#book button,#book a{margin:5px 6px 5px 0;max-width:100%}
-  #book a{color:#87baff;text-decoration:underline;cursor:pointer}
-  .bookTable{max-height:260px;overflow:auto;white-space:nowrap}
-  .bookTable th{position:sticky;top:0;background:#161e2b}
-  .bookNumbers{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px}
-  .bookNumbers div{background:#111722;border-radius:8px;padding:10px;overflow-wrap:anywhere}
-  .bookNumbers strong{display:block;margin-top:4px;font-size:16px;font-variant-numeric:tabular-nums}
-  #bookMsg{overflow-wrap:anywhere}
-</style>
-<style>
-  .space-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-  #spaceName{font-weight:650;color:#9ce9d5;overflow-wrap:anywhere}
-  #quota{flex:1 1 200px;color:#c0c9da;font-size:13px}
-  .space-row [hidden], #loginForm[hidden], #archive[hidden]{display:none}
-  #loginForm{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
-  #loginForm label{display:block;max-width:380px;margin-bottom:10px}
-  #loginForm input{display:block;width:100%;background:#10151d;color:var(--text);border:1px solid #465262;padding:9px;border-radius:6px}
-  #archive{margin-top:12px}
-  #archive button{margin:5px 5px 0 0;text-align:left}
-  #saved{color:var(--text);background:var(--panel);width:min(94vw,960px);border:1px solid #526379;border-radius:12px;overflow-wrap:anywhere}
-  #saved::backdrop{background:#070b13c9}
-  #saved .space-row{position:sticky;top:-16px;background:var(--panel);padding:10px 0;justify-content:space-between}
-  #saved .source-data{overflow:auto}
-  #privacy{margin-top:10px}
-  #accountError{color:#ffacac}
-</style>
+<title>SpendGuard · 采购付款审核</title>
+<link rel="stylesheet" href="/tokens.css">
 <link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/workbench.css">
+<link rel="stylesheet" href="/investigation.css">
 </head>
 <body>
 <!--NAV-->
-<header>
-  <h1>五单审核</h1>
-  <span class="sub">五单逐份上传 → 模型预填或手工录入 → 人工确认 → 审核</span>
-</header>
-<main>
-  <div class="card" id="workspace">
-    <div class="space-row">
+<main id="main-content" class="wb-page">
+  <div class="container container--wide wb-shell">
+    <header class="wb-head">
+      <div class="wb-head-copy">
+        <p class="eyebrow">采购付款审核</p>
+        <h1 class="title-lg">提交前，把五份单据逐一确认。</h1>
+        <a href="/contract-demo" target="_blank" rel="noopener">用合成合同体验智能调查 ↗</a>
+        <p class="lead">系统只依据已确认的字段核对；修改任何内容后，该份单据需要重新确认。企业登录后可保存报告与账本，访客仅用于演示。</p>
+      </div>
+      <ol class="wb-steps" aria-label="审核流程">
+        <li class="wb-step is-current" id="stepConfirm"><span class="wb-step-num" aria-hidden="true">01</span><span>上传与确认</span></li>
+        <li class="wb-step" id="stepReport"><span class="wb-step-num" aria-hidden="true">02</span><span>审核报告</span></li>
+        <li class="wb-step" id="stepInvestigate"><span class="wb-step-num" aria-hidden="true">03</span><span>继续调查（可选）</span></li>
+      </ol>
+    </header>
+    <section id="firstUse" hidden aria-label="准备材料">
+      <ol class="sg-papers" aria-label="本次采购的五份材料">
+        <li><b>合同</b>跟谁买、约定怎么付</li>
+        <li><b>采购订单</b>订了什么、单价多少</li>
+        <li><b>收货单</b>实际收了多少</li>
+        <li><b>发票</b>谁开的、开了多少钱</li>
+        <li><b>付款申请</b>这次申请付多少</li>
+      </ol>
+      <div class="sg-switch">
+        <nav aria-label="选择审核方式"><a id="sampleLink" href="/ingest">用示例体验</a><a id="uploadLink" href="/ingest?upload=1">批量上传</a></nav>
+        <details id="directions">
+          <summary>第一次用？看操作说明</summary>
+          <ol>
+            <li><b>选材料。</b>没有文件就用示例。想自己试，选「批量上传」，下载并解压示例包，把五个文件一起拖进来。用示例文件时，审核日期可选 2026-04-30。每次只核对一笔采购。</li>
+            <li><b>核对内容。</b>示例可直接审核。上传后，对照原件检查每份单据的编号、金额和明细，点「确认这份」。五份都确认后，选好审核日期，点「开始审核」。</li>
+            <li><b>看报告。</b>先看暂缓付款的原因，再对照证据。点「返回修改」可以改错，改过的单据要重新确认。示例里可以把实收 8 台改为 10 台，看看哪条异常消失了。</li>
+          </ol>
+          <p>仅示例可查询模拟付款记录。上传模式没有历史账本，需另行核实有无重复付款。这里不会发起付款，刷新后需重新开始。</p>
+        </details>
+      </div>
+    </section>
+    <section class="card sg-import" id="localImport" hidden aria-labelledby="importTitle">
+      <div class="wb-section-head"><h2 class="title-sm" id="importTitle">上传同一笔采购的五份单据</h2>
+        <a href="/api/preview/templates.zip" download>下载五份示例（ZIP，解压后使用）</a></div>
+      <p class="note">按示例格式填写的 TXT 可预填。普通 TXT、PDF、DOCX、JPG、JPEG 和 PNG 需对照原件手填，未启用 OCR。</p>
+      <div id="batchDrop">
+        <button type="button" id="pickFiles" class="primary">选择多个文件</button>
+        <input id="localFiles" type="file" multiple hidden accept=".txt,.pdf,.docx,.jpg,.jpeg,.png" aria-label="选择本机合成单据">
+        <strong>也可以拖到这里，支持分次添加</strong>
+        <b id="queueCount" aria-live="polite">0 / 5 份</b>
+        <span>每份最多 3 MB。仅使用合成文件。点击导入后，文件会发送至演示服务器，请勿提交真实资料。</span>
+      </div>
+
+      <div id="batchList"></div>
+      <p id="batchError" role="alert"></p>
+      <div class="sg-submit"><span id="batchHint" role="status"></span>
+        <button type="button" id="importFiles" class="primary" disabled>导入并核对</button>
+        <button type="button" id="clearFiles" hidden>清空清单</button>
+      </div>
+    </section>
+    <div class="wb-workspace card" id="workspace">
+    <div class="space-row wb-workspace-row">
       <span id="spaceName">正在读取工作区…</span>
       <span id="quota" aria-live="polite"></span>
       <button id="loginOpen" hidden>企业登录</button>
@@ -119,7 +89,7 @@
     <p id="privacy" class="note"></p>
     <details id="archive" hidden><summary>最近审核</summary><div id="reportList"></div></details>
   </div>
-  <details id="book" class="card" hidden>
+  <details id="book" class="wb-ledger card" hidden>
     <summary>企业付款账本 · <span id="bookStatus">点击查看</span></summary>
     <p class="note">按企业导入截至指定日期的全部人民币付款记录。仅使用脱敏材料。版本长期保存，已有记录只能从在途转为已付。</p>
     <button id="bookRead">刷新当前版</button>
@@ -131,28 +101,31 @@
     <p class="note">UTF-8 CSV，每笔申请一行。日期用 YYYY-MM-DD，状态填已付或在途，金额单位为元。首次确认无付款记录时仅保留表头。</p>
     <a download="付款账本.csv" id="bookTemplate">下载 CSV 模板</a>
     <label>截止日 <input type="date" id="bookDate"></label>
-    <input type="file" id="bookFile" accept=".csv">
+    <input type="file" id="bookFile" accept=".csv" aria-label="选择付款账本 CSV 文件">
     <p><label><input type="checkbox" id="bookComplete"> 我已核实这是企业截至当日的完整账本，包含全部已付和在途申请</label></p>
     <button id="bookPreview">校验并预览</button>
     <div id="bookDraft"></div>
     <button id="bookSave" class="primary" hidden>确认保存新版本</button>
     <p id="bookMsg" role="status"></p>
   </details>
-  <dialog id="saved"><div class="space-row"><b id="savedTitle">历史报告</b><button id="closeReport">关闭</button></div>
+  <dialog id="saved" class="dialog wb-saved-dialog" aria-labelledby="savedTitle"><div class="space-row wb-dialog-head"><b id="savedTitle">历史报告</b><span class="inv-saved-actions"><button id="investigateSaved" class="primary" hidden>智能调查这份报告</button><button id="closeReport">关闭</button></span></div>
     <div id="savedBody"></div>
   </dialog>
-  <p class="note">仅支持人民币采购。五份单据分别确认，金额、供应商和数量按各单原值核对。企业上传单据按审核日匹配账本，未提供当日账本时转人工复核。请使用脱敏样本。</p>
-  <div class="card">
-    <button id="sample" class="primary">载入模拟五单</button>
+  <p class="wb-disclaimer note">仅支持人民币采购。五份单据分别确认，金额、供应商和数量按各单原值核对。企业上传单据按审核日匹配账本，未提供当日账本时转人工复核。请使用脱敏样本。</p>
+  <section class="card wb-start" id="startCard" aria-labelledby="startTitle">
+    <div class="wb-section-head"><h2 class="title-sm" id="startTitle">快速开始</h2><p class="note">先用模拟五单熟悉流程，或上传你自己的五份单据。</p></div>
+    <div class="wb-start-actions"><button id="sample" class="primary">载入模拟五单</button>
+    <button type="button" id="quickAudit" class="primary" hidden>确认模拟五单并审核</button>
     <span class="note">无需密钥 · 订购 10 台，实收 8 台。逐份确认后审核，再把实收改为 10 台复核。</span>
     <label id="demoOptions" hidden>模拟账本
       <select id="demoHistory"><option value="missing">未提供</option><option value="empty">已核实为空</option>
-      <option value="paid">同号发票已付 1,000 元</option><option value="in_flight">同号发票在途 1,000 元</option></select>
+      <option value="paid">DEMO-I01 已付 1,000 元</option><option value="in_flight">DEMO-I01 在途 1,000 元</option></select>
       <span class="note">仅用于模拟五单，不写入企业账本</span>
     </label>
     <p class="note" id="mode"></p>
-  </div>
-  <div class="card" id="batchCard">
+    </div>
+  </section>
+  <div class="card wb-upload" id="batchCard">
     <label><input type="checkbox" id="manual" checked> 手工录入，不发送给外部模型</label>
     <p class="note" id="ocrPolicy"></p>
     <div id="jobPanel" hidden>
@@ -162,22 +135,125 @@
       <button type="button" id="jobRefresh">刷新任务</button>
     </div>
     <h3>批量上传（可选） <span class="state" id="batchState">未选择</span></h3>
-    <input type="file" id="batch" multiple accept=".pdf,.png,.jpg,.jpeg,.docx,.txt" />
+    <input type="file" id="batch" multiple accept=".pdf,.png,.jpg,.jpeg,.docx,.txt" aria-label="批量选择五份单据文件" />
     <p class="note">一次选多份，按文件名归类：合同 / 订单 / 收货 / 发票 / 付款。无法归类的会提示单独上传。</p>
   </div>
 
-  <div id="cards"></div>
+  <section class="wb-docs" aria-labelledby="docsTitle">
+    <div class="wb-section-head"><h2 class="title-md" id="docsTitle">五份单据</h2><p class="note">每份单据单独确认；修改内容后需要重新确认。</p></div>
+    <nav id="docNav" class="doc-nav" aria-label="单据确认进度" hidden></nav>
+    <div id="cards" class="wb-doc-grid"></div>
+  </section>
 
-  <div class="bar">
+  <div class="bar wb-actionbar">
     <label>审核日期 <input type="date" id="asOf"></label>
     <button id="audit" class="primary" disabled>开始审核</button>
+    <button type="button" id="showReport" hidden>查看上次报告</button>
     <button id="reset">重来</button>
-    <span id="msg" class="note"></span>
+    <button type="button" id="sampleDate" hidden>用示例日期 2026-04-30</button>
+    <span id="auditHint" class="wb-audit-hint" role="status"></span>
+    <span id="msg" class="note" role="status" aria-live="polite"></span>
   </div>
-  <div id="result"></div>
+  <section id="result" class="wb-report" role="region" aria-live="polite" aria-label="审核报告"></section>
+
+  <section class="card inv" id="investigation" hidden aria-labelledby="invTitle">
+    <div class="inv-head">
+      <h2 id="invTitle">智能调查</h2>
+      <span class="inv-badge muted" id="invMode">模型未启用</span>
+      <span class="inv-badge muted" id="invStatus" aria-live="polite">未开始</span>
+    </div>
+    <p class="note" id="invContext">尚未选择可调查的报告。</p>
+    <div class="inv-toolbar" id="invOnlineTools">
+      <label class="inv-report-label">报告
+        <select id="invReportSelect" aria-label="选择可调查的上传报告"></select>
+      </label>
+      <label class="inv-report-label" id="invRunLabel" hidden>调查记录
+        <select id="invRunSelect" aria-label="切换本报告的历史调查"></select>
+      </label>
+      <button type="button" id="invReplayOpen">演示回放（已录制）</button>
+    </div>
+    <div id="invUnavailable" class="inv-unavailable" role="status" hidden></div>
+    <div id="invReplayBar" class="inv-replay" hidden>
+      <span class="inv-badge rec">已录制，仅供演示</span>
+      <span class="note" id="invReplayNote"></span>
+    </div>
+    <div id="invReplayPicker" hidden></div>
+    <div id="invTaskBar" class="inv-task-bar" hidden></div>
+    <p class="note inv-msg" id="invMsg" role="status" aria-live="polite"></p>
+    <div id="invActionBar" class="inv-action-bar" hidden>
+      <button id="invRetry" type="button" hidden>重试原请求</button>
+      <button id="invCancel" type="button" hidden>取消调查</button>
+    </div>
+    <div id="invCompose" class="inv-compose">
+      <label for="invQuestion">你想进一步核实什么？</label>
+      <textarea id="invQuestion" rows="2" maxlength="500" placeholder="用自然语言描述要核实的付款、合同或证据问题，例如：这张发票是否存在重复付款风险？"></textarea>
+      <div class="inv-quick" id="invQuick" role="group" aria-label="快捷问题（点击后仍可编辑）"></div>
+      <p class="note" id="invScope">只读使用当前报告、企业账本（若已接入）与所选合同原件；开始调查即向当前模型发送问题和必要资料，不修改原审核结论。</p>
+      <label class="inv-consent"><input type="checkbox" id="invConsent"> 我同意将问题、必要单据字段与所选合同原件发送给当前模型用于本次调查</label>
+      <div class="inv-source">
+        <label>随调查附上同一合同原件（可选，PDF/TXT，≤15 MiB）
+          <input type="file" id="invSource" accept=".pdf,.txt">
+        </label>
+        <span class="note" id="invSourceName"></span>
+      </div>
+      <div class="inv-actions">
+        <button id="invStart" class="primary" type="button">开始调查</button>
+      </div>
+    </div>
+    <div class="inv-grid">
+      <div class="inv-result-panel" aria-live="polite">
+        <h3>调查结果</h3>
+        <div id="invAnswer"></div>
+      </div>
+      <div class="inv-process-panel">
+        <div class="inv-process-head">
+          <h3>调查执行过程</h3>
+          <button type="button" id="invNew" class="inv-new" hidden>新建调查</button>
+        </div>
+        <p class="note" id="invProcessNote">等待开始调查。</p>
+        <ol id="invEvents" class="inv-events" aria-live="polite"></ol>
+        <details class="inv-tech" id="invTechDetails">
+          <summary>技术详情：原始事件 JSON</summary>
+          <pre id="invRawEvents"></pre>
+        </details>
+      </div>
+    </div>
+    <div class="inv-history-row" id="invHistory"></div>
+    <div id="invSourceBlock" class="inv-source-resume" hidden>
+      <h4>补充同一合同原件以恢复本轮</h4>
+      <p class="note">需与归档合同摘要一致；错误原件会被拒绝且不消耗补件机会；正确补件后恢复同一轮次，预算不重置。</p>
+      <label>合同原件 <input type="file" id="invSourceResume" accept=".pdf,.txt"></label>
+      <span class="note" id="invSourceResumeName"></span>
+      <label class="inv-consent"><input type="checkbox" id="invSourceConsent"> 同意恢复本轮调查并向当前模型发送必要资料</label>
+      <button id="invResume" class="primary" type="button">补充合同并恢复</button>
+      <p class="note" id="invSourceMsg" role="status" aria-live="polite"></p>
+    </div>
+    <p class="note" id="invMsg2" role="status" aria-live="polite"></p>
+    <form id="invFollowup" class="inv-followup" hidden>
+      <label for="invFollowupText">继续追问（同一调查，可回看历史轮次）</label>
+      <div class="inv-followup-row">
+        <textarea id="invFollowupText" rows="2" maxlength="500" placeholder="基于同一调查继续追问，例如：验收记录由谁签署？"></textarea>
+        <button id="invFollowupSend" class="primary" type="button">发送追问</button>
+      </div>
+      <label class="inv-consent"><input type="checkbox" id="invFollowupConsent"> 同意将本轮追问与已核验上下文发送给当前模型</label>
+      <p class="note" id="invFollowupMsg" role="status" aria-live="polite"></p>
+    </form>
+    <p class="note" id="invUsage" aria-live="polite"></p>
+  </section>
+
+  <dialog id="invDrawer" class="inv-drawer" aria-labelledby="invDrawerTitle">
+    <div class="inv-drawer-head">
+      <h3 id="invDrawerTitle">证据详情</h3>
+      <button id="invDrawerClose" type="button">关闭 (Esc)</button>
+    </div>
+    <div id="invDrawerBody" class="inv-drawer-body" aria-live="polite"></div>
+  </dialog>
+  </div>
 </main>
+<!--FOOTER-->
 
 <script src="/coverage.js"></script>
+<script src="/batch.js"></script>
 <script>
 const TYPES = [
   ['contract', '合同', 'contract_no'],
@@ -187,19 +263,254 @@ const TYPES = [
   ['payment_request', '付款申请', 'request_no'],
 ];
 const DOCS = {};
+const localPreview = document.body.dataset.preview === 'local';
+const localUpload = localPreview && new URLSearchParams(location.search).get('upload') === '1';
+let confirmingSample = false;
+const uploadToken = Object.create(null);
+let uploadEpoch = 0;
+let batchSeq = 0;
+let accountEpoch = 0;
+let identityEpoch = 0;
+let accountSwitchPending = false;
+let accountSwitchLinkedReportId = '';
+let accountSwitchRequestId = 0;
+let autoAuthEpoch = 0;
+let jobAuthEpoch = 0;
+let pendingReplayInvalidation = null;
+let reportEpoch = 0;
+const sessionRevisions = new Map();
+function sessionRevisionKey(type, sid) { return type + ':' + String(sid || ''); }
+function knownSessionRevision(type, sid) {
+  const value = sessionRevisions.get(sessionRevisionKey(type, sid));
+  return Number.isInteger(value) && value > 0 ? value : 0;
+}
+function rememberSessionRevision(type, sid, revision) {
+  if (!sid || !Number.isInteger(revision) || revision < 1) return 0;
+  const key = sessionRevisionKey(type, sid);
+  const known = Math.max(sessionRevisions.get(key) || 0, revision);
+  sessionRevisions.set(key, known);
+  return known;
+}
+function clearSessionRevisions() { sessionRevisions.clear(); }
+function revokeAutoAndBackgroundPermission() {
+  // 授权代次只增不减：重新开启自动/后台只对之后选择的文件生效，旧选择永久失去对应权限。
+  autoAuthEpoch += 1;
+  jobAuthEpoch += 1;
+}
+function revokeBackgroundPermission() { jobAuthEpoch += 1; }
+function nextUploadToken(type) {
+  uploadToken[type] = (uploadToken[type] || 0) + 1;
+  return uploadToken[type];
+}
+function bumpUploadAccountEpoch() {
+  accountEpoch += 1;
+  revokeAutoAndBackgroundPermission();
+}
+document.addEventListener('sg:account-switch', (event) => {
+  const detail = event && event.detail ? event.detail : {};
+  if (detail.phase === 'pending') {
+    // 单次账户操作：重复的 pending 不得再次递增代次或覆盖“pending 前关联”。
+    if (accountSwitchPending) return;
+    accountSwitchRequestId = detail.requestId || 0;
+    // 在调查上下文被 pending 清空之前记录“主报告与调查关联”的旧关系；
+    // pending 期间若发生编辑/失效，仍能记住这份关联调查需要在恢复后清理。
+    const mainReportId = ($('result') && $('result').dataset.reportId) || '';
+    const invReportId = currentInvestigationReportId();
+    accountSwitchLinkedReportId = mainReportId && invReportId === mainReportId ? mainReportId : '';
+    accountEpoch += 1;
+    accountSwitchPending = true;
+    revokeAutoAndBackgroundPermission();
+    // 保留 pendingReplayInvalidation：退出失败会恢复原回放快照，退出回放时仍需清理已失效的关联调查。
+  } else if (detail.phase === 'failed' || detail.phase === 'success') {
+    if (!accountSwitchPending) return;
+    if (detail.requestId && accountSwitchRequestId && detail.requestId !== accountSwitchRequestId) return;
+    accountSwitchPending = false;
+    accountSwitchRequestId = 0;
+    accountSwitchLinkedReportId = '';
+    if (detail.phase === 'failed') {
+      setTimeout(() => { if (typeof syncInvestigationStep === 'function') syncInvestigationStep(); }, 0);
+    }
+  }
+});
+// 账户切换 pending 期间调查快照仍待明确：此时先退出回放会让迟到失败再次恢复旧回放/调查。
+// 在捕获阶段阻止“返回在线调查”，等账户状态明确后再允许退出（失败恢复后 pending 仍会清失效关联）。
+document.addEventListener('click', (event) => {
+  if (!accountSwitchPending) return;
+  const target = event.target;
+  const exit = target && target.closest && target.closest('.inv-exit-replay');
+  if (!exit) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  const msg = $('invMsg');
+  if (msg) msg.textContent = '账户切换中，请等待完成后再退出回放。';
+}, true);
+function captureUploadChoice() {
+  // 模式、授权代次与账户代次在“用户选择文件”这一刻固定；后续工作区/额度/UI 变化只能收紧，不能升级。
+  return {
+    manual: $('manual').checked,
+    background: !$('manual').checked && !$('jobPanel').hidden && $('background').checked,
+    accountEpoch,
+    accountPending: accountSwitchPending,
+    autoEpoch: autoAuthEpoch,
+    jobEpoch: jobAuthEpoch,
+  };
+}
+function resolveUploadChoice(choice) {
+  if (accountSwitchPending || choice.accountPending || accountEpoch !== choice.accountEpoch) {
+    return {stale: true, manual: true, background: false};
+  }
+  const autoAvailable = !$('manual').disabled;
+  const choiceAutoEpoch = Number.isInteger(choice.autoEpoch) ? choice.autoEpoch : 0;
+  const choiceJobEpoch = Number.isInteger(choice.jobEpoch) ? choice.jobEpoch : 0;
+  const autoAllowed = !choice.manual && autoAvailable && !$('manual').checked
+    && autoAuthEpoch === choiceAutoEpoch;
+  const manual = !autoAllowed;
+  const background = autoAllowed && choice.background && jobAuthEpoch === choiceJobEpoch
+    && !$('jobPanel').hidden && $('background').checked;
+  return {stale: false, manual, background};
+}
+function replaceDocumentForUpload(type) {
+  delete DOCS[type];
+  const box = $('box-' + type);
+  if (box) box.replaceChildren();
+  invalidate(type);
+}
 const $ = (id) => document.getElementById(id);
 const esc = value => String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const now = new Date();
 $('asOf').value = [now.getFullYear(), String(now.getMonth()+1).padStart(2,'0'), String(now.getDate()).padStart(2,'0')].join('-');
+const initialAsOf = $('asOf').value;
 let version = 0;
+function currentInvestigationReportId() {
+  try {
+    if (window.InvestigationUI && typeof window.InvestigationUI.currentReportId === 'function') {
+      return window.InvestigationUI.currentReportId() || '';
+    }
+  } catch (_) { /* ignore */ }
+  const select = $('invReportSelect');
+  return select ? (select.value || '') : '';
+}
+function replayVisible() {
+  const bar = $('invReplayBar');
+  const picker = $('invReplayPicker');
+  return Boolean((bar && !bar.hidden) || (picker && !picker.hidden && picker.querySelector('.inv-exit-replay')));
+}
+function dispatchClearedInvestigation() {
+  document.dispatchEvent(new CustomEvent('sg:report', {
+    detail: {reportId: '', caseId: '', mode: '', reason: 'invalidation'}
+  }));
+}
+function flushPendingReplayInvalidation() {
+  // 账户切换进行中调查上下文被临时清空，此时不能把待清理状态误判为“已退出回放”；
+  // 等账户状态明确（失败恢复回放 / 成功切走）后再由观察器或退出回放处理。
+  if (accountSwitchPending || !pendingReplayInvalidation || replayVisible()) return;
+  const pending = pendingReplayInvalidation;
+  pendingReplayInvalidation = null;
+  const current = currentInvestigationReportId();
+  // 退出回放后仅清理“确实已失效且原本关联主报告”的调查；独立归档 B 不得被误清。
+  if (!current || current === pending.reportId) dispatchClearedInvestigation();
+}
 function invalidate(type) {
   version++;
-  $('result').replaceChildren();
+  reportEpoch++;
+  const result = $('result');
+  // 清除主报告 DOM 前先记录旧主报告 ID 与当前调查来源关系，只在确有关联失效时清理调查。
+  const previousReportId = result ? (result.dataset.reportId || '') : '';
+  const invReportId = currentInvestigationReportId();
+  const replay = replayVisible();
+  const linked = Boolean(previousReportId)
+    && (invReportId === previousReportId
+        || (accountSwitchPending && accountSwitchLinkedReportId === previousReportId));
+  result.replaceChildren();
+  result.removeAttribute('data-report-id');
+  result.removeAttribute('data-ledger-version');
+  result.removeAttribute('data-ledger-tracked');
+  result.removeAttribute('data-report-mode');
+  result.removeAttribute('aria-labelledby');
+  result.removeAttribute('tabindex');
+  document.body.classList.remove('has-report');
+  if (location.hash === '#report') history.replaceState(null, '', location.pathname + location.search);
+  setWbStep('confirm');
   if (DOCS[type]) {
     DOCS[type].confirmed = false;
     DOCS[type].edit++;
   }
   updateStates();
+  updateReportViewButton();
+  // 仅当失效主报告与当前调查是同一份报告时才清理调查；普通输入、首次上传、独立归档 B 均不广播空报告。
+  if (linked) {
+    if (replay || accountSwitchPending) pendingReplayInvalidation = {reportId: previousReportId};
+    else {
+      pendingReplayInvalidation = null;
+      dispatchClearedInvestigation();
+    }
+  }
+}
+
+function resetForAccountIdentityChange() {
+  // 工作区身份在另一标签页发生变化：旧企业的 DOCS、报告、确认态、文件、账本显示/预览和
+  // 旧代次回调全部作废，不能把旧企业内容带到新企业。
+  identityEpoch += 1;
+  bumpUploadAccountEpoch();
+  if (typeof clearSessionRevisions === 'function') clearSessionRevisions();
+  uploadEpoch++;
+  batchSeq++;
+  for (const [type] of TYPES) {
+    delete DOCS[type];
+    nextUploadToken(type);
+    const box = $('box-' + type);
+    if (box) box.replaceChildren();
+    const input = document.querySelector('#card-' + type + ' input[type=file]');
+    if (input) input.value = '';
+  }
+  confirmSeq += 1;
+  version++;
+  reportEpoch++;
+  const result = $('result');
+  if (result) {
+    result.replaceChildren();
+    result.removeAttribute('data-report-id');
+    result.removeAttribute('data-ledger-version');
+    result.removeAttribute('data-ledger-tracked');
+    result.removeAttribute('data-report-mode');
+    result.removeAttribute('aria-labelledby');
+    result.removeAttribute('tabindex');
+  }
+  document.body.classList.remove('has-report');
+  setWbStep('confirm');
+  if (location.hash === '#report') history.replaceState(null, '', location.pathname + location.search);
+  const saved = $('saved');
+  if (saved && saved.open) saved.close();
+  if ($('savedBody')) $('savedBody').replaceChildren();
+  if ($('savedTitle')) $('savedTitle').textContent = '';
+  if ($('reportList')) $('reportList').replaceChildren();
+  if ($('jobList')) $('jobList').replaceChildren();
+  try { clearTimeout(jobTimer); jobSequence++; } catch (_) { /* workspace.js 尚未加载时忽略 */ }
+  if ($('batch')) { $('batch').value = ''; $('batchState').textContent = '未选择'; $('batchState').className = 'state'; }
+  // 若此前处于示例演示模式，退出时恢复上传入口/演示选项，避免重置后页面卡在“模拟演示中”。
+  if ($('demoOptions')) $('demoOptions').hidden = true;
+  if ($('batchCard')) $('batchCard').hidden = false;
+  if ($('mode')) $('mode').textContent = '';
+  if ($('demoHistory')) $('demoHistory').value = 'missing';
+  if ($('asOf')) $('asOf').value = initialAsOf;
+  document.querySelectorAll('#batchCard input[type=file], #cards input[type=file]').forEach((el) => {
+    el.hidden = false;
+    el.disabled = false;
+    el.value = '';
+  });
+  if ($('sample')) $('sample').disabled = false;
+  $('manual').checked = true;
+  $('background').checked = false;
+  if (typeof updateBackground === 'function') updateBackground();
+  if ($('bookFile')) $('bookFile').value = '';
+  if ($('bookComplete')) $('bookComplete').checked = false;
+  pendingReplayInvalidation = null;
+  accountSwitchLinkedReportId = '';
+  if (typeof resetLedgerForIdentityChange === 'function') resetLedgerForIdentityChange();
+  updateStates();
+  updateReportViewButton();
+  setMsg('账户身份已变化，已清除旧工作区内容；请重新选择文件。');
+  document.dispatchEvent(new CustomEvent('sg:identity-changed', {detail: {}}));
 }
 $('asOf').addEventListener('input', () => invalidate());
 
@@ -209,13 +520,39 @@ function setMsg(text, isError) {
   el.className = isError ? 'err' : 'note';
 }
 
+function updateReportViewButton() {
+  const button = $('showReport');
+  if (!button) return;
+  const result = $('result');
+  const hasReport = Boolean(result && result.querySelector('.report-head'));
+  button.hidden = !hasReport || document.body.classList.contains('has-report');
+  const bar = button.closest('.wb-actionbar');
+  if (bar) bar.classList.toggle('has-retained-report', !button.hidden);
+}
+
+function setWbStep(step) {
+  const map = {confirm: 'stepConfirm', report: 'stepReport', investigate: 'stepInvestigate'};
+  for (const [key, id] of Object.entries(map)) {
+    const el = $(id);
+    if (!el) continue;
+    el.classList.toggle('is-current', key === step);
+    if (key === step) el.setAttribute('aria-current', 'step');
+    else el.removeAttribute('aria-current');
+  }
+}
+
 function renderCards() {
   $('cards').innerHTML = TYPES.map(([type, label]) => `
-    <div class="card" id="card-${type}">
-      <h3>${label} <span class="state" id="state-${type}">未上传</span></h3>
-      <input type="file" data-type="${type}" accept=".pdf,.png,.jpg,.jpeg,.docx,.txt" />
-      <div id="box-${type}"></div>
-    </div>`).join('');
+    <article class="wb-doc card" id="card-${type}">
+      <div class="wb-doc-head">
+        <div class="wb-doc-title"><span class="wb-doc-index" aria-hidden="true"></span><h3 class="title-sm">${label}</h3></div>
+        <span class="state" id="state-${type}">未上传</span>
+      </div>
+      <label class="wb-file-label">选择${label}文件
+        <input type="file" data-type="${type}" accept=".pdf,.png,.jpg,.jpeg,.docx,.txt" aria-label="${label}文件" />
+      </label>
+      <div id="box-${type}" class="wb-doc-body"></div>
+    </article>`).join('');
   document.querySelectorAll('#cards input[type=file]').forEach((el) => {
     el.addEventListener('change', () => onFile(el));
   });
@@ -246,73 +583,178 @@ function inferType(filename) {
   return null;
 }
 
-async function loadFile(file, type) {
-  if (!file) return;
-  const manual = $('manual').checked;
-  $('sample').disabled = true;
-  const background = !manual && !$('jobPanel').hidden && $('background').checked;
-  if (!background) {
-    delete DOCS[type];
-    $('box-' + type).replaceChildren();
-    invalidate(type);
+function validExtractPayload(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
+  if (typeof data.session_id !== 'string' || !data.session_id.trim()) return false;
+  if (data.draft === undefined || data.draft === null) return true;
+  if (typeof data.draft !== 'object' || Array.isArray(data.draft) || !Array.isArray(data.draft.fields)) return false;
+  return data.draft.fields.every(field => field && typeof field === 'object' && !Array.isArray(field)
+    && typeof field.name === 'string' && field.name.trim());
+}
+
+async function loadFile(file, type, selectedToken, selectedChoice) {
+  if (!file) return {status: 'failed', sent: false};
+  // 类型序号在用户选择文件时确定；排队中的旧选择即使更晚开始处理也不能覆盖新选择。
+  const token = selectedToken === undefined ? nextUploadToken(type) : selectedToken;
+  if (token !== uploadToken[type]) return {status: 'superseded', sent: false};
+  // 选择时记录手工/自动、前台/后台、类型与序号；排队期间不得因稍后读取 UI、额度刷新或工作区初始化升级外发权限。
+  const choice = selectedChoice || captureUploadChoice();
+  const initial = resolveUploadChoice(choice);
+  if (initial.stale) {
+    return {status: token !== uploadToken[type] ? 'superseded' : 'aborted-unsent', sent: false};
   }
-  if (file.size > 15 * 1024 * 1024) { setMsg(`${file.name} 超过 15MB`, true); return; }
-  setMsg(`${file.name}（${type}）解析中…`);
+  const isCurrent = () => uploadToken[type] === token && accountEpoch === choice.accountEpoch && !accountSwitchPending;
+  const outcome = (status, sent) => ({status, sent: Boolean(sent)});
+  const aborted = (sent) => outcome(token !== uploadToken[type] ? 'superseded' : (sent ? 'aborted-sent' : 'aborted-unsent'), sent);
+  $('sample').disabled = true;
+  // 原选择是后台识别时，已有单据/草稿必须保留到新结果真正成功；降级为前台时还要先询问替换。
+  // 非后台选择维持原有立即替换语义。
+  const wasBackgroundChoice = Boolean(choice.background);
+  if (!wasBackgroundChoice) replaceDocumentForUpload(type);
+  if (file.size > 15 * 1024 * 1024) {
+    if (isCurrent()) setMsg(`${file.name} 超过 15MB`, true);
+    return outcome('failed', false);
+  }
+  if (isCurrent()) setMsg(`${file.name}（${type}）解析中…`);
+  let mode = initial;
+  let requestSent = false;
+  let confirmedDoc = null;
+  let confirmedEdit = null;
   try {
     const b64 = await fileToBase64(file);
-    if (background) {
-      const item = await workspaceAPI('/api/ingest/jobs', {
-        filename: file.name, content_b64: b64, doc_type: type, manual
-      });
-      setMsg(item.duplicate ? '相同文件已提交，请查看后台任务。' : '已提交，完成后请在后台任务中载入草稿。');
-      return true;
+    if (!isCurrent()) return aborted(false);
+    // 实际发送前再次检查：改回手工、撤销后台、额度失效或账户切换都只能采取更严格模式或中止。
+    mode = resolveUploadChoice(choice);
+    if (mode.stale) return aborted(false);
+    if (wasBackgroundChoice && !mode.background && DOCS[type]) {
+      if (!confirm('原选择为后台识别，现已降级为前台提取；将替换当前同类单据及尚未保存的修改，是否继续？')) {
+        if (isCurrent()) setMsg('已取消替换，保留当前单据。');
+        return outcome('cancelled', false);
+      }
+      // 记录用户确认替换时的旧单据身份与编辑代次；识别期间若继续编辑，必须保留旧单，不得用迟到结果覆盖。
+      confirmedDoc = DOCS[type];
+      confirmedEdit = confirmedDoc.edit;
     }
+    if (mode.background) {
+      requestSent = true;
+      const item = await workspaceAPI('/api/ingest/jobs', {
+        filename: file.name, content_b64: b64, doc_type: type, manual: false
+      });
+      if (!isCurrent()) return aborted(true);
+      setMsg(item.duplicate ? '相同文件已提交，请查看后台任务。' : '已提交，完成后请在后台任务中载入草稿。');
+      return outcome('success', true);
+    }
+    requestSent = true;
     const resp = await fetch('/api/ingest/extract', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({filename: file.name, content_b64: b64, doc_type: type, manual}),
+      body: JSON.stringify({filename: file.name, content_b64: b64, doc_type: type, manual: mode.manual}),
     });
     const data = await resp.json();
+    if (!isCurrent()) return aborted(true);
     if (!resp.ok) throw new Error(data.error || '解析失败');
-    DOCS[type] = {sid: data.session_id, confirmed: false, edit: 0};
+    // 先验证新草稿，再决定是否替换旧单：缺少 session_id 或含 null 字段的异常 200 不得删旧单/报告。
+    if (!validExtractPayload(data)) {
+      throw new Error('解析结果格式异常，已保留当前单据');
+    }
+    // 用户同意替换后在识别期间又编辑了旧单：保留旧单与这次编辑，不入新结果。
+    if (wasBackgroundChoice && confirmedDoc && DOCS[type] === confirmedDoc && confirmedDoc.edit !== confirmedEdit) {
+      setMsg(`${file.name}：原单据已在识别期间修改，本次新结果未替换；请重新选择文件。`, true);
+      return outcome('failed', true);
+    }
+    // 后台选择降级为前台时，只有拿到新解析结果才替换旧单据/报告；取消或失败保留原内容。
+    if (wasBackgroundChoice) replaceDocumentForUpload(type);
+    DOCS[type] = {sid: data.session_id, confirmed: false, edit: 0,
+                  revision: knownSessionRevision(type, data.session_id)};
     renderFields(type, data);
     updateStates();
     setMsg('');
-    return true;
+    return outcome('success', true);
   } catch (err) {
+    if (!isCurrent()) return aborted(requestSent);
     setMsg(`${file.name}：${err.message || err}`, true);
-    return false;
+    return outcome('failed', requestSent);
   } finally {
-    if (!manual) refreshWorkspace();
+    if (!mode.manual && isCurrent()) refreshWorkspace();
   }
 }
 
 async function onFile(input) {
   const file = input.files[0];
   input.value = '';
-  await loadFile(file, input.dataset.type);
+  if (accountSwitchPending) {
+    setMsg('账户切换中，请等待完成后再选择文件。', true);
+    return;
+  }
+  uploadEpoch++;
+  const type = input.dataset.type;
+  const token = nextUploadToken(type);
+  const choice = captureUploadChoice();
+  await loadFile(file, type, token, choice);
 }
 
 async function onBatch(input) {
   const files = Array.from(input.files || []);
   input.value = '';
   if (!files.length) return;
+  if (accountSwitchPending) {
+    $('batchState').textContent = '账户切换中，已暂停上传';
+    $('batchState').className = 'state warn';
+    setMsg('账户切换中，请等待完成后再选择文件。', true);
+    return;
+  }
+  // 批次自己的结算序号只由“新批次/示例重置”推进；单传插入或 pending 中被拒的新选择不能吞掉旧批次的统计。
+  const thisBatch = ++batchSeq;
+  const choice = captureUploadChoice();
+  // 先为整批文件确定选择序号：同类型只保留较新选择，不同类型互不取消。
+  const planned = files.map(file => {
+    const type = inferType(file.name);
+    return {file, type, token: type ? nextUploadToken(type) : null};
+  });
   $('batchState').textContent = `已选 ${files.length} 份`;
   $('batchState').className = 'state warn';
 
   const unknown = [];
   const failed = [];
-  for (const file of files) {
-    const type = inferType(file.name);
-    if (!type) { unknown.push(file.name); continue; }
-    if (!await loadFile(file, type)) failed.push($('msg').textContent);
+  let superseded = 0;
+  let cancelled = 0;
+  let abortedSent = 0;
+  let abortedUnsent = 0;
+  let succeeded = 0;
+  for (const item of planned) {
+    if (!item.type) { unknown.push(item.file.name); continue; }
+    if (item.token !== uploadToken[item.type]) { superseded += 1; continue; }
+    const result = await loadFile(item.file, item.type, item.token, choice);
+    const status = result && typeof result === 'object' ? result.status
+      : (result === true ? 'success' : result === false ? 'failed' : 'aborted-unsent');
+    if (status === 'success') succeeded += 1;
+    else if (status === 'failed') failed.push($('msg').textContent);
+    else if (status === 'cancelled') cancelled += 1;
+    else if (status === 'superseded') superseded += 1;
+    else if (status === 'aborted-sent') abortedSent += 1;
+    else abortedUnsent += 1;
   }
+  if (thisBatch !== batchSeq) return;
+  const aborted = abortedSent + abortedUnsent;
+  const parts = [`${succeeded} 份已处理或提交`];
+  if (superseded) parts.push(`${superseded} 份被同类型较新选择取代`);
+  if (cancelled) parts.push(`${cancelled} 份已取消替换`);
+  if (aborted) {
+    let text = `${aborted} 份已中止（授权/账户变化`;
+    if (abortedSent) text += `；其中 ${abortedSent} 份已发出、结果不计`;
+    parts.push(text + '）');
+  }
+  if (unknown.length) parts.push(`${unknown.length} 份未归类`);
+  if (failed.length) parts.push(`${failed.length} 份失败`);
   if (unknown.length || failed.length) {
-    const parsed = files.length - unknown.length - failed.length;
     if (unknown.length) failed.push('未归类，请单独上传 ' + unknown.join('、'));
     setMsg(failed.join(' · '), true);
-    $('batchState').textContent = `${parsed}/${files.length} 已处理或提交`;
+    $('batchState').textContent = parts.join('，');
+    $('batchState').className = 'state warn';
+  } else if (superseded || aborted || cancelled) {
+    $('batchState').textContent = parts.join('，');
+    $('batchState').className = 'state warn';
   } else {
-    $('batchState').textContent = `${files.length} 份已处理或提交`;
+    $('batchState').textContent = `${succeeded} 份已处理或提交`;
     $('batchState').className = 'state ok';
   }
 }
@@ -323,6 +765,9 @@ function editLines(box, type, field) {
     ? [['sku','货号'],['qty_ordered','应收'],['qty_received','实收'],['qty_rejected','拒收']]
     : [['sku','货号'],['description','品名'],['quantity','数量'],['unit_price', type === 'invoice' ? '不含税单价' : '含税单价']];
   const area = box.querySelector('.lines');
+  area.setAttribute('role', 'region');
+  area.setAttribute('aria-label', '逐行核对明细，可横向滚动');
+  area.tabIndex = 0;
   area.innerHTML = `<strong>逐行核对明细</strong>
     <table><thead><tr>${columns.map(c => `<th>${c[1]}</th>`).join('')}<th></th></tr></thead><tbody></tbody></table>
     <button type="button">添加一行</button>`;
@@ -340,7 +785,16 @@ function editLines(box, type, field) {
         if (input.value.trim()) item[key] = input.value.trim();
         else delete item[key];
       };
-      row.insertCell().append(input);
+      const cell = row.insertCell();
+      cell.append(input);
+      if (localPreview && ['qty_ordered','qty_received','quantity','unit_price'].includes(key)) {
+        const hint = document.createElement('span');
+        hint.className = 'field-error';
+        hint.id = 'error-' + type + '-' + items.length + '-' + key;
+        input.setAttribute('aria-required','true');
+        input.setAttribute('aria-describedby',hint.id);
+        cell.append(hint);
+      }
     }
     const remove = document.createElement('button');
     remove.textContent = '移除';
@@ -355,44 +809,162 @@ function editLines(box, type, field) {
   } catch {
     area.insertAdjacentHTML('afterbegin','<p class="err">明细格式不完整，请对照原文重新填写。</p>');
   }
-  area.querySelector('button').onclick = () => {add({}); invalidate(type);};
+  const plus = area.querySelector('button');
+  if (localPreview) {
+    const warning = document.createElement('span');
+    warning.id = 'empty-lines-' + type;
+    warning.className = 'field-error';
+    plus.setAttribute('aria-describedby', warning.id);
+    plus.after(warning);
+  }
+  plus.onclick = () => {
+    add({});
+    if (localPreview) $('empty-lines-' + type).textContent = '';
+    invalidate(type);
+  };
   (parsed.length ? parsed : [{}]).forEach(add);
   DOCS[type].lines = () => [field.name, JSON.stringify(items.filter(x => x.row.isConnected).map(x => x.item))];
 }
 
+function keepEditorVisible() {
+  const bar = document.querySelector('.wb-actionbar');
+  const nav = document.querySelector('.site-nav');
+  const root = document.documentElement;
+  function reveal() {
+    const field = document.activeElement;
+    if (!field?.closest('#cards')) return;
+    const target = field.id === 'terms' ? field.parentElement : field;
+    const rect = target.getBoundingClientRect();
+    const top = Math.max(0, nav?.getBoundingClientRect().bottom || 0) + 12;
+    const sticky = bar.offsetHeight && getComputedStyle(bar).position === 'sticky';
+    const bottom = Math.min(innerHeight, sticky ? bar.getBoundingClientRect().top : innerHeight) - 12;
+    if (rect.height > bottom - top) return;
+    if (rect.bottom > bottom || rect.top < top) {
+      target.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
+    }
+  }
+  function update() {
+    root.style.scrollPaddingTop = ((nav && getComputedStyle(nav).position === 'sticky' ? nav.offsetHeight : 0) + 12) + 'px';
+    root.style.scrollPaddingBottom = ((getComputedStyle(bar).position === 'sticky' ? bar.offsetHeight : 0) + 14) + 'px';
+    requestAnimationFrame(reveal);
+  }
+  const observer = new ResizeObserver(update);
+  observer.observe(bar);
+  if (nav) observer.observe(nav);
+  window.addEventListener('resize', update);
+  $('cards').addEventListener('focusin', event => {
+    if (event.target.id === 'terms' && event.target.matches(':focus-visible')) {
+      event.target.parentElement.scrollIntoView({block:'center', inline:'nearest', behavior:'instant'});
+    }
+    requestAnimationFrame(reveal);
+  });
+  update();
+}
+
+function checkRequiredFields(type) {
+  const box = $('box-' + type);
+  const name = TYPES.find(([key]) => key === type)[1];
+  let first;
+  for (const input of box.querySelectorAll('input[aria-required="true"]')) {
+    if (input.value.trim()) continue;
+    const error = $(input.getAttribute('aria-describedby'));
+    const line = input.closest('.lines tr');
+    const where = line ? '第 ' + (line.sectionRowIndex + 1) + ' 行' : '';
+    error.textContent = '请填写' + name + where + '的' + input.getAttribute('aria-label');
+    input.setAttribute('aria-invalid','true');
+    first ||= input;
+  }
+  const addLine = box.querySelector('.lines > button');
+  if (addLine && !box.querySelector('.lines tbody tr')) {
+    $(addLine.getAttribute('aria-describedby')).textContent = '请为' + name + '添加至少一行明细';
+    first ||= addLine;
+  }
+  if (!first) return true;
+  setMsg($(first.getAttribute('aria-describedby')).textContent, true);
+  first.focus();
+  return false;
+}
+
 function renderFields(type, data) {
   const box = $('box-' + type);
-  const lines = data.draft.fields.find(f => ['line_items','lines'].includes(f.name));
-  const rows = data.draft.fields.filter(f => f !== lines).map(f => `
-    <tr class="${f.tier}">
-      <td>${esc(f.label)}</td>
-      <td><input type="text" data-type="${type}" data-name="${f.name}" value="${esc(f.value)}"></td>
-      <td>${f.page ? '第 '+f.page+' 页' : '—'}</td>
-      <td><span class="badge ${f.tier}">${f.tier === 'auto' ? '预填' : f.tier === 'confirm' ? '需确认' : '缺失'}</span></td>
-      <td class="note">${(f.confidence * 100).toFixed(0)}%</td>
-    </tr>`).join('');
+  const fields = Array.isArray(data.draft && data.draft.fields) ? data.draft.fields : [];
+  const lines = fields.find(f => ['line_items','lines'].includes(f.name));
+  const rows = fields.filter(f => f !== lines).map(f => {
+    const tier = ['auto', 'confirm', 'missing'].includes(f.tier) ? f.tier : 'confirm';
+    const confidence = Number(f.confidence);
+    const title = localPreview ? (fieldNames[f.name] || f.label || f.name) : (f.label || f.name);
+    const optional = localPreview && (f.name === 'effective_to' ||
+      (['invoice','goods_receipt'].includes(type) && f.name === 'contract_no') ||
+      (type === 'payment_request' && f.name === 'po_no'));
+    return `
+    <tr class="${optional && tier === 'missing' ? 'optional' : tier}">
+      <td>${esc(title)}</td>
+      <td><input type="text" data-type="${type}" data-name="${esc(f.name)}" aria-label="${esc(title)}" value="${esc(f.value)}"
+        ${localPreview && !optional ? `aria-required="true" aria-describedby="error-${type}-${esc(f.name)}"` : ''}>
+        <span class="field-error" id="error-${type}-${esc(f.name)}"></span></td>
+      <td>${f.page ? '第 ' + esc(f.page) + ' 页' : '—'}</td>
+      <td><span class="badge ${optional && tier === 'missing' ? 'optional' : tier}">${tier === 'auto' ? '预填' : tier === 'confirm' ? '需确认' : optional ? '选填' : '缺失'}</span></td>
+      <td class="note">${Number.isFinite(confidence) ? (confidence * 100).toFixed(0) + '%' : '—'}</td>
+    </tr>`;
+  }).join('');
+  const sourceHash = String(data.source_hash || '').slice(0, 12);
+  const notes = Array.isArray(data.notes) ? data.notes : [];
+  const issues = Array.isArray(data.draft && data.draft.issues) ? data.draft.issues : [];
+  const visibleIssues = localPreview ? issues.filter(i => !i.startsWith('缺少必填字段')) : issues;
   box.innerHTML = `
     ${data.read_warning ? `<p class="err">${esc(data.read_warning)}</p>` : ''}
-    ${data.notes.map(note => `<p class="note">${esc(note)}</p>`).join('')}
-    <p class="note">${esc(data.filename)} · ${esc(data.provider)} · SHA-256 ${esc(data.source_hash.slice(0,12))}…</p>
-    <table><thead><tr><th>字段</th><th>值（可改）</th><th>页码</th><th>状态</th><th>置信</th></tr></thead><tbody>${rows}</tbody></table>
-    ${lines ? '<div class="lines"></div>' : ''}
-    ${type === 'contract' ? `<p>按原合同人工确认付款条件
+    ${notes.map(note => `<p class="note">${esc(note)}</p>`).join('')}
+    <p class="note">${esc(data.filename)} · ${esc(({template:'模板预填',manual:'手工填写',sample:'合成示例'})[data.provider] || data.provider)} · SHA-256 ${esc(sourceHash)}…</p>
+    <div class="table-wrap wb-field-scroll" role="region" aria-label="字段列表，可横向滚动" tabindex="0"><table class="table wb-field-table"><thead><tr><th scope="col">字段</th><th scope="col">值（可改）</th><th scope="col">页码</th><th scope="col">状态</th><th scope="col">置信</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="note wb-scroll-hint field-scroll-hint">字段较多，可左右滑动查看完整表格。</p>
+    ${lines ? '<div class="lines"></div><p class="note wb-scroll-hint">明细列较多，可左右滑动查看。</p>' : ''}
+    ${type === 'contract' ? `<p><label for="terms">按原合同人工确认付款条件</label>
       <select id="terms"><option value="">不确定，转人工复核</option><option>验收后全额</option><option value="custom">分期或其他条件</option></select></p>
-      <textarea id="termsJson" hidden rows="3" placeholder='[{"seq":1,"trigger":"advance","ratio":"0.3"},{"seq":2,"trigger":"acceptance","ratio":"0.7","days_after_trigger":30}]'></textarea>` : ''}
-    <ul class="note">${data.draft.issues.map(i => `<li>${esc(i)}</li>`).join('')}</ul>
-    <p><button data-confirm="${type}">确认这份</button></p>
+      <textarea id="termsJson" hidden rows="3" aria-label="分期或其他付款条件 JSON" placeholder='[{"seq":1,"trigger":"advance","ratio":"0.3"},{"seq":2,"trigger":"acceptance","ratio":"0.7","days_after_trigger":30}]'></textarea>` : ''}
+    <ul class="note">${visibleIssues.map(i => `<li>${esc(i)}</li>`).join('')}</ul>
+    <p class="wb-confirm-row"><button type="button" class="btn btn--primary" data-confirm="${type}">确认这份</button>
+      ${localPreview ? '<button type="button" class="next-doc" hidden></button>' : ''}</p>
+    ${localPreview ? '<p class="confirm-error" role="alert"></p>' : ''}
     ${data.source_preview ? `<details><summary>查看原文片段</summary><pre>${esc(data.source_preview)}</pre></details>` : ''}
   `;
   if (lines) editLines(box, type, lines);
   if (type === 'contract') $('terms').onchange = () => {$('termsJson').hidden = $('terms').value !== 'custom';};
-  box.oninput = () => invalidate(type);
+  box.oninput = event => {
+    const input = event.target;
+    if (localPreview) box.querySelector('.confirm-error').textContent = '';
+    if (localPreview && input.matches('input[data-name]')) {
+      const row = input.closest('tr'), badge = row.querySelector('.badge');
+      const empty = !input.value.trim(), required = input.hasAttribute('aria-required');
+      const status = empty ? (required ? 'missing' : 'optional') : 'confirm';
+      row.className = status;
+      badge.className = 'badge ' + status;
+      badge.textContent = empty ? (required ? '缺失' : '选填') : '需确认';
+    }
+    if (localPreview && input.matches('input[aria-invalid]') && input.value.trim()) {
+      const error = $(input.getAttribute('aria-describedby'));
+      if ($('msg').textContent === error.textContent) setMsg('');
+      error.textContent = '';
+      input.removeAttribute('aria-invalid');
+    }
+    invalidate(type);
+  };
   box.querySelector('button[data-confirm]').onclick = () => confirmDoc(type);
 }
+let confirmSeq = 0;
 async function confirmDoc(type) {
   const doc = DOCS[type];
   if (!doc) return;
+  const errorBox = localPreview && $('box-' + type).querySelector('.confirm-error');
+  if (errorBox) errorBox.textContent = '';
+  if (localPreview && !checkRequiredFields(type)) return;
   const edit = doc.edit;
+  // 按 session 维护最高已知 revision；重载同一草稿为新对象时也不能退回旧修订号。
+  const knownRevision = Math.max(Number.isInteger(doc.revision) ? doc.revision : 0,
+                                 knownSessionRevision(type, doc.sid));
+  if (knownRevision !== doc.revision) doc.revision = knownRevision;
+  const startIdentityEpoch = identityEpoch;
+  const requestSeq = ++confirmSeq;
+  doc.confirmReq = requestSeq;
   const values = {};
   if (doc.lines) {
     const [key, rows] = doc.lines();
@@ -400,58 +972,291 @@ async function confirmDoc(type) {
   }
   if (type === 'contract') values.payment_terms = $('terms').value === 'custom' ? $('termsJson').value : $('terms').value;
   document.querySelectorAll(`input[data-type="${type}"][data-name]`).forEach((el) => { values[el.dataset.name] = el.value; });
-  setMsg(`${type} 提交中…`);
+  const baseMsg = `${TYPES.find(([key]) => key === type)[1]} 提交中…`;
+  setMsg(baseMsg);
   try {
-    const resp = await fetch('/api/ingest/confirm', {
+    const resp = await fetch(localPreview ? '/api/preview/confirm' : '/api/ingest/confirm', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({session_id: doc.sid, values, revision: doc.revision || 0}),
     });
-    const data = await resp.json();
-    if (!resp.ok) throw new Error(data.error || '确认失败');
-    doc.revision = data.revision;
-    if (DOCS[type] !== doc || doc.edit !== edit) return setMsg('内容有变化，请重新确认。', true);
+    let data = null;
+    try { data = await resp.json(); } catch (_) { data = null; }
+    if (!resp.ok) throw new Error((data && data.error) || '确认失败');
+    if (!data || typeof data !== 'object' || !Number.isInteger(data.revision) || data.revision < 1) {
+      throw new Error('确认响应格式异常');
+    }
+    // 只有真实身份/工作区代次变化（跨企业重置）才丢弃确认响应；可失败的 logout pending
+    // 结束后若账号未变，服务端已确认的结果必须回填，不能静默保留旧 revision。
+    if (identityEpoch !== startIdentityEpoch) return;
+    // 同一会话/类型的合法成功响应先单调记录最高 revision，即使当前 DOCS 已被重载成新对象；
+    // 字段、确认状态、提示和报告仍严格按对象身份、编辑版本与当前请求归属写入。
+    const mergedRevision = rememberSessionRevision(type, doc.sid, data.revision);
+    const currentDoc = DOCS[type];
+    if (currentDoc && currentDoc.sid === doc.sid) {
+      const currentKnown = Number.isInteger(currentDoc.revision) ? currentDoc.revision : 0;
+      currentDoc.revision = Math.max(currentKnown, mergedRevision || data.revision);
+    }
+    if (currentDoc !== doc) return;
+    doc.revision = Math.max(Number.isInteger(doc.revision) ? doc.revision : 0, data.revision);
+    if (doc.confirmReq !== requestSeq) return;
+    // 同一会话已被编辑：保留服务端最新 revision 供下次提交，但不得把未确认的新编辑标为已确认。
+    if (doc.edit !== edit) {
+      if ($('msg').textContent === baseMsg) setMsg('内容有变化，请重新确认。', true);
+      return;
+    }
     doc.confirmed = true;
+    const active = document.activeElement;
+    const move = localPreview && !confirmingSample && active === $('card-' + type).querySelector('[data-confirm]');
     updateStates();
-    setMsg('');
+    if (move) $('card-' + type).querySelector('.next-doc').focus();
+    if ($('msg').textContent === baseMsg) setMsg('');
   } catch (err) {
-    setMsg(String(err.message || err), true);
+    if (identityEpoch !== startIdentityEpoch) return;
+    if (DOCS[type] !== doc || doc.confirmReq !== requestSeq || doc.edit !== edit) return;
+    if (errorBox) errorBox.textContent = '确认未完成。' + String(err.message || err);
+    if ($('msg').textContent === baseMsg) setMsg(String(err.message || err), true);
   }
 }
 
+function nextReview(type) {
+  const pos = TYPES.findIndex(([key]) => key === type);
+  const ordered = TYPES.slice(pos + 1).concat(TYPES.slice(0, pos));
+  return ordered.find(([key]) => DOCS[key] && !DOCS[key].confirmed);
+}
+function goToPaper(key) {
+  const target = key ? $('card-' + key).querySelector('h3') : $('asOf');
+  if (key) target.tabIndex = -1;
+  target.focus({preventScroll:true});
+  if (key) {
+    target.scrollIntoView({block:'start',behavior:'instant'});
+  } else {
+    // The sticky bar can be displaced from its position in the document.
+    // Keep the focused date visible using the preceding section as a stable anchor.
+    const bottom = document.querySelector('.wb-docs').getBoundingClientRect().bottom;
+    const height = target.closest('.wb-actionbar').offsetHeight;
+    window.scrollBy({top:bottom - Math.max(12, (innerHeight - height) / 2 - 20),behavior:'instant'});
+  }
+}
+function reflectConfirmation(card, confirmed) {
+  for (const row of card.querySelectorAll('.wb-field-table tr.confirm, .wb-field-table tr.reviewed')) {
+    row.className = confirmed ? 'reviewed' : 'confirm';
+    const badge = row.querySelector('.badge');
+    badge.className = 'badge ' + (confirmed ? 'auto' : 'confirm');
+    badge.textContent = confirmed ? '已确认' : '需确认';
+  }
+}
 function updateStates() {
   let done = 0;
   for (const [type] of TYPES) {
     const doc = DOCS[type];
     const state = $('state-' + type);
     const card = $('card-' + type);
+    const confirmButton = card.querySelector('[data-confirm]');
+    if (localPreview && confirmButton) {
+      reflectConfirmation(card, !!doc?.confirmed);
+      const next = card.querySelector('.next-doc');
+      next.hidden = !doc?.confirmed || confirmingSample;
+      if (!next.hidden) {
+        const dest = nextReview(type);
+        next.textContent = dest ? '继续核对' + dest[1] + ' →' : '核对日期并审核 →';
+        next.onclick = () => goToPaper(dest?.[0]);
+      }
+      confirmButton.disabled = !!doc?.confirmed || confirmingSample;
+      confirmButton.textContent = doc?.confirmed ? '已确认' : '确认这份';
+    }
     if (!doc) { state.textContent = '未上传'; state.className = 'state'; card.classList.remove('done'); continue; }
     if (doc.confirmed) { done += 1; state.textContent = '已确认'; state.className = 'state ok'; card.classList.add('done'); }
     else { card.classList.remove('done'); state.textContent = '待确认'; state.className = 'state warn'; }
   }
-  $('audit').disabled = done !== TYPES.length;
+  $('audit').disabled = done !== TYPES.length || confirmingSample;
+  if (localPreview) {
+    $('quickAudit').hidden = localUpload || !TYPES.every(([key]) => DOCS[key]?.sample && DOCS[key].edit === 0) || done === TYPES.length;
+    $('quickAudit').disabled = confirmingSample;
+    const nav = $('docNav');
+    nav.hidden = !TYPES.every(([key]) => DOCS[key]);
+    if (!nav.hidden) {
+      for (const [key,label] of TYPES) {
+        const btn = $('jump-' + key);
+        const checked = !!DOCS[key].confirmed;
+        btn.classList.toggle('checked', checked);
+        btn.disabled = confirmingSample;
+        btn.lastElementChild.textContent = checked ? '已确认' : '待确认';
+      }
+    }
+    if (!localUpload && $('sample').hidden) {
+      $('mode').textContent = done === TYPES.length ? '五份已确认，可在下方选择审核日期。'
+        : $('quickAudit').hidden ? '请逐份确认剩余单据，修改后只需重新确认改动的那一份。'
+        : '仅原样示例可一键确认。修改后请逐份核对。';
+    }
+  }
+  const hint = $('auditHint');
+  if (hint) hint.textContent = done === TYPES.length ? '五份已确认，可以开始审核' : `还差 ${TYPES.length - done} 份待确认`;
+  if (!$('result').children.length) setWbStep('confirm');
+  updateReportViewButton();
 }
 
 $('demoHistory').onchange = () => invalidate();
-$('audit').addEventListener('click', async () => {
+// Bulk confirmation is restricted to untouched synthetic documents.
+$('quickAudit').onclick = async () => {
+  if (!localPreview || confirmingSample || $('quickAudit').hidden) return;
+  const start = version;
+  confirmingSample = true;
+  $('cards').inert = true;
+  updateStates();
+  try {
+    for (const [type] of TYPES) {
+      if (version !== start || !DOCS[type] || DOCS[type].edit) return;
+      if (!DOCS[type].confirmed) await confirmDoc(type);
+      if (!DOCS[type].confirmed) return;
+    }
+  } finally {
+    confirmingSample = false;
+    $('cards').inert = false;
+    updateStates();
+  }
+  if (version === start) $('audit').click();
+};
+
+function attachReview(audit, request) {
+  if (!audit.ledger?.demo || !audit.snapshot) return;
+  const result = $('result');
+  const header = result.querySelector('.report-head');
+  const layout = result.querySelector('.report-layout');
+  // Read from the audited snapshot, never the editable form or the original extraction.
+  const invoice = audit.sources?.invoice?.fields?.invoice_no;
+  const number = esc(invoice?.normalized || invoice?.confirmed || '（票号未提供）');
+  const panel = document.createElement('section');
+  panel.className = 'sample-review print-hide';
+  panel.innerHTML = `
+    <div class="review-top">
+      <div><p class="eyebrow">可选调查 · 模拟账本</p>
+        <h3 class="title-sm">发票 ${number} 有已付或在途记录吗？</h3>
+        <p class="note">演示脚本查询当前报告对应的账本，不改变审核结论。</p>
+      </div>
+      <button class="primary" id="checkInvoice">调查这张发票</button>
+    </div>
+    <div id="invoiceAnswer" role="status"></div>
+    <div class="review-links">
+      <a href="/contract-demo" target="_blank" rel="noopener">调查合同条款 ↗</a>
+      <a href="/evaluation" target="_blank" rel="noopener">模型评测 ↗</a>
+    </div>`;
+  layout.querySelector('.report-section').after(panel);
+  const controls = document.createElement('section');
+  controls.className = 'review-controls';
+  controls.innerHTML = `
+    <div class="review-scope">
+      <b>本次发票 ${number}</b>
+      <span>模拟账本 · <span id="boundBook"></span></span>
+    </div>
+    <div class="book-choice print-hide">
+      <label>对照账本 <select id="compareBook"></select></label>
+      <button type="button" id="compareAudit">重新审核</button>
+    </div>
+    <p id="compareStatus" role="status" tabindex="-1"></p>`;
+  header.after(controls);
+  const run = $('checkInvoice'), answer = $('invoiceAnswer'), select = $('compareBook');
+  select.replaceChildren(...Array.from($('demoHistory').options, o => new Option(o.text, o.value)));
+  select.value = request.demo_history;
+  const compare = $('compareAudit');
+  const print = header.querySelector('[data-print]');
+  const status = $('compareStatus');
+  $('boundBook').textContent = select.selectedOptions[0].text;
+  function syncComparison(failure = '') {
+    const pending = select.value !== request.demo_history;
+    controls.classList.toggle('pending', pending);
+    header.hidden = layout.hidden = print.disabled = pending;
+    result.setAttribute('aria-labelledby', pending ? 'compareStatus' : 'report-result-title');
+    run.disabled = pending || run.dataset.busy === 'yes';
+    compare.disabled = !pending || select.disabled;
+    status.textContent = pending
+      ? '待审核账本 · ' + select.selectedOptions[0].text + '。' + (failure ||
+        (select.disabled ? '正在重新审核…' : '上次报告不适用于此账本。请重新审核，或切回原账本查看上次结果。'))
+      : '';
+    if (pending) setWbStep('report');
+  }
+  syncComparison();
+  select.onchange = () => {
+    syncComparison();
+    if (header.hidden) controls.scrollIntoView({block:'nearest'});
+  };
+  compare.onclick = async () => {
+    if (!panel.isConnected || compare.disabled) return;
+    select.disabled = true;
+    syncComparison();
+    status.focus({preventScroll:true});
+    const failure = await runAudit(select.value);
+    if (!panel.isConnected) return;
+    select.disabled = false;
+    syncComparison('重审未完成。' + (failure || '请重试。') + ' 旧报告已隐藏。');
+    compare.focus();
+  };
+  run.onclick = async () => {
+    if (!panel.isConnected || run.disabled) return;
+    run.disabled = true;
+    run.dataset.busy = 'yes';
+    answer.textContent = '正在读取本次报告和模拟账本…';
+    try {
+      const response = await fetch('/api/preview/investigate', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({...request, snapshot:audit.snapshot})
+      });
+      const row = await response.json();
+      if (!panel.isConnected) return;
+      if (!response.ok) throw Error(row.error || '调查失败，请重新审核。');
+      const labels = {paid:'已找到付款记录', in_flight:'有申请仍在途', empty:'窗口内无匹配', unavailable:'账本不可用'};
+      const names = {inspect_report:'读取报告',lookup_ledger:'同票查询',trace_payment:'核实状态'};
+      if (row.snapshot !== audit.snapshot || !labels[row.status] || !row.evidence?.length ||
+          row.external_requests !== 0) throw Error('调查结果与本次报告不符，请重新审核。');
+      const path = row.steps.map((s,i) => `<li><b>0${i+1}</b> ${esc(names[s.tool])}
+        <small>${esc(s.tool)} · ${esc(s.refs.join(' / '))}</small></li>`).join('');
+      const cited = row.evidence.map(e =>
+        `<li><b>${esc(e.id)}</b> ${esc(e.text || '此引用未提供可展示正文')}</li>`).join('');
+      answer.innerHTML = `<div class="review-answer" data-status="${esc(row.status)}">
+        <strong>${esc(labels[row.status])}</strong><p>${esc(row.answer)}</p>
+        <h4>结论引用的依据</h4><ul class="cited-facts">${cited}</ul>
+        <details><summary>查看工具步骤与编号</summary><p class="note">步骤编号用于追踪过程。上方只列出最终结论引用的证据。</p><ol>${path}</ol></details><p class="note">${row.decisions} 次脚本决策 · ${row.steps.length} 次工具调用 · 0 次外部请求</p>
+        <p class="note">仅核对当前模拟账本和查询窗口。调查不改变审核结论，也不执行付款。</p></div>`;
+      if (!layout.hidden && document.body.classList.contains('has-report')) setWbStep('investigate');
+    } catch (err) {
+      if (panel.isConnected) answer.textContent = '本次未完成核验。' + err.message;
+    } finally {
+      run.dataset.busy = 'no';
+      run.disabled = select.value !== request.demo_history;
+    }
+  };
+}
+
+let auditSequence = 0;
+$('audit').addEventListener('click', () => runAudit());
+async function runAudit(scenario = $('demoHistory').value) {
   const current = version;
+  const sequence = ++auditSequence;
   const sessions = {};
   for (const [type] of TYPES) sessions[type] = DOCS[type].sid;
   setMsg('审核中…');
   try {
-    const resp = await fetch('/api/ingest/bundle', {
+    const request = {sessions, demo_history: localUpload ? 'missing' : scenario, as_of: $('asOf').value};
+    const resp = await fetch(localPreview ? (localUpload ? '/api/preview/uploaded' : '/api/preview/bundle') : '/api/ingest/bundle', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({sessions, demo_history: $('demoHistory').value, as_of: $('asOf').value}),
+      body: JSON.stringify(request),
     });
     const data = await resp.json();
+    if (current !== version || sequence !== auditSequence) return;
     if (!resp.ok) throw new Error(data.error || '审核失败');
-    if (current !== version) return setMsg('内容有变化，请重新审核。', true);
-    renderResult(data);
+    if (renderResult(data) === false) return;
+    if (localPreview && !localUpload) {
+      $('demoHistory').value = scenario;
+      attachReview(data, request);
+    }
     if (data.report_id) refreshWorkspace();
     setMsg('');
   } catch (err) {
-    setMsg(String(err.message || err), true);
+    if (current !== version || sequence !== auditSequence) return;
+    const failure = String(err.message || err);
+    setMsg(failure, true);
+    return failure;
   }
-});
+}
 
 const fieldNames = {contract_no:'合同号',supplier_name:'供应商',buyer_name:'采购方',seller_name:'销售方',
   amount:'价税合计',total_amount:'总额',tax_rate:'税率',signed_on:'签订日',effective_from:'生效日',
@@ -471,46 +1276,241 @@ function displayValue(key, value) {
   } catch { return esc(value); }
 }
 
+function verdictInfo(audit, findings, limited) {
+  if (!audit.can_pay) {
+    // 只有明确的单据关联冲突（ReferenceConflict 的字段路径）才提示“单据信息不一致”。
+    // history.records（缺/坏历史账本）与 document_set（如付款条件不确定、字段缺失/格式问题）
+    // 都不是关联冲突，应按后端 disposition 回落人工复核等状态。
+    const hasDocumentConflict = findings.some(f =>
+      f.code === 'data_invalid' && f.field && !['history.records', 'document_set'].includes(f.field));
+    if (hasDocumentConflict) {
+      return {tone: 'danger', title: '无法完成审核：单据信息不一致', note: '请先修正五份单据的关联或字段，再重新审核。'};
+    }
+    if (audit.disposition === 'remediate') {
+      return {tone: 'warning', title: '暂不可付款：补齐材料后可继续', note: '补齐材料后重新审核；本页是审核建议，不发起付款。'};
+    }
+    if (audit.disposition === 'manual') {
+      return {tone: 'warning', title: '暂不可付款：需人工复核', note: '规则无法完成判断或资料仍有缺口；本页是审核建议，不发起付款。'};
+    }
+    return {tone: 'danger', title: '不可付款', note: '存在阻断项；请按异常说明处理后再复核。'};
+  }
+  if (limited) {
+    return {tone: 'warning', title: '未发现阻断项，仍有未检查范围', note: '结论仅覆盖已执行的检查；请查看检查范围中的待补资料或未检查项。'};
+  }
+  return {tone: 'success', title: '未发现阻断项', note: '已执行的规则检查未发现阻断项；本页是审核建议，不替代人工复核，也不发起付款。'};
+}
+
+function findingBadge(severity) {
+  const map = {block: ['danger', '阻断'], warn: ['warning', '提醒'], info: ['info', '提示']};
+  const hit = map[severity] || ['muted', '信息'];
+  return {tone: hit[0], label: hit[1]};
+}
+
+function dispositionLabel(value) {
+  const map = {pass: '该项不阻断', remediate: '补齐材料后可继续', manual: '转人工复核', reject: '拒绝'};
+  return map[value] || value || '—';
+}
+
+function findingView(f) {
+  if (f.code === 'qty_mismatch') {
+    if (f.field === 'invoice.line_items[].quantity') return ['开票数量与订单不符','核对发票和订单明细','invoice'];
+    if (f.field === 'goods_receipt.lines[].qty_accepted') return ['实收数量与订单不符','核对收货和验收记录','goods_receipt'];
+  }
+  if (f.code === 'data_invalid' && f.field === 'history.records') return ['历史付款资料不完整','补充或核实历史付款账本'];
+  return ({
+    duplicate_payment:['可能重复付款','先核实是否重复申请，确认前暂停付款'],
+    cumulative_over_contract:['累计金额超过合同总额','核对已占用额度和本次申请'],
+    payment_term_violation:['付款条件未满足','核对付款节点与剩余额度'],
+    amount_mismatch:['单据金额不一致','核对订单金额与发票价税合计'],
+    supplier_mismatch:['供应商信息不一致','核对签约方、订单供应商和开票方'],
+    missing_acceptance:['缺少有效验收记录','补充验收依据'],
+    data_invalid:['资料需要复核','核对单据与关联编号']
+  })[f.code] || ['需核实的事项', dispositionLabel(f.disposition)];
+}
+
+function reviewSummary(findings, ledger) {
+  const blocks = findings.filter(f => f.severity === 'block');
+  if (!blocks.length) return '';
+  const first = blocks[0];
+  const labels = blocks.slice(1).map(f => findingView(f)[0]);
+  const extra = labels.length ? '还需处理的问题包括' + labels.slice(0,2).join('、') +
+    (labels.length > 2 ? '等 ' + labels.length + ' 项' : '') + '。' : '';
+  let lead = findingView(first)[1] + '。';
+  if (first.code === 'qty_mismatch' && first.message) lead = first.message + '。' + lead;
+  if (first.code === 'duplicate_payment' && ledger?.demo && ledger.available && ledger.count === 1 &&
+      first.field === 'payment_request.invoice_nos') {
+    if (first.actual?.startsWith('paid @ ')) lead = '同号发票已付 ¥' + ledger.paid + '，请先确认本次是否重复申请。';
+    if (first.actual?.startsWith('in_flight @ ')) lead = '同号发票有 ¥' + ledger.in_flight + ' 在途，请先核实申请进度。';
+  }
+  return lead + extra;
+}
+
 function renderResult(audit, target = $('result')) {
-  const rows = audit.findings.filter(f => f.code !== 'normal').map(f => `
-    <tr><td><code>${esc(f.code)}</code></td><td>${esc(f.field)}</td><td>${esc(f.message)}</td></tr>`).join('');
-  const warnings = audit.warnings.map(w => `<li>${esc(w)}</li>`).join('');
-  const sources = TYPES.map(([key,label]) => {
-    const src = audit.sources[key];
-    const fields = Object.entries(src.fields).map(([name,v]) => `<tr>
-      <td>${esc(fieldNames[name] || name)}</td><td>${displayValue(name,v.original)}</td><td>${displayValue(name,v.confirmed)}</td>
-      <td>${displayValue(name,v.normalized)}</td><td>${v.page || '—'}</td></tr>`).join('');
-    const changes = src.changes.map(c => `<li>第 ${c.revision} 次确认 · ${esc(fieldNames[c.field] || c.field)} · ${displayValue(c.field,c.before)} → ${displayValue(c.field,c.after)}</li>`).join('');
-    return `<details><summary>${label} · ${esc(src.filename)} · ${src.changes.length} 处改动</summary>
-      <p class="note">SHA-256 ${esc(src.sha256)}</p>
-      <div class="source-data"><table class="source-table"><thead><tr><th>字段</th><th>抽取值</th><th>确认值</th><th>标准化值</th><th>页码</th></tr></thead><tbody>${fields}</tbody></table></div>
-      <ul>${changes}</ul></details>`;
+  const mainTarget = target === $('result');
+  if (mainTarget && typeof reportOutdatedAgainstKnownBook === 'function') {
+    const stale = reportOutdatedAgainstKnownBook(audit);
+    if (stale) {
+      setMsg(`账本已更新到 v${stale.latest}，本次审核基于 v${stale.version}，结果已过期，未展示；请重新审核。`, true);
+      return false;
+    }
+  }
+  const findings = (Array.isArray(audit.findings) ? audit.findings : []).filter(f => f && f.code !== 'normal');
+  const warnings = Array.isArray(audit.warnings) ? audit.warnings : [];
+  const coverageChecks = Array.isArray(audit.coverage) ? audit.coverage : [];
+  const limited = coverageChecks.some(c => !['checked', 'not_applicable'].includes(c.status));
+  const info = verdictInfo(audit, findings, limited);
+  const order = {block: 0, warn: 1, info: 2};
+  const priority = f => f.code === 'duplicate_payment' ? 0 : f.disposition === 'reject' ? 1 : 2;
+  const findingsSorted = [...findings].sort((a, b) => (order[a.severity] ?? 9) - (order[b.severity] ?? 9)
+    || priority(a) - priority(b));
+  const summary = reviewSummary(findingsSorted, audit.ledger);
+  const findingRows = findingsSorted.map(f => {
+    const b = findingBadge(f.severity);
+    const [title, action, type] = findingView(f);
+    const jump = mainTarget && type && DOCS[type] ?
+      `<button type="button" class="print-hide" data-back-to-edit data-doc="${type}">查看${type === 'invoice' ? '发票' : '收货单'}明细</button>` : '';
+    const pair = type ? `<div class="qty-pair"><span>订单合计 <b>${esc(f.expected)}</b></span>
+      <span>${type === 'invoice' ? '开票' : '实收'}合计 <b>${esc(f.actual)}</b></span></div>` : '';
+    return `<li class="finding-row">
+      <div class="finding-row-head"><span class="badge badge--${b.tone}">${b.label}</span>
+        <strong>${esc(title)}</strong> <span class="note">${esc(dispositionLabel(f.disposition))}</span></div>
+      ${pair || '<p>' + esc(f.message) + '</p>'}
+      <div class="finding-action"><span>建议 · ${esc(action)}</span>${jump}</div>
+      <details class="finding-meta print-hide"><summary>规则与字段</summary>
+        <code>${esc(f.code)}</code> · ${esc(f.field)}${pair ? '<p>' + esc(f.message) + '</p>' : ''}</details>
+    </li>`;
   }).join('');
+  const warningBlock = warnings.length
+    ? `<div class="banner banner--warning"><div><strong>提示</strong><ul class="report-list">${warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul></div></div>`
+    : '';
+  const evidence = Array.isArray(audit.evidence) ? audit.evidence : [];
+  const evidenceBlock = evidence.length
+    ? `<section class="report-section"><div class="report-section-head"><h3 class="title-sm">依据与引用</h3><span class="note">来自后端返回的证据</span></div><div class="evidence-list">${evidence.map(e => `<article class="evidence-card"><div class="evidence-ref"><span class="badge badge--info badge--plain">${esc(e.kind || '证据')}</span> ${esc(e.ref || '')}${e.page ? ` · 第 ${esc(e.page)} 页` : ''}</div><p>${esc(e.text || '')}</p></article>`).join('')}</div></section>`
+    : '';
+  const sourceEntries = TYPES.map(([key, label]) => [key, label, audit.sources && audit.sources[key]]).filter(([, , src]) => src);
+  const sources = sourceEntries.map(([key, label, src]) => {
+    const fields = Object.entries(src.fields || {}).map(([name, v]) => {
+      const safe = v || {};
+      return `<tr><td>${esc(fieldNames[name] || name)}</td><td>${displayValue(name, safe.original)}</td><td>${displayValue(name, safe.confirmed)}</td><td>${displayValue(name, safe.normalized)}</td><td>${esc(safe.page || '—')}</td></tr>`;
+    }).join('');
+    const changes = (Array.isArray(src.changes) ? src.changes : []).map(c => {
+      const safe = c || {};
+      return `<li>第 ${esc(safe.revision)} 次确认 · ${esc(fieldNames[safe.field] || safe.field)} · ${displayValue(safe.field, safe.before)} → ${displayValue(safe.field, safe.after)}</li>`;
+    }).join('');
+    return `<details class="source-item"${key === 'contract' ? ' open' : ''}><summary>${label} · ${esc(src.filename)} · ${(src.changes || []).length} 处改动</summary><p class="note">SHA-256 ${esc(src.sha256)}</p><div class="source-data" role="region" aria-label="字段来源表格，可横向滚动" tabindex="0"><table class="table source-table"><thead><tr><th scope="col">字段</th><th scope="col">抽取值</th><th scope="col">确认值</th><th scope="col">标准化值</th><th scope="col">页码</th></tr></thead><tbody>${fields}</tbody></table></div>${changes ? `<ul class="note">${changes}</ul>` : ''}</details>`;
+  }).join('');
+  const ledgerHtml = ledgerMarkup(audit);
+  const coverageHtml = coverageMarkup(coverageChecks);
+  const isSavedView = target !== $('result');
+  const savedText = isSavedView ? '历史归档报告' : (audit.report_id ? '已保存至最近审核' : '访客审核不保存历史报告');
+  const backLink = isSavedView ? '' : '<a class="btn btn--secondary" href="#cards" data-back-to-edit>返回修改</a>';
   target.innerHTML = `
-    <div class="verdict ${audit.can_pay ? 'ok' : 'bad'}">
-      <h3>${audit.can_pay ? '已执行的检查未发现阻断项' : audit.disposition === 'manual' ? '暂不可付款，需人工复核' : '不可付款'}</h3>
-      <div class="note">审核日 ${esc(audit.as_of)} · ${esc(audit.case_id)}${audit.report_id ? ' · 已保存至最近审核' : ''}</div>
-    </div>
-    ${rows ? `<table><thead><tr><th>异常码</th><th>字段</th><th>说明</th></tr></thead><tbody>${rows}</tbody></table>` : ''}
-    <ul>${warnings}</ul>
-    ${ledgerMarkup(audit)}
-    ${coverageMarkup(audit.coverage)}
-    <h2>字段来源与修改记录</h2>${sources}
-    <details><summary>审核报告</summary><pre>${esc(audit.report)}</pre></details>
-  `;
+    <header class="report-head">
+      <div>
+        <p class="eyebrow">审核报告</p>
+        <h2 class="title-xl">${esc(info.title)}</h2>
+        <p class="lead">${esc(summary || info.note)}</p>
+        <p class="report-meta">审核日 ${esc(audit.as_of || '—')} · ${esc(audit.case_id || '—')} · ${savedText}</p>
+      </div>
+      <div class="report-actions print-hide">
+        ${backLink}
+        <button type="button" class="btn btn--quiet" data-print>打印 / 保存</button>
+        <label class="note"><input type="checkbox" data-appendix> 附原始报告</label>
+      </div>
+    </header>
+    <div class="report-layout">
+      <div class="report-main">
+        <section class="report-section">
+          <div class="report-section-head"><h3 class="title-sm">${findings.length ? '需要处理' : '本次检查结果'}</h3><span class="note">共 ${findings.length} 项</span></div>
+          ${findingRows ? `<ul class="finding-list">${findingRows}</ul>` : '<p class="report-empty">已执行的检查未发现异常。</p>'}
+          ${warningBlock}
+        </section>
+        <section class="report-section">
+          <div class="report-section-head"><h3 class="title-sm">检查范围</h3><span class="note">未检查 ≠ 正常</span></div>
+          ${coverageHtml}
+        </section>
+        ${ledgerHtml}
+        ${evidenceBlock}
+        ${sources ? `<section class="report-section"><div class="report-section-head"><h3 class="title-sm">字段来源与修改记录</h3><span class="note">五份单据</span></div><div class="source-list">${sources}</div><p class="note wb-scroll-hint">字段来源表格较宽，可左右滑动查看。</p></section>` : ''}
+        <section class="report-section raw-appendix">
+          <details class="report-details"><summary>查看原始审核报告</summary><pre class="report-raw">${esc(audit.report || '')}</pre></details>
+        </section>
+      </div>
+      <aside class="report-aside" aria-label="报告摘要">
+        <div class="report-aside-card">
+          <p class="eyebrow">审核档案</p>
+          <dl class="report-facts">
+            <div><dt>审核日期</dt><dd>${esc(audit.as_of || '—')}</dd></div>
+            <div><dt>案例编号</dt><dd>${esc(audit.case_id || '—')}</dd></div>
+            <div><dt>报告保存</dt><dd>${isSavedView ? '已归档' : (audit.report_id ? '企业历史报告' : '访客未保存')}</dd></div>
+            <div><dt>检查范围</dt><dd>${coverageChecks.length} 条规则</dd></div>
+            <div><dt>字段来源</dt><dd>${sourceEntries.length} 份单据</dd></div>
+          </dl>
+          <p class="note">本页是审核建议，不发起付款。涉及历史额度的判断以账本状态与人工复核为准。</p>
+        </div>
+      </aside>
+    </div>`;
+  if (target === $('result')) {
+    reportEpoch++;
+    target.dataset.reportId = audit.report_id || '';
+    target.dataset.reportMode = audit.mode || '';
+    const ledgerInfo = audit.ledger && typeof audit.ledger === 'object' ? audit.ledger : null;
+    const ledgerVersion = ledgerInfo && Number.isInteger(ledgerInfo.version) ? ledgerInfo.version : null;
+    if (ledgerVersion === null) target.removeAttribute('data-ledger-version');
+    else target.dataset.ledgerVersion = String(ledgerVersion);
+    // 只有真实企业账本（有版本、可用、非 demo、非 sample/demo 报告）才建立版本引用；
+    // 无账本 v0 与模拟账本独立于此版本链，否则同一报告会因刷新顺序不同而被误清。
+    const ledgerTracked = Boolean(ledgerInfo && ledgerVersion !== null && ledgerVersion >= 1
+      && ledgerInfo.available !== false && !ledgerInfo.demo
+      && (audit.mode || '') !== 'sample' && (audit.mode || '') !== 'demo');
+    if (ledgerTracked) target.dataset.ledgerTracked = '1';
+    else target.removeAttribute('data-ledger-tracked');
+    if (ledgerTracked && typeof noteReportBookVersion === 'function') {
+      noteReportBookVersion(ledgerVersion);
+    }
+    const heading = target.querySelector('.report-head h2');
+    if (heading) {
+      heading.id = 'report-result-title';
+      heading.setAttribute('tabindex', '-1');
+      target.setAttribute('aria-labelledby', 'report-result-title');
+      heading.focus({preventScroll: true});
+    } else {
+      target.setAttribute('tabindex', '-1');
+      target.focus({preventScroll: true});
+    }
+    document.body.classList.add('has-report');
+    setWbStep('report');
+    history.replaceState(null, '', '#report');
+    updateReportViewButton();
+    target.scrollIntoView({block: 'start', behavior: 'auto'});
+    document.dispatchEvent(new CustomEvent('sg:report', {
+      detail: {reportId: audit.report_id || '', caseId: audit.case_id || '', mode: audit.mode || ''}
+    }));
+    syncInvestigationStep();
+  }
+  return true;
 }
 $('sample').onclick = async () => {
+  if (accountSwitchPending) {
+    setMsg('账户切换中，请等待完成后再选择示例。', true);
+    return;
+  }
   $('sample').disabled = true;
+  uploadEpoch++;
+  batchSeq++;
+  for (const [type] of TYPES) nextUploadToken(type);
   const uploads = document.querySelectorAll('#batchCard input[type=file], #cards input[type=file]');
   uploads.forEach(el => el.disabled = true);
+  const startIdentityEpoch = identityEpoch;
   try {
-    const response = await fetch('/api/ingest/sample', {method: 'POST'});
+    const response = await fetch(localPreview ? '/api/preview/sample' : '/api/ingest/sample', {method: 'POST'});
     const data = await response.json();
+    if (identityEpoch !== startIdentityEpoch) return;
     if (!response.ok) throw Error(data.error || '载入失败');
     $('asOf').value = data.as_of;
     for (const [type] of TYPES) {
       const draft = data.documents[type];
-      DOCS[type] = {sid: draft.session_id, confirmed: false, edit: 0};
+      DOCS[type] = {sid: draft.session_id, confirmed: false, edit: 0, sample: true};
       renderFields(type, draft);
     }
     $('terms').value = '验收后全额';
@@ -519,22 +1519,197 @@ $('sample').onclick = async () => {
     $('batchCard').hidden = true;
     uploads.forEach(el => el.hidden = true);
     $('mode').textContent = '模拟演示中 · 预设字段可修改，点击“重来”恢复文件上传。';
+    if (localPreview) {
+      $('sample').hidden = true;
+      $('mode').textContent = '仅原始样例支持批量确认。修改任一字段后，请逐份确认剩余单据。';
+    }
     updateStates();
   } catch (err) {
+    if (identityEpoch !== startIdentityEpoch) return;
     $('sample').disabled = false;
     uploads.forEach(el => el.disabled = false);
     setMsg(err.message, true);
   }
 };
-$('reset').addEventListener('click', () => location.reload());
+$('reset').addEventListener('click', () => {
+  if (!localPreview || confirm('将清空本次单据和报告，重新开始吗？')) location.reload();
+});
+let printRoot = null;
+let printOpenedDetails = [];
+function restorePrintDetails() {
+  if (printRoot) printRoot.classList.remove('with-appendix');
+  for (const detail of printOpenedDetails) detail.open = false;
+  printOpenedDetails = [];
+  printRoot = null;
+}
+function preparePrint(root) {
+  if (!root || printRoot === root) return;
+  restorePrintDetails();
+  printRoot = root;
+  const appendix = root.querySelector('[data-appendix]')?.checked;
+  root.classList.toggle('with-appendix', Boolean(appendix));
+  root.querySelectorAll('details:not([open])').forEach((detail) => {
+    if (!appendix && detail.closest('.raw-appendix')) return;
+    detail.open = true;
+    printOpenedDetails.push(detail);
+  });
+}
+function setPrintMode(savedView) {
+  document.body.classList.toggle('printing-saved-report', savedView);
+  document.body.classList.toggle('printing-report', !savedView);
+}
+document.addEventListener('click', (event) => {
+  const printTrigger = event.target.closest('[data-print]');
+  if (printTrigger) {
+    if (printTrigger.disabled || printTrigger.closest('[hidden]')) return;
+    const savedView = Boolean(printTrigger.closest('#saved'));
+    setPrintMode(savedView);
+    preparePrint(savedView ? $('savedBody') : $('result'));
+    window.print();
+    return;
+  }
+  const backTrigger = event.target.closest('[data-back-to-edit]');
+  if (backTrigger) {
+    event.preventDefault();
+    document.body.classList.remove('has-report');
+    setWbStep('confirm');
+    history.replaceState(null, '', location.pathname + location.search);
+    const doc = backTrigger.dataset.doc;
+    const heading = (doc && $('box-' + doc)?.querySelector('.lines')) || $('docsTitle') || $('cards');
+    if (heading) {
+      if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
+      heading.focus({preventScroll: true});
+      heading.scrollIntoView({block: doc ? 'center' : 'start', behavior: 'auto'});
+    }
+    updateReportViewButton();
+  }
+});
+$('showReport').addEventListener('click', () => {
+  const result = $('result');
+  if (!result.querySelector('.report-head')) return;
+  document.body.classList.add('has-report');
+  setWbStep('report');
+  history.replaceState(null, '', '#report');
+  const heading = result.querySelector('.report-head[hidden]') ? $('compareStatus') : result.querySelector('.report-head h2');
+  if (heading) {
+    if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
+    heading.focus({preventScroll: true});
+  }
+  result.scrollIntoView({block: 'start', behavior: 'auto'});
+  updateReportViewButton();
+});
+window.addEventListener('beforeprint', () => {
+  if ($('saved') && $('saved').open && $('savedBody').querySelector('.report-head')) {
+    setPrintMode(true);
+    preparePrint($('savedBody'));
+  } else if ($('result').querySelector('.report-head:not([hidden])')) {
+    setPrintMode(false);
+    preparePrint($('result'));
+  }
+});
+window.addEventListener('afterprint', () => {
+  restorePrintDetails();
+  document.body.classList.remove('printing-saved-report', 'printing-report');
+});
+function syncInvestigationStep() {
+  flushPendingReplayInvalidation();
+  const result = $('result');
+  const hasReport = document.body.classList.contains('has-report');
+  const reportRetained = Boolean(result && result.querySelector('.report-head'));
+  const panel = $('investigation');
+  if (!panel || panel.hidden) {
+    if (reportRetained && !hasReport) setWbStep('confirm');
+    else if (hasReport) setWbStep('report');
+    return;
+  }
+  const status = (($('invStatus') && $('invStatus').textContent) || '').trim();
+  const replayBar = $('invReplayBar');
+  const replayPicker = $('invReplayPicker');
+  const replayReady = Boolean(replayBar && !replayBar.hidden && replayPicker && !replayPicker.hidden
+    && replayPicker.querySelector('.inv-scenario, .inv-exit-replay'));
+  const taskActive = $('invTaskBar') && !$('invTaskBar').hidden;
+  const activeStatus = status && !['未开始', '回放未开始', '加载中'].includes(status);
+  let invReportId = '';
+  let hasReportApi = false;
+  try {
+    if (window.InvestigationUI && typeof window.InvestigationUI.currentReportId === 'function') {
+      hasReportApi = true;
+      invReportId = window.InvestigationUI.currentReportId() || '';
+    }
+  } catch (_) { /* ignore */ }
+  if (!hasReportApi && $('invReportSelect')) invReportId = $('invReportSelect').value || '';
+  const hasCurrentReport = hasReport || reportRetained;
+  const mainReportId = hasCurrentReport ? (result.dataset.reportId || '') : '';
+  const archivedContext = Boolean(invReportId) && (!hasCurrentReport || invReportId !== mainReportId);
+  // 返回修改后报告仍可回看：处于编辑态时保持 01；若用户另行进入归档调查/回放，则按真实状态切到 03。
+  if (reportRetained && !hasReport) {
+    if (replayReady || archivedContext) setWbStep('investigate');
+    else setWbStep('confirm');
+    return;
+  }
+  if (replayReady || taskActive || activeStatus || archivedContext) { setWbStep('investigate'); return; }
+  if (hasReport) { setWbStep('report'); return; }
+  if ($('stepInvestigate').classList.contains('is-current')) setWbStep('confirm');
+}
+const investigationPanel = $('investigation');
+if (investigationPanel && window.MutationObserver) {
+  new MutationObserver(syncInvestigationStep).observe(investigationPanel, {
+    subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class'],
+  });
+}
+if (localPreview) {
+  history.scrollRestoration = 'manual';
+  window.scrollTo(0, 0);
+  document.querySelector('.wb-head h1').textContent = '付款前，先核对这五份单据';
+  document.querySelector('.wb-head .lead').textContent = '用同一笔采购的合同、订单、收货单、发票和付款申请，核对交易双方、金额和数量。';
+  for (const [key,label] of TYPES) {
+    const btn = document.createElement('button');
+    btn.id = 'jump-' + key;
+    btn.type = 'button';
+    btn.append(label, document.createElement('span'));
+    btn.onclick = () => goToPaper(key);
+    $('docNav').append(btn);
+  }
+  $('sampleDate').onclick = () => {
+    if ($('asOf').value !== '2026-04-30') {
+      $('asOf').value = '2026-04-30';
+      invalidate();
+    }
+    $('asOf').focus();
+  };
+  $('firstUse').hidden = false;
+  $('directions').open = new URLSearchParams(location.search).get('help') === '1';
+  const activeMode = $(localUpload ? 'uploadLink' : 'sampleLink');
+  activeMode.setAttribute('aria-current','page');
+  activeMode.onclick = event => event.preventDefault();
+  if (!localUpload) $('uploadLink').onclick = event => {
+    if (Object.values(DOCS).some(d => d.edit || d.confirmed) && !confirm('切换到批量上传将清空示例修改和报告，继续吗？')) event.preventDefault();
+  };
+  $('stepConfirm').lastElementChild.textContent = '核对与确认';
+  $('invTitle').textContent = '更多调查案例 · 历史录制';
+  $('startTitle').textContent = '模拟采购 · 展示屏';
+  document.querySelector('#startCard .wb-section-head .note').textContent = '先看收货差异，再切换模拟账本核查付款记录。';
+  $('quickAudit').textContent = '确认示例并查看报告';
+  document.querySelector('#startCard .wb-start-actions > .note').textContent = '五份单据已预填，不会实际付款。';
+  const scenario = new URLSearchParams(location.search).get('book');
+  $('demoHistory').value = ['missing','empty','paid','in_flight'].includes(scenario) ? scenario : 'empty';
+}
 renderCards();
+if (localPreview) keepEditorVisible();
 $('batch').addEventListener('change', () => onBatch($('batch')));
-if (new URLSearchParams(location.search).get('sample') === '1') {
-  history.replaceState(null, '', '/ingest');
+if (localUpload) {
+  document.body.dataset.upload = 'true';
+  enableBatchImport();
+} else if (localPreview || new URLSearchParams(location.search).get('sample') === '1') {
+  history.replaceState(null, '', location.pathname);
   $('sample').click();
+}
+if (location.hash === '#report') {
+  history.replaceState(null, '', location.pathname + location.search);
 }
 </script>
 <script src="/ledger.js"></script>
 <script src="/workspace.js"></script>
+<script src="/investigation.js"></script>
 </body>
 </html>

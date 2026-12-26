@@ -65,6 +65,7 @@ class Record(BaseModel):
     case_id: str
     mode: Literal["sample", "uploaded"]
     created: int = Field(description="Unix 毫秒时间戳")
+    as_of: str = Field(default="", description="报告审核日；供调查页头显示真实日期")
 
 
 class WorkspaceInfo(BaseModel):
@@ -77,6 +78,8 @@ class WorkspaceInfo(BaseModel):
     day: str
     audit_day: date = Field(description="审核与登记在途使用的服务端日历日")
     reports: list[Record]
+    capabilities: dict[str, bool] = Field(default_factory=dict)
+    provider_label: str = ""
 
 
 class Draft(BaseModel):

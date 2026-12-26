@@ -266,19 +266,28 @@ def audit(body: schema.SessionRef, space: Space):
 
 def _pages(app: FastAPI):
     def page(request: Request):
-        path = {"/index.html": "/", "/ingest.html": "/ingest"}.get(request.url.path, request.url.path)
+        path = {"/index.html": "/", "/ingest.html": "/ingest", "/cases.html": "/cases"}.get(
+            request.url.path, request.url.path)
+        enterprise = path == "/enterprise"
+        if enterprise:
+            path = "/ingest"
         if path == "/ingest" and not request.cookies.get(COOKIE):
             _guest(request)
-        return HTMLResponse(render_page(path))
+        request.state.demo_page = path == "/ingest" and not enterprise
+        return HTMLResponse(render_page(path, preview=not enterprise))
 
     def asset(request: Request):
         name = request.url.path.lstrip("/")
-        content_type = "text/css" if name.endswith(".css") else "text/javascript"
+        suffix = name.rsplit(".", 1)[-1] if "." in name else ""
+        content_type = {"css": "text/css", "js": "text/javascript", "json": "application/json",
+                        "png": "image/png"}.get(suffix, "text/javascript")
         return Response((STATIC / name).read_bytes(), media_type=content_type)
 
-    for path in (*PAGES, "/index.html", "/ingest.html"):
+    for path in (*PAGES, "/enterprise", "/index.html", "/ingest.html", "/cases.html"):
         app.add_api_route(path, page, include_in_schema=False)
-    for path in ("/site.css", "/coverage.js", "/workspace.js", "/ledger.js"):
+    for path in ("/tokens.css", "/site.css", "/showcase.css", "/home.css", "/workbench.css", "/investigation.css",
+                 "/proof.css", "/coverage.js", "/workspace.js", "/ledger.js", "/investigation.js", "/batch.js",
+                 "/replay/investigation-replay.json"):
         app.add_api_route(path, asset, include_in_schema=False)
 
 
@@ -286,12 +295,14 @@ def create_app(database: Database | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app):
         app.state.database = database if database is not None else Database.from_env()
+        app.state.demo_db = Database(guest_pages=0)
         worker = app.state.worker = jobs.Worker(app.state.database)
         if app.state.database.url:
             worker.thread.start()
         try:
             yield
         finally:
+            app.state.demo_db.close()
             worker.stop.set()
             worker.wake.set()
             if database is None:
@@ -318,6 +329,8 @@ def create_app(database: Database | None = None) -> FastAPI:
             secure = bool(os.getenv("RENDER")) or request.url.scheme == "https"
             response.set_cookie(COOKIE, token, max_age=COOKIE_TTL if token else 0,
                                 httponly=True, secure=secure, samesite="lax")
+        if getattr(request.state, "demo_page", False):
+            demo_session.ensure_session(request, response)
         return response
 
     @app.exception_handler(RequestValidationError)
@@ -347,6 +360,11 @@ def create_app(database: Database | None = None) -> FastAPI:
     async def unknown_case(request, exc):
         return _error("未找到审核样例", 404)
 
+    # Only fixed-case investigations are public. The enterprise API keeps its original routes.
+    from . import contract_demo, demo_session, preview_batch, preview_review
+
     _pages(app)
     app.include_router(router)
+    for public in (contract_demo, demo_session, preview_batch, preview_review):
+        app.include_router(public.router, include_in_schema=False)
     return app

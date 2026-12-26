@@ -148,7 +148,11 @@ class Registry:
             "array": list,
         }
         for key, value in args.items():
-            expected = props.get(key, {}).get("type")
+            prop = props.get(key, {})
+            expected = prop.get("type")
             if expected in type_map and not isinstance(value, type_map[expected]):
                 raise RPCError(INVALID_PARAMS, f"{spec.name} 参数 {key} 应为 {expected}")
+            allowed = prop.get("enum")
+            if isinstance(allowed, list) and value not in allowed:
+                raise RPCError(INVALID_PARAMS, f"{spec.name} 参数 {key} 取值非法：{value!r}")
         return args

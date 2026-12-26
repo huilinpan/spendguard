@@ -45,7 +45,7 @@ def render_report(
         "",
         f"**结论**　{conclusion}",
         "",
-        f"- 命中异常：{len([f for f in findings if f.code != 'normal'])} 类，其中阻断 {len(blocking)} 条",
+        f"- 命中异常：{len({f.code for f in findings if f.code != 'normal'})} 类，其中阻断 {len(blocking)} 条",
         f"- 工具调用：{audit_calls} 次（预算 {budget_calls}）",
         "",
     ]

@@ -11,6 +11,7 @@ function coverageMarkup(checks) {
   summary.textContent = '检查范围　' + counts.filter(Boolean).join(' · ');
   panel.append(summary);
   const table = document.createElement('table');
+  table.className = 'table coverage-table';
   const header = table.createTHead().insertRow();
   for (const title of ['规则', '状态', '结果与范围']) {
     const th = document.createElement('th');
@@ -23,12 +24,13 @@ function coverageMarkup(checks) {
     const row = body.insertRow();
     row.insertCell().textContent = check.title;
     const status = row.insertCell();
-    status.style.whiteSpace = 'nowrap';
+    status.className = 'coverage-status';
     status.textContent = check.label;
-    if (['partial','needs_data','not_run'].includes(check.status)) status.style.color = '#ffb454';
+    if (['partial','needs_data','not_run'].includes(check.status)) status.classList.add('coverage-status--warn');
     const detail = row.insertCell();
+    detail.className = 'coverage-detail';
     detail.textContent = [check.hit ? '命中' : '', check.reason].filter(Boolean).join('，') || '未命中';
-    if (check.hit) detail.style.color = '#ff8585';
+    if (check.hit) detail.classList.add('coverage-hit');
   }
   panel.append(table);
   return panel.outerHTML;

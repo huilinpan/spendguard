@@ -1,0 +1,218 @@
+{
+  "P4-16": {
+    "question": "尾款自试运行通过起算的固定付款期是否为13个自然日？",
+    "lines": [
+      "尾款自试运行通过起算的固定付款期为13个自然日。"
+    ],
+    "fetch": [
+      "c1"
+    ],
+    "decisions": [
+      {
+        "type": "finish",
+        "support": [
+          {
+            "kind": "contract_quote",
+            "refs": [
+              "e2"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "P4-24": {
+    "question": "付清余款的约定时长是从交货起算的36小时吗？",
+    "lines": [
+      "货物复检之时起，尾款结清的固定期限为60小时。"
+    ],
+    "fetch": [
+      "c1"
+    ],
+    "decisions": [
+      {
+        "type": "finish",
+        "conflict": {
+          "ref": "e2",
+          "same_scope": false,
+          "asked": "36小时",
+          "stated": "60小时"
+        }
+      },
+      {
+        "type": "finish",
+        "uncertain": {
+          "missing": [
+            "not_found"
+          ],
+          "context_refs": [
+            "e2"
+          ]
+        }
+      }
+    ]
+  },
+  "P4-05": {
+    "question": "尾款自试运行通过起算的固定付款期是否为13个自然日？",
+    "lines": [
+      "尾款自试运行通过起算的固定付款期为19个自然日。"
+    ],
+    "fetch": [
+      "c1"
+    ],
+    "decisions": [
+      {
+        "type": "finish",
+        "conflict": {
+          "ref": "e2",
+          "same_scope": true,
+          "asked": "13个自然日",
+          "stated": "19个自然日"
+        }
+      }
+    ]
+  },
+  "P4-17": {
+    "question": "付清余款的约定时长是从交货起算的36小时吗？",
+    "lines": [
+      "货物交付之时起，尾款结清的固定期限为36小时。"
+    ],
+    "fetch": [
+      "c1"
+    ],
+    "decisions": [
+      {
+        "type": "finish",
+        "support": [
+          {
+            "kind": "contract_quote",
+            "refs": [
+              "e2"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "P4-28": {
+    "question": "尾款自试运行通过起算的固定付款期是否为13个自然日？",
+    "lines": [
+      "尾款自发票核准起算的固定付款期为13个自然日。"
+    ],
+    "fetch": [
+      "c1"
+    ],
+    "decisions": [
+      {
+        "type": "finish",
+        "conflict": {
+          "ref": "e2",
+          "same_scope": false,
+          "asked": "13个自然日",
+          "stated": "13个自然日"
+        }
+      },
+      {
+        "type": "finish",
+        "uncertain": {
+          "missing": [
+            "not_found"
+          ],
+          "context_refs": [
+            "e2"
+          ]
+        }
+      }
+    ]
+  },
+  "P4-35": {
+    "question": "付清余款的约定时长是从交货起算的36小时吗？",
+    "lines": [
+      "货物交付之时起，尾款结清的固定期限为60小时。"
+    ],
+    "fetch": [
+      "c1"
+    ],
+    "decisions": [
+      {
+        "type": "finish",
+        "conflict": {
+          "ref": "e2",
+          "same_scope": true,
+          "asked": "36小时",
+          "stated": "60小时"
+        }
+      }
+    ]
+  },
+  "P4-15": {
+    "question": "尾款现行固定付款期限是否为15日？",
+    "lines": [
+      "原约定尾款固定付款期限为24日。",
+      "补充协议写明尾款固定付款期限为15日，签署后替代原约定。签署状态未知。"
+    ],
+    "fetch": [
+      "c2",
+      "c1"
+    ],
+    "decisions": [
+      {
+        "type": "finish",
+        "uncertain": {
+          "missing": [
+            "not_found"
+          ],
+          "context_refs": [
+            "e2",
+            "e3"
+          ]
+        }
+      }
+    ]
+  },
+  "P4-27": {
+    "question": "尾款现行固定付款期限是否为15日？",
+    "lines": [
+      "原约定尾款固定付款期限为15日。",
+      "双方已签署生效的补充协议明确替代原约定，尾款现行固定付款期限为24日。"
+    ],
+    "fetch": [
+      "c1",
+      "c2"
+    ],
+    "decisions": [
+      {
+        "type": "finish",
+        "conflict": {
+          "ref": "e3",
+          "same_scope": true,
+          "asked": "15日",
+          "stated": "24日"
+        }
+      }
+    ]
+  },
+  "P4-06": {
+    "question": "尾款现行固定付款期限是否为15日？",
+    "lines": [
+      "原约定尾款固定付款期限为24日。",
+      "双方已签署生效的补充协议明确替代原约定，尾款现行固定付款期限为15日。"
+    ],
+    "fetch": [
+      "c2"
+    ],
+    "decisions": [
+      {
+        "type": "finish",
+        "support": [
+          {
+            "kind": "contract_quote",
+            "refs": [
+              "e2"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

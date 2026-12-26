@@ -1,10 +1,10 @@
 # SpendGuard · 采购付款审核与合同取证
 
-**[▶ 体验模拟五单](https://spendguard-115w.onrender.com/ingest?sample=1)**　·　[分期错判复现](https://spendguard-115w.onrender.com/installment)　·　[取证实验](https://spendguard-115w.onrender.com/evidence)　·　[架构与职责](#架构与职责)　·　[CI](https://github.com/huilinpan/spendguard/actions/workflows/ci.yml)
+**[打开 SpendGuard 首页 ↗](https://spendguard-115w.onrender.com/)**　·　[五单审核](https://spendguard-115w.onrender.com/ingest?book=empty)　·　[合同调查](https://spendguard-115w.onrender.com/contract-demo?case=P4-06&view=replay)　·　[架构与职责](#架构与职责)　·　[CI](https://github.com/huilinpan/spendguard/actions/workflows/ci.yml)
 
-合同总额 12 万元，申请付 2 万元，为什么超额？SpendGuard 核对合同、订单、收货单、发票与付款申请，再根据审核日、履约进度和历史占用计算可付金额。
+**订了 10 台，收了 8 台，能付全款吗？** SpendGuard 核对合同、订单、收货单、发票和付款申请，指出单据之间的差异，再结合合同条款和历史付款记录说明哪些款项需要暂缓。
 
-[![五单录入、关联校验、规则引擎与审核报告。点击查看分期额度的错判复现。](docs/overview.png)](https://spendguard-115w.onrender.com/installment)
+[![SpendGuard 首页，点击打开五单审核与合同调查演示](docs/preview.png)](https://spendguard-115w.onrender.com/)
 
 **15 条审核规则 · 4 个 MCP 工具**。审核台和 MCP 共用规则引擎，金额使用 Decimal 计算。Agent 负责组织工具调用和查找条款，报告列出已检查项、异常和缺失材料。
 
@@ -14,14 +14,14 @@
 
 | 时间 | 操作 | 预期结果 |
 | --- | --- | --- |
-| 0:00–1:00 | 打开[模拟五单](https://spendguard-115w.onrender.com/ingest?sample=1)，逐份确认，点「开始审核」 | 订购 10 台，实收 8 台。展开「检查范围」查看数量异常和已检查的规则。 |
-| 1:00–1:40 | 将收货单的实收数量改为 10 台，重新确认并审核 | 数量异常消失。未提供历史账本时，仍会提示人工复核。 |
+| 0:00–1:00 | 打开[五单审核](https://spendguard-115w.onrender.com/ingest?book=empty)，点「确认示例并查看报告」 | 空账本下，报告指出实收比订单少 **2 台**。 |
+| 1:00–1:40 | 把对照账本切到「已付」，点「重新审核」，再点「调查这张发票」 | 同一组单据新增重复支付和累计超合同额两项异常，可追查发票的付款记录。 |
 | 1:40–2:20 | 进入[分期错判复现](https://spendguard-115w.onrender.com/installment)，选在途 3 万元、申请 2 万元 | 累计到期 36,000 元，扣除在途后剩 6,000 元。本次申请超额 **14,000 元**。 |
-| 2:20–3:00 | 查看[取证实验](https://spendguard-115w.onrender.com/evidence)的缺证题 | 在 24 道合成留出题中，BM25 和 BGE 均答对 20 道。6 道缺证题中，前者误引 **0 次**，后者 **3 次**。 |
+| 2:20–3:00 | 打开[合同调查 P4-06](https://spendguard-115w.onrender.com/contract-demo?case=P4-06&view=replay)，点「运行模拟调查」 | 原合同写 24 日，补充协议改为 **15 日**。沿工具调用记录查看引用被退回、补查和重新提交的过程。 |
 
-线上审核、分期案例回放与离线取证实验分别展示。检索对照结果见[逐合同评测](docs/取证策略对照.md)，实验不会改变线上付款判定。
+五单演示使用独立访客空间，不写入企业账本。合同调查按固定脚本回放，演示不请求外部模型。另可查看[模型评测](https://spendguard-115w.onrender.com/evaluation)和[离线取证实验](https://spendguard-115w.onrender.com/evidence)。
 
-[企业工作区](docs/企业工作区.md) · [上传验证](docs/检查范围与部署验证.md) · [结构化样例](https://spendguard-115w.onrender.com/) · [本地运行](#本地运行)
+[企业工作区](docs/企业工作区.md) · [上传验证](docs/检查范围与部署验证.md) · [结构化样例](https://spendguard-115w.onrender.com/cases) · [本地运行](#本地运行)
 
 ## 本地运行
 
@@ -36,17 +36,17 @@ $py = ".\.venv\Scripts\python.exe"
 & $py scripts/serve.py --host 127.0.0.1 --port 8080
 ```
 
-macOS / Linux 使用 `.venv/bin/python` 代替 `& $py`。打开 [审核台](http://127.0.0.1:8080/) 查看结构化样例，或进入 [五单上传](http://127.0.0.1:8080/ingest) 复现上面的操作。执行 `python scripts/demo_installment.py` 可以在本地复核分期额度。
+macOS / Linux 使用 `.venv/bin/python` 代替 `& $py`。打开[首页](http://127.0.0.1:8080/) 复现上面的操作，或将[五份示例 TXT](examples/documents) 一起导入[批量上传](http://127.0.0.1:8080/ingest?upload=1)。执行 `python scripts/demo_installment.py` 可以在本地复核分期额度。
 
 还可以修改收货单上的订单号，重新确认并审核。关联冲突会在组装阶段被发现，此时 15 条规则均显示未检查。
 
 ## 企业付款账本
 
-[五单审核](https://spendguard-115w.onrender.com/ingest) 支持企业导入 CSV、查看历史版本、按审核日期核对合同额度、登记在途。访客载入模拟五单后可切换无账本、空账本、已付和在途四种情形。见[账本使用说明](docs/企业工作区.md#企业付款账本)。
+[企业工作区](https://spendguard-115w.onrender.com/enterprise) 支持企业导入 CSV、查看历史版本、按审核日期核对合同额度、登记在途。访客载入模拟五单后可切换无账本、空账本、已付和在途四种情形。见[账本使用说明](docs/企业工作区.md#企业付款账本)。
 
 ## 企业后台识别
 
-在[五单审核](https://spendguard-115w.onrender.com/ingest)登录企业，选择自动识别并勾选「后台识别」，上传脱敏单据。可刷新后查看进度，完成后点「载入草稿」并核对。任务有效期 30 分钟。文件暂存、重试费用与恢复限制见[企业工作区](docs/企业工作区.md#后台识别)。
+在[企业工作区](https://spendguard-115w.onrender.com/enterprise)登录企业，选择自动识别并勾选「后台识别」，上传脱敏单据。可刷新后查看进度，完成后点「载入草稿」并核对。任务有效期 30 分钟。文件暂存、重试费用与恢复限制见[企业工作区](docs/企业工作区.md#后台识别)。
 
 ## FastAPI 接口
 
@@ -59,6 +59,10 @@ macOS / Linux 使用 `.venv/bin/python` 代替 `& $py`。打开 [审核台](http
 本地服务运行时可在另一终端执行 `python scripts/check_deploy.py http://127.0.0.1:8080`。自检只读网页、示例和访客状态，不发送单据。访客可直接使用模拟样例。企业后台识别的任务与重试规则见[后台识别](docs/企业工作区.md#后台识别)。
 
 ## 架构与职责
+
+![从五单录入、关联校验到规则引擎与审核报告](docs/overview.png)
+
+[访客演示](src/spendguard/app/preview_review.py)和[企业工作区](src/spendguard/app/ingest_api.py)共用审核规则，分别存储草稿和会话。[合同调查](src/spendguard/app/contract_demo.py)提供 9 个合成案例，可对照引用原文检查结论。
 
 ![从五单输入到报告及离线取证实验](docs/审核架构.svg)
 
@@ -83,7 +87,7 @@ macOS / Linux 使用 `.venv/bin/python` 代替 `& $py`。打开 [审核台](http
 
 新终端需先重新设置 `$py`。最后一条命令运行标题规则和 BM25，输出目录应为空且尚未创建。参考[完整复现步骤](docs/取证策略对照.md)加载本地模型或回放已存轨迹。单独运行旧评测脚本会重写报告，日常验收推荐 `verify_delivery.py`，临时报告不会覆盖仓库文件。
 
-| 验证对象 | 本次结果 | 范围 |
+| 验证对象 | 历史验收结果 | 范围 |
 |---|---|---|
 | 全量测试 | 993 项通过 | 包含独立 PostgreSQL 测试库及相邻 ContractGuard 项目的 3 份 PDF，缺文件时见[复现条件](docs/交付验收.md) |
 | W3 冻结注入集 | 引擎及状态图均为 150/150，正常组误报 0/45 | 异常码集合完全匹配，属于构造样本回归 |

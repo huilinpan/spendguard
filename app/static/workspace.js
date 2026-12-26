@@ -1,28 +1,63 @@
 // 工作区与当前五单分开渲染，查看历史时保留尚未提交的内容。
 let workspaceRequest = 0;
 let initialized = false;
+let workspaceIdentity = null;
 let jobTimer, jobSequence = 0;
+let accountSwitchSeq = 0;
+let accountSwitchActive = 0;
 function updateBackground() {
   $('background').disabled = $('manual').checked;
   if ($('manual').checked) $('background').checked = false;
 }
 $('manual').addEventListener('change', updateBackground);
+$('manual').addEventListener('change', () => {
+  // 切回手工即撤销自动/后台授权；之后重新开启只对之后选择的文件生效。
+  if ($('manual').checked && typeof revokeAutoAndBackgroundPermission === 'function') {
+    revokeAutoAndBackgroundPermission();
+  }
+});
+$('background').addEventListener('change', () => {
+  if (!$('background').checked && typeof revokeBackgroundPermission === 'function') {
+    revokeBackgroundPermission();
+  }
+});
 $('jobRefresh').onclick = () => refreshJobs();
 
 async function jobAction(job) {
+  if (typeof accountSwitchPending !== 'undefined' && accountSwitchPending) {
+    setMsg('账户切换中，请等待完成后再载入草稿。', true);
+    return;
+  }
+  const startAccountEpoch = accountEpoch;
   const path = '/api/ingest/jobs/' + job.id;
+  const typeHint = job.doc_type;
+  // 同类草稿以“最新有效选择”为准：点击时即推进类型序号，旧响应不得抢先占用槽位或弹出过期确认。
+  const startToken = typeHint && !job.retryable ? nextUploadToken(typeHint)
+    : (typeHint ? (uploadToken[typeHint] || 0) : 0);
   try {
     if (job.retryable) {
       if (!confirm('再次发送至智谱可能产生额外模型费用。应用内不重复扣页。确认重试一次？')) return;
       await workspaceAPI(path + '/retry', {});
+      if (accountSwitchPending || accountEpoch !== startAccountEpoch) return;
       return refreshJobs();
     }
     const data = await workspaceAPI(path);
-    const type = data.doc_type;
+    // 账户切换/身份变化可能在 GET 在途时开始：返回后必须重新确认账户代次与 pending，不得写入 DOCS。
+    if (accountSwitchPending || accountEpoch !== startAccountEpoch) return;
+    const type = data.doc_type || typeHint;
+    if (!type) return;
+    if (typeHint && type === typeHint && (uploadToken[type] || 0) !== startToken) return;
     if (DOCS[type] && !confirm('载入将替换当前同类单据及尚未保存的修改，是否继续？')) return;
+    uploadEpoch++;
+    nextUploadToken(type);
     invalidate(type);
     $('sample').disabled = true;
-    DOCS[type] = {sid: data.session_id, confirmed: false, edit: 0, revision: data.revision};
+    const sid = data.session_id;
+    const knownRevision = typeof knownSessionRevision === 'function'
+      ? knownSessionRevision(type, sid) : 0;
+    const revision = Math.max(Number.isInteger(data.revision) ? data.revision : 0, knownRevision);
+    if (typeof rememberSessionRevision === 'function') rememberSessionRevision(type, sid, data.revision);
+    DOCS[type] = {sid, confirmed: false, edit: 0, revision};
     renderFields(type, data);
     if (type === 'contract' && data.payment_terms) {
       const custom = data.payment_terms !== '验收后全额';
@@ -33,17 +68,23 @@ async function jobAction(job) {
     updateStates();
     setMsg('已载入草稿，请核对并重新确认。');
     $('card-' + type).scrollIntoView({block: 'start'});
-  } catch (err) { setMsg(err.message, true); }
+  } catch (err) {
+    if (accountSwitchPending || accountEpoch !== startAccountEpoch) return;
+    // 旧草稿载入失败时若同类已有更新选择，不能再覆盖当前上传的提示。
+    if (typeHint && (uploadToken[typeHint] || 0) !== startToken) return;
+    setMsg(err.message, true);
+  }
 }
 
 async function refreshJobs() {
   const seq = ++jobSequence;
+  const startAccount = accountEpoch;
   clearTimeout(jobTimer);
   const list = $('jobList');
   const labels = {queued:'排队中', running:'识别中', done:'待载入', failed:'失败'};
   try {
     const rows = await workspaceAPI('/api/ingest/jobs');
-    if (seq !== jobSequence) return;
+    if (seq !== jobSequence || accountSwitchPending || accountEpoch !== startAccount) return;
     const panel = document.createDocumentFragment();
     let active = false;
     for (const job of rows) {
@@ -67,7 +108,9 @@ async function refreshJobs() {
     }), 3000);
     return !active;
   } catch (err) {
-    if (seq === jobSequence) list.textContent = '任务读取失败，请刷新任务。';
+    if (seq === jobSequence && !accountSwitchPending && accountEpoch === startAccount) {
+      list.textContent = '任务读取失败，请刷新任务。';
+    }
   }
 }
 
@@ -75,23 +118,51 @@ async function workspaceAPI(url, body) {
   const response = await fetch(url, body ? {
     method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)
   } : {});
-  const data = await response.json();
-  if (!response.ok) throw Error(data.error || '工作区请求失败');
+  let data;
+  try {
+    data = await response.json();
+  } catch (_) {
+    const error = Error('响应格式异常');
+    error.status = response.status;
+    throw error;
+  }
+  if (!response.ok) {
+    const error = Error(data.error || '工作区请求失败');
+    error.status = response.status;
+    throw error;
+  }
   return data;
 }
 
 async function refreshWorkspace() {
   const sequence = ++workspaceRequest;
   try {
-    const info = await workspaceAPI('/api/workspace');
+    const info = await workspaceAPI(document.body.dataset.preview ? '/api/preview/workspace' : '/api/workspace');
     if (sequence !== workspaceRequest) return;
     const company = info.company;
+    const identity = String(company || '');
+    let identityChanged = false;
+    if (initialized && workspaceIdentity !== null && identity !== workspaceIdentity) {
+      // 账户身份变化时立即清空旧企业工作台（DOCS、报告、账本显示/预览、确认与文件选择），
+      // 丢弃旧代次回调；不能继续用旧企业的预览/确认在新企业提交。
+      // initialized 之后的任何身份变化（含访客↔企业、会话过期→访客）都必须整页客户端重置；
+      // 只有首次加载（initialized=false / workspaceIdentity=null）不在此列。
+      identityChanged = true;
+      if (typeof resetForAccountIdentityChange === 'function') {
+        resetForAccountIdentityChange();
+      } else {
+        if (typeof bumpUploadAccountEpoch === 'function') bumpUploadAccountEpoch();
+        if (typeof clearSessionRevisions === 'function') clearSessionRevisions();
+        $('manual').checked = true;
+      }
+    }
+    workspaceIdentity = identity;
     if (info.audit_day) {
       bookToday = info.audit_day;
       $('bookDate').max = bookToday;
-      if (!initialized) {
+      if (!initialized || identityChanged) {
         $('bookDate').value = bookToday;
-        if (!version && $('demoOptions').hidden) $('asOf').value = bookToday;
+        if ((!version || identityChanged) && $('demoOptions').hidden) $('asOf').value = bookToday;
       }
     }
     $('spaceName').textContent = company || '访客演示';
@@ -104,7 +175,12 @@ async function refreshWorkspace() {
     $('quota').textContent = info.ocr
       ? (company ? '企业' : '访客共享') + '识别余额 ' + info.remaining + ' / ' + info.limit + ' 页 · UTC 零点重置'
       : '当前仅支持手工录入';
-    if (!initialized || !info.ocr || !info.remaining) $('manual').checked = !info.ocr || !info.remaining;
+    // 页面默认手工；OCR 可用与额度只代表能力可用，不得自动取消用户的手工选择。
+    // 只有能力不可用/额度为 0 时才强制回到手工。
+    if (!info.ocr || !info.remaining) {
+      $('manual').checked = true;
+      if (typeof revokeAutoAndBackgroundPermission === 'function') revokeAutoAndBackgroundPermission();
+    }
     initialized = true;
     $('manual').disabled = !info.ocr || !info.remaining;
     $('ocrPolicy').textContent = info.ocr
@@ -128,18 +204,34 @@ async function refreshWorkspace() {
           const audit = await workspaceAPI('/api/reports/' + row.id);
           $('savedTitle').textContent = title;
           renderResult(audit, $('savedBody'));
+          const investigate = $('investigateSaved');
+          if (investigate) {
+            const ready = Boolean(window.InvestigationUI && window.InvestigationUI.available &&
+              window.InvestigationUI.available() && row.mode !== 'sample');
+            investigate.hidden = !ready;
+            investigate.onclick = () => {
+              if (!window.InvestigationUI) return;
+              $('saved').close();
+              window.InvestigationUI.openReport(row.id, row.case_id || row.id);
+            };
+          }
           $('saved').showModal();
         } catch (err) { $('accountError').textContent = err.message; }
       };
       $('reportList').append(button);
     }
   } catch (err) {
+    if (sequence !== workspaceRequest) return;
     $('accountError').textContent = err.message;
     $('spaceName').textContent = '工作区暂不可用';
   }
 }
 $('closeReport').onclick = () => $('saved').close();
 function openAccount(create) {
+  if (accountSwitchPending) {
+    setMsg('账户切换中，请等待完成后再登录或注册。', true);
+    return;
+  }
   $('accountError').textContent = '';
   $('registration').hidden = $('registration').disabled = !create;
   $('loginForm').hidden = false;
@@ -153,15 +245,36 @@ $('cancelAccount').onclick = () => {
   $('loginForm').hidden = true;
   $('accountError').textContent = '';
 };
+function notifyAccountSwitch(phase, action, requestId) {
+  document.dispatchEvent(new CustomEvent('sg:account-switch', {
+    detail: {phase, action, requestId: requestId || accountSwitchActive || 0},
+  }));
+}
 async function switchAccount(path, data) {
+  // 所有账户入口共用单次执行保护：任一退出/登录未决时不得再发第二个请求或重新进入 pending。
+  if (accountSwitchActive) return;
+  const action = path === '/api/logout' ? 'logout' : 'login';
   if (Object.keys(DOCS).length && !confirm('切换账号会清空当前页面上填写的单据。继续吗？')) return;
+  const requestId = ++accountSwitchSeq;
+  accountSwitchActive = requestId;
+  notifyAccountSwitch('pending', action);
+  $('logout').disabled = true;
   $('submitAccount').disabled = true;
   try {
     await workspaceAPI(path, data);
+    if (accountSwitchActive !== requestId) return;
+    notifyAccountSwitch('success', action);
     location.replace('/ingest');
   } catch (err) {
+    if (accountSwitchActive !== requestId) return;
     $('accountError').textContent = err.message;
-    $('submitAccount').disabled = false;
+    notifyAccountSwitch('failed', action);
+  } finally {
+    if (accountSwitchActive === requestId) {
+      accountSwitchActive = 0;
+      $('logout').disabled = false;
+      $('submitAccount').disabled = false;
+    }
   }
 }
 $('loginForm').onsubmit = e => {
