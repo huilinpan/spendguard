@@ -25,3 +25,22 @@ jobs:
 
       - name: Isolated PostgreSQL, pytest, all showcase scripts and offline evaluations
         run: python scripts/offline_gate.py --mode ci --pg-bin "$(pg_config --bindir)"
+      - name: Report failing checks without request data or database settings
+        if: failure()
+        shell: python
+        run: |
+          from pathlib import Path
+          import json, re
+          for report in Path("build/offline").glob("ci-*/report.json"):
+              data = json.loads(report.read_bytes())
+              for step in data["commands"]:
+                  if step["exit"] != 0:
+                      label = " ".join(step["command"][:3])
+                      print("::error::" + re.sub(r"[^a-zA-Z0-9_. /-]", "", label))
+              tests = report.with_name("pytest.json")
+              if tests.exists():
+                  results = json.loads(tests.read_bytes())
+                  failures = {key.split("[")[0] for key, status in results.items()
+                              if status not in {"passed", "skipped"}}
+                  for name in sorted(failures)[:7]:
+                      print("::error::" + re.sub(r"[^a-zA-Z0-9_./:]", "", name))
