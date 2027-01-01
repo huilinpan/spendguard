@@ -1,0 +1,1722 @@
+{
+  "operations": {
+    "GET /api/health": {
+      "name": "health",
+      "permission": null,
+      "workspace": false,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "b297dd83d38894586b4b7700565b0644f9371b063c3344fccd14923bce330a3b"
+    },
+    "GET /api/stats": {
+      "name": "stats",
+      "permission": null,
+      "workspace": false,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "05d225db487f30b07b018ed81f6925b63aa5a1d9e2294725502699ea96e132f6"
+    },
+    "GET /api/cases": {
+      "name": "cases",
+      "permission": null,
+      "workspace": false,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "540a09d18cc4e7ada7892f54d3e854765bec79ae2c1b771d7186749cc625dff7"
+    },
+    "GET /api/cases/{case_id}": {
+      "name": "case",
+      "permission": null,
+      "workspace": false,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "e5ef3c13972eedff097d10164ec34252320615fd952526b61f34d57232c089d6"
+    },
+    "GET /api/cases/{case_id}/narrative": {
+      "name": "narrative",
+      "permission": null,
+      "workspace": false,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "520d99203b765604fd9242656035f46a19a7a3ad5c72253c3eed9a0ef3afe0bc"
+    },
+    "GET /api/workspace": {
+      "name": "workspace",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "52c99cd441c1027c00b7734f3b3f00da7741715de48301e3e5056b34e8cf5532"
+    },
+    "GET /api/payables": {
+      "name": "payable_statement",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "48bb4335cc67eac2e30b004f61cfd7af6cd6ab679eeee1a45f656272489036da"
+    },
+    "GET /api/invoices": {
+      "name": "invoice_register",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "9da46066004bce0d655e94fa830c9accf7cf255ef3c6145e31f9a03ee99acc0c"
+    },
+    "POST /api/invoices/record": {
+      "name": "record_invoice",
+      "permission": "submit",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "20b910422879cfed00eb43d9fc2f3222978ec5a9f234e92d55957d2b90da1c21"
+    },
+    "GET /api/expenses": {
+      "name": "expense_queue",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "ab360d6722fd3adcce24e4da5219a3675d80fc89cfd76fb949ea2c9cb05f4ff9"
+    },
+    "GET /api/expenses/detail": {
+      "name": "expense_detail",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "a9a687449817bbc803db359396e7d2f711bbb64279c1fa8615e4f40e0d3dcf7f"
+    },
+    "GET /api/expenses/summary": {
+      "name": "expense_summary",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "0a090f409d83b23612241dd08849447a5d1fd76e46453c7c597a241aeb4e4354"
+    },
+    "GET /api/expenses/export": {
+      "name": "expense_export",
+      "permission": "export",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "0da43c334316a5b2c75dca78b5832ad547da3f5267a3fcf727ae60a1945d2eba"
+    },
+    "POST /api/expenses/assistant": {
+      "name": "expense_assistant",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "8604877467274787fd66ea58c816f76667075900b7b601145827c6e1082244e0"
+    },
+    "POST /api/expenses/batch": {
+      "name": "expense_batch",
+      "permission": "approve",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "b4e57c8b171ee5c950d0cdf6d97a1ed0fb81d1848ac50ac8183554e3910e7b26"
+    },
+    "POST /api/expenses/submit": {
+      "name": "submit_expense",
+      "permission": "submit",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "792e79449cf40e7b0da2ba44eab5c72dd9c757dcb6a22815d6dc37ac805e0679"
+    },
+    "POST /api/expenses/withdraw": {
+      "name": "withdraw_expense",
+      "permission": "submit",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "5cfb643e730ddb839c6628179532c36b03b4ae6087cf6de2ae4f5e6edf752b2b"
+    },
+    "POST /api/expenses/decision": {
+      "name": "decide_expense",
+      "permission": "approve",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "19986b4099070fe700adf405e749e1c7f47601300ae27cc2deab1ca3b9703d9f"
+    },
+    "POST /api/expenses/register": {
+      "name": "register_expense",
+      "permission": "register",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "a7e86f9217ded61c6eaef29dca8cca77aa8e395ac7752980dc3fc3da58e01db8"
+    },
+    "GET /api/supplier-risk": {
+      "name": "supplier_profile",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "4ed00c1cca09b26d68e9938d389bc8ce9a1499168f091b8a6ffb3b949abe2a21"
+    },
+    "POST /api/supplier-risk/disputes": {
+      "name": "supplier_dispute",
+      "permission": "submit",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "a3ca4ba255553b72c683d776fe35c07efd016fcd2a4be3c5152405d87ca4bd97"
+    },
+    "POST /api/supplier-risk/follow": {
+      "name": "supplier_follow",
+      "permission": "approve",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "702c3f59b95082c256e22df7c9a80b5b01dce3d0986deca6e98998081ff4cee1"
+    },
+    "GET /api/approvals": {
+      "name": "approval_queue",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "f05a2e38c2d26bb9e53d92f9226a2126aee4680e50c4b6cc7a217571ed5e16e6"
+    },
+    "POST /api/approvals/policy": {
+      "name": "approval_policy",
+      "permission": "manage",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "24486ff076437303b4774a5955e7a88436a0867d49927caf5e77d037d4f2f8c5"
+    },
+    "POST /api/approvals/submit": {
+      "name": "submit_payment",
+      "permission": "submit",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "bfe03119fc75f0060278e8a8b252b24e2fa7a4bf0a9a7e7d9abd9523bdf215a7"
+    },
+    "POST /api/approvals/decision": {
+      "name": "decide_payment",
+      "permission": "approve",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "a529dd1e20be3e8436d94c5442c3c1939521425f181c8832cbcf73a25ea822fe"
+    },
+    "POST /api/approvals/withdraw": {
+      "name": "withdraw_payment",
+      "permission": "submit",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "9cbd1a2d26f0d1b156e7c3b813199d72b704edae19267e029c4e16857a2e2c01"
+    },
+    "GET /api/history/check": {
+      "name": "check_history",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "5daf34ccf34361bacf35a44a83f0230efb555c0251d2674b9cbf5e0212ddba15"
+    },
+    "GET /api/history/export": {
+      "name": "export_history",
+      "permission": "export",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "77dab2906aaaeb7c38de20cd8eb2545bfdd0eface7a9506d7081b28a3a275ac4"
+    },
+    "GET /api/team/retention": {
+      "name": "retention_preview",
+      "permission": "manage",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "e1f1670b65c87cc5c90556c205c8c523941e7a4a6370e10612f2640c524e8188"
+    },
+    "GET /api/team/scope": {
+      "name": "scope_info",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "1835c8e8adbbd60af25b2aa7cb52f27ab2f77468ef4852a1288c435f2c826cdd"
+    },
+    "POST /api/team/scope/preview": {
+      "name": "preview_scope",
+      "permission": "manage",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "4380f58c3f7f3ae5eaed7e6336ec4abac614101b55760965a32baaffbb97e273"
+    },
+    "POST /api/team/scope/activate": {
+      "name": "activate_scope",
+      "permission": "manage",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "ec58ac32345db121b75952c35c41bce1bdce288a26295ab2c40a0cc5d0b130b7"
+    },
+    "GET /api/team": {
+      "name": "team_members",
+      "permission": "audit",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "29d42066632deca3e44e0bb54ca473e08879f8fc0782958c0d3eaf73d3e020c9"
+    },
+    "GET /api/team/audit": {
+      "name": "team_audit",
+      "permission": "audit",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "898c9560f27bc350058f66a8803aab4cbe247031a96f49cce96cb39bf2c1000f"
+    },
+    "POST /api/team/invite": {
+      "name": "invite_member",
+      "permission": "manage",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "a08205b162561640543b5683181c6483b8125790947bd5e5c4fd3ab5d264d042"
+    },
+    "POST /api/team/join": {
+      "name": "join_team",
+      "permission": null,
+      "workspace": false,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "ee164817c313cc30c30be51ff18b2ab760963b7043371cc984b1321afca90cea"
+    },
+    "POST /api/team/change": {
+      "name": "change_member",
+      "permission": "manage",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "668ed956afc051b27269550dbaed9b9b0f1b098a068aa39091c88a74a5d6ce4c"
+    },
+    "POST /api/team/leave": {
+      "name": "leave_team",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "fd34a8ebe7899c8290b886c8097ea2caead439aea930d31e18b98e020fdb33db"
+    },
+    "GET /api/payees": {
+      "name": "get_payees",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "b66c315f14f1713375d9d2e3b8b2b3c7f571e9987dd27cc88f00fb7e9aabd7e2"
+    },
+    "POST /api/payees": {
+      "name": "propose_payee",
+      "permission": "submit",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "5dcc841a0b4303b0f6d10021526fe7aa7466daa9b115824175b3899be72eecb3"
+    },
+    "POST /api/payees/decision": {
+      "name": "decide_payee",
+      "permission": "approve",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "a9622fc91973a31905f23b61b0ea4d6e20e6d4e2eabebd8255efcffd835dfc02"
+    },
+    "GET /api/obligations": {
+      "name": "get_obligations",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "e6075432a2fe1547a40a9fcdf41b5d7d0cccd0facc55fb1b2dc2f5b997a8f9e9"
+    },
+    "POST /api/obligations/extract": {
+      "name": "extract_obligations",
+      "permission": "submit",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "8a492c03d991d4947a816f2d5e7a4cf0e5b2752ccd3686f05a34a1402ccec4bd"
+    },
+    "POST /api/obligations/confirm": {
+      "name": "confirm_obligations",
+      "permission": "approve",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "5e52982fba8cba931767dd95b31c06a8456a0a36085952599aff88b2f035f730"
+    },
+    "GET /api/budgets": {
+      "name": "get_budgets",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "1249f9d44b31075b840ba451df9f30c89f26406adde3456eec935c9f2be867b5"
+    },
+    "POST /api/budgets": {
+      "name": "allocate_budget",
+      "permission": "approve",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "6f017a0a16a8217ef33aa53186225b20e32a8e8669f7dc42671566a4d67d6421"
+    },
+    "POST /api/budgets/reserve": {
+      "name": "reserve_budget",
+      "permission": "submit",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "df807e303797c4e23606fb4ba43842b00257090e8b98b6cf136675e51b20e210"
+    },
+    "POST /api/budgets/commit": {
+      "name": "commit_budget",
+      "permission": "register",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "5b1f6de213169388ebc6dbd07a3e3a821c91168d8560b20387c9e9af874567b7"
+    },
+    "POST /api/budgets/release": {
+      "name": "release_budget",
+      "permission": "register",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "6760f8738e1ac9c772a7178eca1589770e86df0b3436b2959b58989bd99b0805"
+    },
+    "GET /api/calendar": {
+      "name": "get_calendar",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "478569736c93f868d0a7d5b34759a3dcb1e13a9ac892b35734382efcab592674"
+    },
+    "GET /api/open-items": {
+      "name": "get_open_items",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "28acf04c20a36ea5786a084ec8f986bbc4f8e0dd7e3c7099b8784b01d6254c55"
+    },
+    "POST /api/open-items/preview": {
+      "name": "preview_open_items",
+      "permission": "submit",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "cc3324552ff40a0404ab2de488bf769bb00ab0356bdbdc076d441baad428bb6c"
+    },
+    "POST /api/open-items/import": {
+      "name": "import_open_items",
+      "permission": "submit",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "ba5a5e7ded6f933e73ae17561d92b881d18fab39622e1335f9141f8b806ac45e"
+    },
+    "GET /api/bank-entries": {
+      "name": "get_bank_entries",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "6ead1e7518cbc8b1e665ebddcd537ec7806903cf5f9c8e08a3ed19840070b360"
+    },
+    "POST /api/bank-entries/preview": {
+      "name": "preview_bank_entries",
+      "permission": "register",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "9c67aa982087129f4c2a9ea229873c381dc87eae9e90f2a59470ec85b3eb47b0"
+    },
+    "POST /api/bank-entries/import": {
+      "name": "import_bank_entries",
+      "permission": "register",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "7af1bb949e89d98945f4c92a93ef7bad9eed0a42e9857672abc049b76523e507"
+    },
+    "GET /api/reconciliation/candidates": {
+      "name": "get_reconciliation_candidates",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "ca87f2c3808953bda0cd8a07e8ae7e3f8e11a33105cf598a3cb713fac3b54d4b"
+    },
+    "POST /api/reconciliation/decide": {
+      "name": "decide_reconciliation_candidate",
+      "permission": "register",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "8d5e3e3c7057830d5ab971822c8f3b9e8b4f2761cb80aecaf16e07b204ce7346"
+    },
+    "GET /api/reconciliation/allocations": {
+      "name": "get_reconciliation_allocations",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "c589d1ca9c9d939824f1b809b8adc5ab6e70e7a39fa9c01732000b4853262aaa"
+    },
+    "POST /api/reconciliation/allocations": {
+      "name": "post_reconciliation_allocation",
+      "permission": "register",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "845e898e38a20f86fbcac71d70eea02888861ebcfbdd26cca9dc59a209bcc663"
+    },
+    "POST /api/reconciliation/allocations/reverse": {
+      "name": "post_reconciliation_reversal",
+      "permission": "register",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "6326d8c0826438fb751e2f829c6ae770899cee8136334447c3621b5b0f0b312a"
+    },
+    "GET /api/receivables/aging": {
+      "name": "get_receivables_aging",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "91f739d7936b4fba1c93837654591e1ac84adf88d80166ff2daed4505fd3b90b"
+    },
+    "POST /api/receivables/promises": {
+      "name": "post_receivables_promise",
+      "permission": "submit",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "fae0d2347c4e675ea93f439c6daa9b867381e6bfd00792ecf0083098526f1ef5"
+    },
+    "POST /api/receivables/disputes": {
+      "name": "post_receivables_dispute",
+      "permission": "submit",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "9352eb9e67a67cadb82f3ac659f47b78c30a8c6f6ef4f4d76efb97f5b4be54b8"
+    },
+    "POST /api/receivables/drafts": {
+      "name": "post_receivables_draft",
+      "permission": "submit",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "14942fa2a101060b190103e529fdab0fdb294cfb4665e5147c442ef016dc7e43"
+    },
+    "POST /api/cashflow/opening-balance": {
+      "name": "post_opening_balance",
+      "permission": "register",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "c9d6dfb73db381cada98214fe89f09fadb0bfde69bf5a91db7a8279e12fd926e"
+    },
+    "GET /api/cashflow/events": {
+      "name": "get_cashflow_events",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "43826511fe7d37ca8d7aced3cb52ad9993cc580713d77a327b28d95d771a1f70"
+    },
+    "POST /api/cashflow/events": {
+      "name": "post_cashflow_event",
+      "permission": "register",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "9ad6d22449b21644d28cde9c3b82948ea67e58511f148d0f67630c1ef05ee60a"
+    },
+    "GET /api/cashflow/forecast": {
+      "name": "get_cashflow_forecast",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "acf37e0a7c1c5d37ec24c873bdcc1eb0dd378371674d3c245df37ee8ab3fc407"
+    },
+    "GET /api/metrics/catalog": {
+      "name": "get_metrics_catalog",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "1e37c8b65fd31301db719cc1e23bfeb150c82adac7df01e03e0c01aaed0d25e6"
+    },
+    "GET /api/metrics/query": {
+      "name": "query_financial_metric",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "61189dd2e66743d1b22b7fd762037693331bed2c4d1cd03b801a59cb9e185263"
+    },
+    "POST /api/assistant/ask": {
+      "name": "ask_financial_assistant",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "a1754dfdec20e6e78a6ef9c5ffa88f2446b90006e55c788a087037a423a2e0c4"
+    },
+    "POST /api/scheduling/simulate": {
+      "name": "post_scheduling_simulate",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "d25d8f8787a16aa4f7fc42f325b1c4ce5ca1974eee965997f4dfd2311e4a0f38"
+    },
+    "GET /api/policy/candidates": {
+      "name": "get_policy_candidates",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "077f0a2b54f07782c96a007bdbd29141061355b23435bfa5388874d1674f1115"
+    },
+    "POST /api/policy/candidates": {
+      "name": "post_policy_candidate",
+      "permission": "submit",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "eb7b6e494f58b1892771e64bb3af45af9202861eaf51c79b0d51729ec0816c5d"
+    },
+    "POST /api/policy/signoff": {
+      "name": "post_policy_signoff",
+      "permission": "approve",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "48f2619bb31a193c3c167614289845a01031f05838540be4551eb07f4eab3efc"
+    },
+    "GET /api/close/month-end": {
+      "name": "get_month_end_close",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "8ada6e55b12ed87f8a7b9b708491295416f1799821773fa04d5a79e8138a3d0d"
+    },
+    "POST /api/ingest/split-pages": {
+      "name": "post_ingest_split_pages",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "79273c1e0867fe0c7f38172660732f139eb468dab1c333d77c861c695609b5e0"
+    },
+    "GET /api/budgets/variance": {
+      "name": "get_budgets_variance",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "2b1f6a2a322d8e960cdb4d838ac4c6f39b018081a5b4cab7772e3e908e1516a4"
+    },
+    "POST /api/analytics/price-clues": {
+      "name": "post_analytics_price_clues",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "5117f7fba828214dbbdcc932ac9631a67b82eda28cf81a743b97ddcb17d77070"
+    },
+    "GET /api/treasury/accounts": {
+      "name": "get_treasury_accounts",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "e3781f3d63dffc8401c00a5184e9da4a615da9415b9535495ccd65a31d1d6ac7"
+    },
+    "POST /api/treasury/accounts": {
+      "name": "post_treasury_account",
+      "permission": "register",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "8deefaefa0d2e88aaeace21e332e836037595d3fd742555c7fef392fa141be31"
+    },
+    "GET /api/treasury/balances": {
+      "name": "get_treasury_balances",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "19403ea09e98d54e163939400c18a48f9ecdbc98316c8bb4b6d45366a8a35a0c"
+    },
+    "GET /api/treasury/transfers": {
+      "name": "get_internal_transfers",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "977bff52cf22980e9a1072eb9ce581da4f8c0e836897e2c4ec5a3357733add95"
+    },
+    "POST /api/treasury/transfers": {
+      "name": "post_internal_transfer",
+      "permission": "register",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "f1f10effe990b7667f92bd348fe47954765382cedca28ad8723b27cb8da04a9b"
+    },
+    "POST /api/treasury/transfers/reverse": {
+      "name": "post_reverse_internal_transfer",
+      "permission": "register",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "8fa211d6db74d0efc75f0ac12da0ca95ad6ecc4a640fd57699c056cdadf16c12"
+    },
+    "GET /api/treasury/forecast": {
+      "name": "get_treasury_forecast",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "ba368f7c721c3709d4589011e9d8c7c1607b98428e86a2bb3468da672f7b1150"
+    },
+    "GET /api/fx/rates": {
+      "name": "get_fx_rates",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "027b77c4786107450a6ef615ef393e0c621e9c9adf34fbeb7bf58ca5dc929fd3"
+    },
+    "POST /api/fx/rates": {
+      "name": "post_fx_rate",
+      "permission": "register",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "e1b829514fbefcdc1f15c02c89b4c8376af0484464aa3fe012e9f5794af55bf4"
+    },
+    "POST /api/fx/convert": {
+      "name": "post_fx_convert",
+      "permission": "register",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "5226d69039d308e513e9be44e67c0efb4969985213f0c6d7f86f1b811cb81da3"
+    },
+    "GET /api/fx/conversions": {
+      "name": "get_fx_conversions",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "3465af86dfdfd9414b6efa38535462885ce86a874d12aa57dfe4910bf80a009c"
+    },
+    "GET /api/fx/summary": {
+      "name": "get_fx_summary",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "219fd59985047976f5349d6989dcc91c35cc83b028934499ef34ecc46b00100a"
+    },
+    "GET /api/cockpit/overview": {
+      "name": "get_cockpit_overview",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "4db2ad5948fe48fea9518c10ae49feea3797397afe2a04c812c5120714590750"
+    },
+    "GET /api/close/workpapers": {
+      "name": "get_close_workpapers",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "ad50a7df4acbdbe8e5dc54c19e446266dcc8dd52216f97858887d99543f34953"
+    },
+    "POST /api/close/workpapers": {
+      "name": "post_close_workpaper",
+      "permission": "register",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "35e12ab40fa38f22d3ec3c46f1564ec5f280632c371285b13470ac2ca7b64a40"
+    },
+    "GET /api/close/workpapers/compare": {
+      "name": "compare_close_workpapers",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "20818f7a41890890a373e77b9fb4cbae1300af74e6d442d5fb2324fad3d4a180"
+    },
+    "GET /api/close/workpapers/export": {
+      "name": "export_close_workpaper",
+      "permission": "export",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "673a486345c3735596009544c96551b1871c08259a40b888f40a8de41ae4fcde"
+    },
+    "GET /api/policies/docs": {
+      "name": "get_policy_docs",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "e64d692afc758068f7c30697daeaa837660eb3d0dc72b3cece53016effb69430"
+    },
+    "POST /api/policies/docs": {
+      "name": "post_policy_doc",
+      "permission": "manage",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "4ae4874a8bb5442c9eec34d2786d8990b44814767485755e1bc1fd52f9a45839"
+    },
+    "GET /api/policies/search": {
+      "name": "search_policy_docs",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "956dc4aae91e6ab589a31c9cc33fbfe2ab960ab9d7fdd2dc1a9851800c5a190b"
+    },
+    "POST /api/assistant/executive-qa": {
+      "name": "post_executive_qa",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "7bf46d660024582606344bb6b3a26bf538a44c31cad568a7e8a481562a00bb38"
+    },
+    "GET /api/assistant/briefings": {
+      "name": "get_executive_briefings",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "62a6050995d6f86a6ba5623f793271a4701000ccd31e59cce111ba8bfc8744bb"
+    },
+    "POST /api/assistant/briefings": {
+      "name": "post_executive_briefing",
+      "permission": "submit",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "f1c771a291141bd2e7d5fff88295644bf2d00ad7ea0974fb8b2edf81c836fcf9"
+    },
+    "GET /api/alerts": {
+      "name": "get_alerts",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "b7c693b34dd211bd2077b77cb798beccc03b16ae1f50fde7981fa36100178c49"
+    },
+    "POST /api/alerts/scan": {
+      "name": "post_alerts_scan",
+      "permission": "submit",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "8285def4e0bed12f395e326fec430e9864abdcee402f249b1b9ed6460ffce009"
+    },
+    "POST /api/alerts/action": {
+      "name": "post_alerts_action",
+      "permission": "submit",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "42e77ece06010d2889ae8f05d4812c97c90927abeb9df9865ef8d13d2b74d2ad"
+    },
+    "POST /api/treasury/plans/compare": {
+      "name": "post_treasury_plan_compare",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "acd21a6bb5d414905af7391e750587bb2a7ee5d24181c142cc2b3c19bf7947db"
+    },
+    "GET /api/treasury/plans/confirmations": {
+      "name": "get_treasury_plan_confirmations",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "87a4f7708787ba15021d093110baf305a60d7b86a5cfa9ef8ef53fa502f955d6"
+    },
+    "POST /api/treasury/plans/confirm": {
+      "name": "post_treasury_plan_confirm",
+      "permission": "approve",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "7d2ee65c40f569fdaedaf0fecfc81081dfdb83c1dc3d925e39d3467793370902"
+    },
+    "GET /api/collab-review": {
+      "name": "get_collab_reviews",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "bfbdbb59c4157e1bc1cd0ea22bfca2648db20372d025aa687eb4e6491005aa03"
+    },
+    "POST /api/collab-review/run": {
+      "name": "post_collab_run",
+      "permission": "submit",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "4c5f1d3a292a11c3518b8703376af1e505bfabdaa4456f7fcf6eeedaf0b2739f"
+    },
+    "POST /api/collab-review/takeover": {
+      "name": "post_collab_takeover",
+      "permission": "approve",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "9d73301954374ef3a3fa3e8521bbb4235f92fe38f6fa9776c8080858408f3caf"
+    },
+    "POST /api/collab-review/late-result": {
+      "name": "post_collab_late_result",
+      "permission": "submit",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "8ab6e30d8e5b50c6813403383801f0268ae5872071c607c95bb919f6ebb78ce8"
+    },
+    "GET /api/ledger": {
+      "name": "get_ledger",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "49fdf8c45f44a62578e9394ac4756ee387c364badfe54f5bead30ba3ddc56ffa"
+    },
+    "POST /api/ledger/preview": {
+      "name": "preview_ledger",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "f4bbe0499948775ab7fa1f9e25c3f4c70be58a6cd41d539dc1c1d46f772cbffc"
+    },
+    "POST /api/ledger": {
+      "name": "save_ledger",
+      "permission": "register",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "08af42d1127f1c6627704afb3d9e12672c9ff237768d4b0cb044fdcc682641cf"
+    },
+    "POST /api/ledger/reserve/{report_id}": {
+      "name": "reserve_ledger",
+      "permission": "register",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "ece860570f67d0e5d0a72e9f1f40389f6119ac316e33d8eadf747467ac93b82a"
+    },
+    "GET /api/reports/{report_id}": {
+      "name": "report",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "6404a1f14c941a8185c99b58c6bb6c9c7434c06721c6234c727b7c20c9d69d24"
+    },
+    "POST /api/login": {
+      "name": "login",
+      "permission": null,
+      "workspace": false,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "91419553863d6ea96677570c9c7f2c2ca755f92d99151a68083570807dbadaf6"
+    },
+    "POST /api/register": {
+      "name": "register",
+      "permission": null,
+      "workspace": false,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "c9e74d5069667af1717b93fffe643f3d6119bf639affa6670d326f4aa3ab1a99"
+    },
+    "POST /api/logout": {
+      "name": "logout",
+      "permission": null,
+      "workspace": false,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "6e2b3eca44195c01baae1ad77d231abca7805a199952c726c16382b3fc9799dd"
+    },
+    "POST /api/ingest/sample": {
+      "name": "sample",
+      "permission": "submit",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "babe82784ec7b84dd613d9c1ba5e6f60d3001c743eb3262182445cb583e50b90"
+    },
+    "POST /api/ingest/extract": {
+      "name": "extract",
+      "permission": "submit",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "413",
+        "429",
+        "4XX",
+        "500",
+        "502"
+      ],
+      "sha256": "745550fc3f06f02a91c1ac5d0a0c57fd3c537ba2055cee56b045ab6b0f2d64b1"
+    },
+    "POST /api/ingest/jobs": {
+      "name": "enqueue",
+      "permission": "submit",
+      "workspace": true,
+      "responses": [
+        "202",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "712fe068ebbc57aad6629919475900c5749bea8d2c3deac3ab2804deb6dd7323"
+    },
+    "GET /api/ingest/jobs": {
+      "name": "job_list",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "4d84a6aac3867444aae55a88ca9891922f50307a1f7e4931269d214bf9c3b696"
+    },
+    "GET /api/ingest/jobs/{key}": {
+      "name": "job_result",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "411da312cf018d7b39aca29e35cb7a5dc2007041205dcd8448160ddc568687cb"
+    },
+    "POST /api/ingest/jobs/{key}/retry": {
+      "name": "job_retry",
+      "permission": "submit",
+      "workspace": true,
+      "responses": [
+        "202",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "1fbf8b171b2cffd5419c4ba3009645adf61f8cf7deda25a382f9e4b682eddd99"
+    },
+    "GET /api/ingest/session/{session_id}": {
+      "name": "session",
+      "permission": "read",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "f7cc541e60eeae7b1be9f2ab58ef0fc557c781c20b828e8fd4080cbb7b9893c8"
+    },
+    "POST /api/ingest/confirm": {
+      "name": "confirm",
+      "permission": "submit",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "c59e0d31ab24c23410e4d3786bfc0731fef89b4d86c6c82ebedccbd4751c9b51"
+    },
+    "POST /api/ingest/bundle": {
+      "name": "bundle",
+      "permission": "submit",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "8988d67eabe1637977379e9e1028f8b0945850589e2a65e9d036abaf7513999b"
+    },
+    "POST /api/ingest/audit": {
+      "name": "audit",
+      "permission": "submit",
+      "workspace": true,
+      "responses": [
+        "200",
+        "400",
+        "4XX",
+        "500"
+      ],
+      "sha256": "d4232484cfea2e7faffa8296c4389417ed917e0b21cceaba06bb7a2cae38039c"
+    }
+  },
+  "schemas": {
+    "AccountInput": "99aaa61be99d7af82dd27cfcdfdd809c495f27d04cfdc0068b2cce9e188ecf90",
+    "Action": "4f471dcd577ed671db3c9364e9070bdf2b4773ffc6044978d6fe28da05989b9e",
+    "Activation": "f6829c847fb2b53faf4854fa017dcd3454301b6cdb8ea0df52748f2931be1f73",
+    "AlertActionRequest": "7b655e0b9e6979e405e4f19ebf88ee4f0ae8b60cfc91cbdc51c37dc3e0a41c5e",
+    "AlertScanRequest": "c6cf7d1f99cae3d00bc660c92919b6f8b2b7173e87e6faf0066d37631185729a",
+    "AllocationLegInput": "a230cf9881382d410c99f1ec46cc8c8ba4efac824d35fe86ff0d32c026e23dcf",
+    "AllocationRequest": "03b5fcc29d66d0782cc3a83947258282907ae01f47075612f2764d06db59d761",
+    "AllocationReverseRequest": "946c694eade31637c8ddb7f5cd403469c5b24dce0506aa97f8632400ba8b79b1",
+    "BankEntryImportRequest": "91739f0754b0897bf9230995fe932c738b1eff002ff6c6fe9a6c9d3f781a038c",
+    "BankEntryInput": "125a85debd8f799b882b03fbd98580e520df07501176f97d07a53a4227a7954c",
+    "Batch": "3a9032496d5d41b16a921d4d30ed2278204439d38ae585f6e90b5d9553dcd2f4",
+    "Binding": "4029e2c5428bff19053cdb7edb2c1f86ad36fe0182db6aa55b35bac457b610da",
+    "BudgetAllocationInput": "b4336d3655d712510e7440c2e1773252977ef944447fb7c3eefc8fea5aa0dd06",
+    "BudgetBundleRef": "beac2927a5af7f28ca76f7274bf3b7957508d26ef94d51744b6d7c72148f65fa",
+    "BudgetMutationInput": "2fcaf7e44134a9187add5217fd0eab429057590679f7bb0814b0b1dab9439b87",
+    "Bundle": "9570b07b9d168a33522381ecda8a4c939bb19e5794480ecefc7e5d0a9251fc87",
+    "BundleResult": "c3dac4915001cb7730e3b7b46b18fdb788e1dec415930f650bbd7818b1592999",
+    "CandidateDecisionRequest": "ed31d5095f404691aa7850e64e75a769ea8e63fd55c99c8d72e8d5f816513339",
+    "Change": "d7876cd63699c47c1fa3a9f263db9e77580edc7ca6b84f19028dd004c63da66e",
+    "Claim": "73656c14544b24bb52b8de9af326e00f01d6f80df8b79f9d0b7bdb2e6cfd8409",
+    "CloseWorkpaperRequest": "eeca4b8db91c38295529e7d8c3c22307c084cbf0b768cb449bfb2d75289395c2",
+    "CollabReviewLateResultRequest": "03fc72b3d3a861dfaa7b1f716b0fcd24850ca370b73133864aa9bef453838826",
+    "CollabReviewRunRequest": "8a17253c3857b15faf8bc0817d2dba979dd6f904016433dff7146f193f57b6f5",
+    "CollabReviewTakeoverRequest": "311cf39baedd20ade95797f8ff956d2dddd2b49eb9b994be91a52c2780d43067",
+    "CollectionDraftRequest": "e17efbfbb90d71db0418fdc120e7614c94d5ae56356d20894244ca0cc1bbcc59",
+    "Confirmation": "0e8aeb2b9d0b85edaadc18f7718f883cf8ce45467596b2b5ad2db592fa7fb8aa",
+    "Confirmed": "af67e9b6aa702e1903e45ec9137a23a269d5a1bffe4773bf61f6c4eff25f945f",
+    "ControlledQuestionRequest": "d4282eb616388e6553254f416e1f7d9367486c029ba3e5d506ac4c7b4d415525",
+    "Decision": "6eedd7648e313e31ff33cd8f101d166d859f5f02e515289317913a575d9093e0",
+    "Demo": "779ebe2f071e975cfdd770a6c0f6534f92943abe029a11f2273362fdc6b7148d",
+    "Dispute": "fdac746ee5f1f0242e8a88f651599800a6796b7a8ff7444ca21ded85b0528ef4",
+    "DisputeTicketRequest": "fcbf77a11e28c6c35befa2dfda85ec2938c27ffd5e8a74d98f305b7517375d8b",
+    "DocType": "5e678676672d53afa79c03a66313737578a1c164ecd5a4eb7c31c67270eacfed",
+    "Draft": "ae3dacd5c62f4edf2daf4a9ef40a6970c9299f7497d11633a3c2d1741895b183",
+    "Error": "bd72b86085e9a69225846e5fc7b57f04619652189d2adcf778b19ff2766ae194",
+    "ExecutiveBriefingRequest": "b50973f7743c262077d1af6bb94e3c6366337a694cdf13fbfb59e54021583e38",
+    "ExecutiveQaRequest": "90f6cef95594da7411c09f07fc8db434b35947a0389edd3f95782d638c8c9050",
+    "FeedbackItemInput": "b88bf662ab93ddbdd7e644fda69499127e60e7028277777ebbef12a8a71372eb",
+    "Follow": "0c0d500b23e7407123bf5580332de21473a0706276ccb298a64ad6ad24aaa5b9",
+    "FxConvertRequest": "cd830a4605770ebdcd2d8af4f30c265ec076973441ebe5689181c280948319f9",
+    "FxRateRequest": "5b2fabdbde7268307a2a240e0e8dcb0cdb7ac26fed737c3942db68bcc9ded313",
+    "Grant": "fbfe3024ea160c649062b80decc7b69a6330889eaa96afd2506a95c812dc1305",
+    "Health": "2631b829bbe353547b608823d7a76e2b3a2bd3d4a04418d27d3ce331e1703a79",
+    "Import": "16b50ae0ad25eb320da0caee2b7272c0832c89771a9ab57724967dcfe523606d",
+    "InternalTransferRequest": "cacf4d3b1a0601e0fb2e3dc8fe8221519664d2950936b4da135d841cbb24cb35",
+    "InternalTransferReverseRequest": "8df4be59aaab965b3117ae692e88560db7ea8e37d5413cbed7a35f3b8f1502dc",
+    "Invitation": "0a2dce6014da4c852171875f5da0224fe1e3e7defdcabfae96bd2a682c3cf374",
+    "Invoice": "6ef1d94203ed6626ae2988c9230e0c45caed868a59484d07e6fed72ac17f5d3f",
+    "Join": "87733213e49ba0407527b09664367809d5b8f519fd825302e6d0b1d4c6470d73",
+    "Line": "6dd174a4527311b9e89e6100474a5dc94156b7f77f8fdd89519362b4693818d2",
+    "Login": "55aeec2385bd5b63b1105d8ba981438002e5d6a6bab84cf462cb47f9f90db6e6",
+    "ObligationDecision": "d23f6bf3a75c4c9f14916e12ccacc3369301900ef9bf6d8118172bc2caf11ab4",
+    "ObligationNodeInput": "1dcd01d837500a6a2c9bd3750b98eb09fc59918784f797b624b90953686c4766",
+    "ObligationSubmit": "d872202572fa4733a63283119c0c12631f73aa6d60913bb8bf2f60e9f20acb7a",
+    "OpenItemImportRequest": "49db07c850cc981738331146ab7c35cab94390005152ab90f71ac3fb0d9a69e4",
+    "OpenItemInput": "27482f0d2762d84e7c6a7a953f8bfac3c64eb7e91d892692f5096771d96fe2a7",
+    "OpeningBalanceRequest": "2559a935f6b8f12377246732da5ebc90c389996a57721a7cb975db4ee0bf0e6e",
+    "PageSplitRequest": "72f1e7ae98ace636b3e6b98d673a2e0c4ce43b1be73b65280282480898a648d4",
+    "PayeeDecision": "90119662b417497f56b8691e4d4dbde5cd8f66eed6c65bb322634fdd0f65b86f",
+    "PayeeDocuments": "70c98327f76907b591cc68c2c40fb67e04ae3bb562d27ca786fd2644374426e8",
+    "PayeeProposal": "3edc0d7b54e239e9f3449e4161c2ad9fa815d82b9bc585b0e71df223a07d797b",
+    "PaymentPromiseRequest": "2788be0db8f63544ea48008a65fa4b0da4c87a850d7d9d58b1e757f9d8e956e6",
+    "PaymentTrigger": "90f06a5fd0a0470beb8cabf87073325e20c3db2c50c2268ffe42ae3afedc47f8",
+    "PlannedCashEventRequest": "f207f8d2b22cab5b86727c302cedebd441dcfdb03b250163c5ac43980572690f",
+    "Policy": "fe5caa4e2240214d66322641eb7d3fe1e3b4e24dd190c27dc28ca137e54ea598",
+    "PolicyCandidateRequest": "011fabe649f5bbd8046ff10a9a5268985be3ebcabd2b6ae4cc58f1951ee7cde9",
+    "PolicyDocPublishRequest": "088c437b518d256413d1c82ef94ef5bd77b82f9604b0275f59ca47521b3652f5",
+    "PolicySignoffRequest": "a33f9c2ed03f6053862d7783c0b22a583a129fe22413bad067fd548cf0de38fc",
+    "PriceCluesRequest": "88f055453744601ee6f0e2ec156845ce52af9e7a78b4ca541c7f9057ccb4b17a",
+    "PriceRecordInput": "0da3223dfb8d3a5a69f123f5a94cbed5b68a51fb00d76d583fa25a00af06e5c6",
+    "Project": "ebc0f291d741949b85b75102b5026527e3256ecc597d8dd667a64b185ed4cdff",
+    "Proposal": "ec56fa2b89e98d262cb8f8cf7419a89a4cc19a747888cec7643ea6ea54b20db0",
+    "Record": "083ad768c53b54664b92495137220984af0d66c2f3e6faf6255fa2dcc45ee773",
+    "Register": "ca4a0db0d45bc7985ce47d3463d17f2ce12fad9e897246a57630d23224bd46f5",
+    "Report": "631bc2f825e5638d01d860432ae6cb85934905da4c816d01554ecc5fbd9e6f80",
+    "ScheduleInflowInput": "497b4e250dbb2f644155df6689b80d6a7f5d3dd402acc6082028a5f86867c26c",
+    "ScheduleObligationInput": "c7a1d37a0c59097b52e6b32b3b8a01a6ed69c4f63d51d9699eebde353413b8f4",
+    "ScheduleSimulateRequest": "2da0be0c2afce967c94630d4199deb9f8e214429f6107c55f80ce4f17ecab213",
+    "SessionRef": "31050de26a0c9003622e608ffcdc9324e26c8790e38059281d3c64a87fed0231",
+    "SplitPageTextInput": "07370ee812ee07532332a3dc00dc09a860abc32fffe45620150b725de0c925db",
+    "Submit": "703cd08c66e55e970066c801a0f0176c94d94aa552d09383ee36153506091a32",
+    "Success": "5bfb9f82c6e9c9c034f18f240dcd94cb4c961c22a2d3c7ada9a401a8c2cf9ab2",
+    "TransactionRecordInput": "3265f3fedb94c83a6f0bd7ca839812d831044d9cbecfb6c54e93ca9093f0f378",
+    "TreasuryAccountRequest": "723bb15bfb03db559463942822375e5bc2618b84788b709f1fcb68b75e0494df",
+    "TreasuryPlanCompareRequest": "530318cd7a79aa9d7d081ba1baa7f0536ac5b85400fdb95d9321dc04ee761730",
+    "TreasuryPlanConfirmRequest": "c581036013844f01bf06ed78660cc15dda878ee19a021d0d6dfd45b93b34d9ac",
+    "TreasuryPlanInflowInput": "7f41562738e2e57195547e9d305eb32c4c5b795408213b9b4cffe3ef812b7331",
+    "TreasuryPlanObligationInput": "c3e51736956af55219bd92137d73a3175a7f805fbf47f4825ac0db12bb9b2f39",
+    "Upload": "2add248990e243221a0f2eac1ba782c683f3f9f292ffe442bdea6ff76f73e502",
+    "WorkspaceInfo": "316d2b5d362a23c520af75343a97412dd42fc94030125b0b0ec58bb3d81a0ae3"
+  },
+  "api": "5c701ae509df1beea9a52b1a40a1a2e361246ee2b2884e4042782f24ed9bbcdf",
+  "samples": {
+    "/api/health": {
+      "status": 200,
+      "sha256": "fa668ee5198f47cdc5401e1566d13fbbf3a871ab6182fb6280c690f6ca0d3cec"
+    },
+    "/api/cases": {
+      "status": 200,
+      "sha256": "f3fc30f1dbfb965091b02d95e35e4355bb742260e360ab6a0e50bb486c853c4d"
+    },
+    "/api/cases/not-found": {
+      "status": 404,
+      "sha256": "1760643c05ddda4bff262bcafe327ccea367b4cc06956bde5610bf4091f4bf3f"
+    },
+    "/api/team": {
+      "status": 403,
+      "sha256": "91a6e0a5b0a372b7b164e79745ecd13b7af51bf722f5c8b1e7adfe423105a094"
+    },
+    "/api/expenses": {
+      "status": 403,
+      "sha256": "d5a4d48f313d6f3d2910cc5a3021492ca9d4c35b4c1be7f91355b0bcf5fcfba2"
+    },
+    "/api/ledger": {
+      "status": 403,
+      "sha256": "91a6e0a5b0a372b7b164e79745ecd13b7af51bf722f5c8b1e7adfe423105a094"
+    },
+    "/api/metrics/query": {
+      "status": 400,
+      "sha256": "217dcde100b6d317207c5dc54ba38275f22b13787f99170e10773693aa1f3761"
+    },
+    "/api/treasury/accounts": {
+      "status": 403,
+      "sha256": "61fa80143254abf1c9be0f40a197fb1a27f2459d85d087d9faf31fff097e763c"
+    },
+    "/api/expenses/summary": {
+      "status": 403,
+      "sha256": "91a6e0a5b0a372b7b164e79745ecd13b7af51bf722f5c8b1e7adfe423105a094"
+    }
+  }
+}

@@ -68,13 +68,19 @@ def parse(body):
     return History(records=tuple(records))
 
 
-def read(space, version=None):
+def read(space, version=None, *, as_of: date | None = None):
     if not space.company:
         raise WorkspaceError("请先登录企业账户", 403)
     with space.db.transaction() as q:
-        row = q("SELECT version,as_of,body FROM sg_ledgers WHERE owner=? " +
-                ("ORDER BY version DESC LIMIT 1" if version is None else "AND version=?"),
-                (space.owner,) if version is None else (space.owner, version)).fetchone()
+        sql = "SELECT version,as_of,body FROM sg_ledgers WHERE owner=?"
+        params = [space.owner]
+        if version is not None:
+            sql += " AND version=?"
+            params.append(version)
+        if as_of is not None:
+            sql += " AND as_of<=?"
+            params.append(as_of.isoformat())
+        row = q(sql + " ORDER BY version DESC LIMIT 1", tuple(params)).fetchone()
     if row:
         return row[0], row[1], History.model_validate_json(row[2])
     if version is not None:
@@ -101,7 +107,7 @@ def import_csv(space, body, preview=False):
     return save(space, body.version, body.as_of, parse(body), preview=preview)
 
 
-def save(space, version, cutoff, history, *, preview=False):
+def save(space, version, cutoff, history, *, preview=False, payee_check=None, obligation_check=None, budget_check=None):
     current, old_day, old = read(space)
     if current != version:
         raise WorkspaceError("账本已更新，请刷新账本后重新核对", 409)
@@ -117,9 +123,36 @@ def save(space, version, cutoff, history, *, preview=False):
             raise WorkspaceError("已有记录只允许从在途转为已付，日期不能提前")
     if len(rows) != len(history.records) or len(rows) > LIMIT:
         raise WorkspaceError("申请重复或账本笔数超限", 409)
-    if preview or (old_day == cutoff and old == history):
-        return view((current, cutoff, history))
+    added = len(history.records) - len(old.records)
     with space.db.transaction() as q:
+        from . import approvals, team
+        team._lock(q, space.db, space.owner)
+        if added:
+            from .invoices import guard_purchase
+            guard_purchase(q, space.owner, history.records)
+        if budget_check is None and added and approvals._policy(q, space.owner):
+            raise WorkspaceError("已启用付款审批，CSV 不可新增付款，请通过审批后登记在途", 409)
+        if preview:
+            settled = sum(r.status != rows[(r.contract_no, r.request_no)].status for r in old.records)
+            return dict(view((current, cutoff, history)), preflight={
+                "new": added, "unchanged": len(old.records) - settled, "settled": settled,
+            })
+        if old_day == cutoff and old == history:
+            return view((current, cutoff, history))
+        if budget_check is not None:
+            approvals.authorize_registration(q, space, budget_check[2])
+        if payee_check is not None:
+            from .payees import check_reservation
+
+            check_reservation(q, space, *payee_check)
+        if obligation_check is not None:
+            from .obligations import check_reservation as check_obligation_reservation
+
+            check_obligation_reservation(q, space, *obligation_check)
+        if budget_check is not None:
+            from .budgets import hold_for_ledger
+
+            hold_for_ledger(q, space, *budget_check)
         # 两个读者基于同一版本提交时，仅有一方能创建下一版。
         result = q("INSERT INTO sg_ledgers(owner,version,as_of,body) VALUES(?,?,?,?) "
                    "ON CONFLICT(owner,version) DO NOTHING",
@@ -146,18 +179,19 @@ def snapshot(space, demo, scenario, review_day):
     return 0, "", History(available=False)
 
 
-def summary(ds, hist, version, cutoff, demo):
+def summary(ds, hist, version, cutoff, demo, *, effective_total=None):
     base = dict(version=version, as_of=cutoff, demo=demo, available=hist.available)
     if not hist.available:
         return base
     contract = ds.contract
+    total_amt = effective_total if effective_total is not None else contract.total_amount.amount
     records = hist.for_contract(contract.contract_no, "CNY", ds.as_of)
     req = ds.payment_request
-    left = contract.total_amount.amount - records.committed_amount()
-    after = contract.total_amount.amount - records.committed_amount(exclude_request=req.request_no)
+    left = total_amt - records.committed_amount()
+    after = total_amt - records.committed_amount(exclude_request=req.request_no)
     return dict(**base, **totals(records.records), contract=contract.contract_no,
                 enough=after >= req.requested_amount.amount > 0,
-                total=format(contract.total_amount.amount, ".2f"), remaining=format(left, ".2f"),
+                total=format(total_amt, ".2f"), remaining=format(left, ".2f"),
                 projected=format(after - req.requested_amount.amount, ".2f"),
                 requested=format(req.requested_amount.amount, ".2f"), count=len(records.records))
 
@@ -185,4 +219,12 @@ def reserve(space, key):
         raise WorkspaceError("合同号不符合账本格式")
     if row.amount.amount <= 0 or Decimal(info["projected"]) < 0:
         raise WorkspaceError("申请金额或剩余额度不允许登记", 409)
-    return save(space, version, cutoff, History(records=(*hist.records, row)))
+    # 旧归档按未备案/未登记时的版本 0 核对，不能绕过后来启用的账户备案、合同义务或企业预算版本。
+    payee_review = report.get("payee_review", {})
+    payee_version = payee_review.get("version", 0)
+    payee_effective = payee_review.get("effective_version") if payee_version else None
+    obligation_version = report.get("obligation_review", {}).get("version", 0)
+    return save(space, version, cutoff, History(records=(*hist.records, row)),
+                payee_check=(row.supplier, payee_version, payee_effective),
+                obligation_check=(row.contract_no, obligation_version),
+                budget_check=(row, report.get("budget_review", {}), key))

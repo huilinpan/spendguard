@@ -11,8 +11,12 @@ from __future__ import annotations
 from typing import Any
 
 from ..contracts import DocumentSet, History
+from ..contracts.budgets import BudgetBook, BudgetContext
+from ..contracts.obligations import ContractObligationBook
+from ..contracts.payees import PayeeBook
 from ..match.anomaly import AnomalyCode, spec
-from ..match.engine import due_amount, evaluate_with_coverage
+from ..match.engine import default_config, due_amount, evaluate_with_coverage
+from ..match.obligations import review_obligations
 from .harness import ToolRegistry, ToolSpec
 
 AUDIT_FLOW_TOOLS = frozenset(
@@ -32,11 +36,22 @@ def _clause_dict(c) -> dict[str, Any]:
     return {"clause_no": c.clause_no, "title": c.title, "text": c.text, "page": c.page, "kind": c.kind.value}
 
 
-def build_registry(ds: DocumentSet, history: History) -> ToolRegistry:
+def build_registry(
+    ds: DocumentSet,
+    history: History,
+    *,
+    payees: PayeeBook | None = None,
+    obligations: ContractObligationBook | None = None,
+    budgets: BudgetBook | None = None,
+    budget_context: BudgetContext | None = None,
+) -> ToolRegistry:
     reg = ToolRegistry()
 
     def run_match(*, include_coverage: bool = False) -> list[dict[str, Any]] | dict[str, Any]:
-        verdict, checks = evaluate_with_coverage(ds, history)
+        verdict, checks = evaluate_with_coverage(
+            ds, history, payees=payees, obligations=obligations,
+            budgets=budgets, budget_context=budget_context,
+        )
         findings = [
             {
                 "code": f.code,
@@ -56,11 +71,33 @@ def build_registry(ds: DocumentSet, history: History) -> ToolRegistry:
             return {"findings": findings, "coverage": [c.model_dump() for c in checks]}
         return findings
 
+    def _obligation_clauses() -> list[dict[str, Any]]:
+        if obligations is None:
+            return []
+        try:
+            ledger = history.for_contract(ds.contract.contract_no, ds.contract.total_amount.currency, ds.as_of)
+        except ValueError:
+            ledger = None
+        review = review_obligations(ds, history, ledger, obligations, default_config())
+        if not review.applies:
+            return []
+        return [
+            {"clause_no": ref, "title": ref, "text": text, "page": page, "kind": "payment"}
+            for ref, page, text in review.evidence
+        ]
+
     def get_clause(clause_no: str) -> dict[str, Any] | None:
+        for item in _obligation_clauses():
+            if clause_no in item["clause_no"]:
+                return item
         c = ds.contract.clause(clause_no)
         return _clause_dict(c) if c else None
 
     def find_clauses(kind: str) -> list[dict[str, Any]]:
+        if kind == "payment":
+            ob_clauses = _obligation_clauses()
+            if ob_clauses:
+                return ob_clauses
         return [_clause_dict(c) for c in ds.contract.clauses if c.kind.value == kind]
 
     def get_history() -> dict[str, Any]:

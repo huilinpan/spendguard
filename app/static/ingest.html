@@ -17,7 +17,7 @@
       <div class="wb-head-copy">
         <p class="eyebrow">采购付款审核</p>
         <h1 class="title-lg">提交前，把五份单据逐一确认。</h1>
-        <a href="/contract-demo" target="_blank" rel="noopener">用合成合同体验智能调查 ↗</a>
+        <!--LOCAL_REVIEW--><a href="/contract-review" target="_blank" rel="noopener">自主合同审查 ↗</a> · <!--/LOCAL_REVIEW--><a href="/contract-demo" target="_blank" rel="noopener">用合成合同体验智能调查 ↗</a>
         <p class="lead">系统只依据已确认的字段核对；修改任何内容后，该份单据需要重新确认。企业登录后可保存报告与账本，访客仅用于演示。</p>
       </div>
       <ol class="wb-steps" aria-label="审核流程">
@@ -72,11 +72,12 @@
       <span id="quota" aria-live="polite"></span>
       <button id="loginOpen" hidden>企业登录</button>
       <button id="registerOpen" hidden>创建企业</button>
+      <button id="joinOpen" hidden>加入企业</button>
       <button id="logout" hidden>退出登录</button>
     </div>
     <form hidden id="loginForm">
       <fieldset hidden id="registration">
-        <legend>每个新账号对应一家独立企业</legend>
+        <legend>创建独立企业，加入已有团队请使用「加入企业」</legend>
         <label>企业名称<input name="company" maxlength="80" autocomplete="organization"></label>
         <label>注册邀请码<input name="invite" type="password" autocomplete="off"></label>
       </fieldset>
@@ -85,10 +86,556 @@
       <button class="primary" id="submitAccount">登录</button>
       <button type="button" id="cancelAccount">取消</button>
     </form>
+    <form id="joinForm" hidden>
+      <label>受邀账号<input name="login" required minlength="3" maxlength="80" autocomplete="username"></label>
+      <label>新密码<input name="password" required type="password" minlength="12" maxlength="128" autocomplete="new-password"></label>
+      <label>一次性加入码<input name="invite" required type="password" autocomplete="off" minlength="32" maxlength="128"></label>
+      <button class="primary">加入并登录</button><button type="button" id="joinCancel">取消</button>
+    </form>
     <div id="accountError" role="alert"></div>
     <p id="privacy" class="note"></p>
     <details id="archive" hidden><summary>最近审核</summary><div id="reportList"></div></details>
   </div>
+  <section id="roleDesk" class="card desk" hidden aria-labelledby="deskTitle">
+    <div class="desk-heading">
+      <h2 id="deskTitle" class="title-md">我的工作台</h2>
+      <span id="deskRights"></span>
+      <button type="button" id="deskReload">刷新付款待办</button>
+    </div>
+    <nav id="deskSections" class="desk-links" aria-label="工作台分区"></nav>
+    <label class="desk-search">筛选当前分区
+      <input id="deskFilter" type="search" autocomplete="off" placeholder="输入业务名称、合同号或申请号">
+    </label>
+    <p id="deskState" role="status"></p>
+    <div id="deskRows" class="desk-grid"></div>
+  </section>
+  <nav id="deskCrumb" hidden aria-label="当前位置" class="desk-crumb">
+    <button type="button" id="deskBack">← 返回工作台</button>
+    <span id="deskTrail"></span>
+  </nav>
+  <details id="operationsPanel" class="wb-ledger card team-panel" hidden>
+  <summary>履约与结算 <span class="note">采购核对 · 资金归属 · 关账复核</span></summary>
+  <div class="op-content">
+    <nav id="opTabs" aria-label="履约与结算业务"></nav>
+    <div id="opControls"></div>
+    <p id="opStatus" role="status" aria-live="polite"></p>
+    <div id="opResults"></div>
+  </div>
+</details>
+<details id="deliveryPanel" class="wb-ledger card team-panel" hidden>
+  <summary>离线运维 <span class="note">文件预检 · 授权导出 · 任务恢复</span></summary>
+  <div class="op-content">
+    <nav id="deliveryTabs" aria-label="离线运维工具"></nav>
+    <p id="deliveryStatus" role="status" aria-live="polite"></p>
+    <div id="deliveryResults"></div>
+  </div>
+</details>
+<details id="hiPanel" class="wb-ledger card team-panel" hidden>
+  <summary>资金与助手 <span class="note">滚动预算 · 现金情景 · 只读问答 · 人工复核</span></summary>
+  <div class="op-content">
+    <nav id="hiTabs" aria-label="资金与助手工具"></nav>
+    <div id="hiFilters"></div>
+    <p id="hiStatus" role="status" aria-live="polite"></p>
+    <div id="hiResults"></div>
+  </div>
+</details>
+<details id="glPanel" class="wb-ledger card team-panel" hidden>
+  <summary>合成核算 <span class="note">独立账套 · 人工过账 · 内部管理样表</span></summary>
+  <div class="op-content">
+    <nav id="glTabs" aria-label="合成核算业务"></nav>
+    <div id="glFilters" class="op-fields"></div>
+    <p id="glStatus" role="status" aria-live="polite"></p>
+    <div id="glResults"></div>
+  </div>
+</details>
+<details id="intakePanel" class="wb-ledger card team-panel" hidden>
+    <summary>混合扫描件与 CSV 预检</summary>
+    <p class="note">只接收已脱敏的合成页文本。先预检采购归属与页码，再逐组生成待确认草稿。不会调用外部识别或发起审批。</p>
+    <div class="space-row">
+      <label>批次号<input id="intakeKey" maxlength="48" autocomplete="off" placeholder="如 B-001"></label>
+      <label>来源<select id="intakeFormat"><option value="pages">分页文本</option><option value="csv">CSV 表格</option></select></label>
+      <button type="button" id="intakeExample">填入合成示例</button>
+    </div>
+    <label>粘贴文本或 CSV，每页用 [[PAGE 1]] 等标记分隔
+      <textarea id="intakeText" rows="6" maxlength="3000000" autocomplete="off"></textarea>
+    </label>
+    <label id="intakeMapLabel" hidden>CSV 字段映射，每行填写 系统字段=表头，可加入 total_amount 等字段
+      <textarea id="intakeMap" rows="3" autocomplete="off">page_no=页码
+text=原文</textarea>
+    </label>
+    <button type="button" id="intakePreview">预检与归组</button>
+    <p role="status" id="intakeState"></p>
+    <div id="intakeGroups"></div>
+    <div id="intakeSources"></div>
+    <pre id="intakeOriginal" tabindex="0" aria-label="所选原页"></pre>
+  </details>
+  <details id="scopePanel" class="wb-ledger card team-panel" hidden>
+    <summary>部门与项目授权 <span id="scopeState"></span></summary>
+    <p id="scopeNote" class="note"></p>
+    <div id="scopeAdmin" hidden>
+      <p class="note">启用后，未分配范围或调岗未复核的成员无法查看企业数据。部门与项目按并集授权。目录变更和成员授权均保留历史。</p>
+      <button type="button" id="scopeLoad">载入成员与现行授权</button>
+      <div id="scopeEditor" hidden>
+        <div class="space-row">
+          <label>部门代码，逗号分隔<input id="scopeDepts" placeholder="RD,SALES"></label>
+          <label>项目及参与部门，每行一个<textarea id="scopeProjects" placeholder="P,RD,SALES"></textarea></label>
+          <label>费用票号、部门、可选项目，每行一票<textarea id="scopeInvoices" placeholder="INV-01,RD,P"></textarea></label>
+        </div>
+        <div id="scopeMembers" class="team-scroll"></div>
+        <div class="space-row">
+          <button type="button" id="scopePreview">预览授权影响</button>
+          <button type="button" id="scopeApply" disabled>确认启用此版本</button>
+        </div>
+      </div>
+    </div>
+    <p role="status" id="scopeMessage"></p>
+  </details>
+  <details id="teamPanel" class="wb-ledger card team-panel" hidden>
+    <summary>企业成员与操作审计 <span id="teamRole"></span></summary>
+    <p class="note" id="teamRights"></p>
+    <div id="teamManage" hidden>
+      <p class="note">首次发出邀请后，独立账号转为管理员。管理员可以管理成员和查阅记录，提交、审批及登记需分配给其他岗位。加入码 30 分钟内有效，重新邀请同一账号会替换旧码。</p>
+      <form id="teamInvite" class="space-row" autocomplete="off">
+        <label>未注册的新账号<input name="login" required minlength="3" maxlength="80"></label>
+        <label>岗位<select name="role" id="teamInviteRole"></select></label>
+        <button class="primary">生成加入码</button>
+      </form>
+      <p id="teamCode" role="status"></p>
+    </div>
+    <div class="space-row">
+      <button id="teamLoad" hidden>刷新成员</button>
+      <button id="teamLog" hidden>最近操作</button>
+      <button id="teamLeave" hidden>退出企业</button>
+    </div>
+    <p id="teamMessage" role="status"></p>
+    <div id="teamList"></div>
+    <div class="team-scroll" id="teamEvents"></div>
+  </details>
+  <details id="approvalPanel" class="wb-ledger card team-panel" hidden>
+    <summary>付款审批与个人待办 <span id="approvalCount"></span></summary>
+    <div class="space-row">
+      <button id="approvalRefresh" type="button">刷新审批</button>
+      <label><input id="approvalMine" type="checkbox" checked> 只看我的待办</label>
+    </div>
+    <p id="approvalRule" class="note"></p>
+    <form id="approvalPolicy" hidden>
+      <p class="note">先导入期初付款账本，再开启审批。启用后不可从页面关闭，CSV 只能更新原有付款。变更规则会使尚未登记的审批失效。</p>
+      <div class="space-row">
+        <label>多级审批起点（元）<input id="approvalThreshold" inputmode="decimal" placeholder="例如 6000.00" required></label>
+        <label><input type="checkbox" id="approvalElevate" checked> 有风险提示时走全部环节</label>
+      </div>
+      <p class="note">按顺序选择 1 至 5 位不同审批人。低于起点且未触发风险升级时仅送第一位。</p>
+      <div id="approvalReviewers" class="space-row"></div>
+      <button class="primary">保存并启用审批</button>
+    </form>
+    <form id="approvalSubmit" hidden>
+      <p class="note">先完成账户核验、合同义务确认与预算匹配，再提交今日上传的五单报告。退回或驳回后请补件、重新审核并说明改动。</p>
+      <div class="space-row">
+        <label>审核报告<select id="approvalReports" required></select></label>
+        <label>申请或补件说明<input id="approvalNote" maxlength="240" autocomplete="off"></label>
+        <button class="primary">提交审批</button>
+      </div>
+    </form>
+    <p id="approvalMessage" role="status"></p>
+    <div id="approvalRows"></div>
+  </details>
+  <details id="financePanel" class="wb-ledger card team-panel" hidden>
+    <summary>应付对账、发票、费用与供应商风险</summary>
+    <div class="space-row">
+      <label>业务视图<select id="finMode">
+        <option value="ap">应付对账与到期计划</option><option value="invoice">发票台账</option>
+        <option value="expense">费用与差旅</option><option value="risk">供应商风险档案</option>
+      </select></label>
+      <label id="finPartyLabel">供应商全称<input id="finParty" maxlength="200"></label>
+      <label id="finStartLabel">起始日<input id="finStart" type="date"></label>
+      <label id="finEndLabel">截止日<input id="finEnd" type="date"></label>
+      <button id="finRefresh" type="button">查询</button>
+    </div>
+    <div class="space-row" id="expenseTools" hidden>
+      <label>申请号筛选<input id="expenseQuery" maxlength="48"></label>
+      <button type="button" id="expenseAsk">核对可见申请合计与依据</button>
+      <button type="button" id="expenseExport" hidden>导出可见申请 CSV</button>
+      <p id="expenseAnswer" role="status"></p>
+    </div>
+    <p id="finHelp" class="note"></p>
+    <form id="finForm" hidden autocomplete="off">
+      <div class="space-row" id="finFields"></div>
+      <div id="finLines"></div>
+      <div class="space-row">
+        <button type="button" id="finAdd">增加明细</button>
+        <button class="primary" id="finSave"></button>
+      </div>
+    </form>
+    <p id="finStatus" role="status"></p>
+    <div id="finRows"></div>
+  </details>
+  <details id="treasuryPanel" class="wb-ledger card team-panel" hidden>
+    <summary>企业资金中心：多账户与调拨 / 多币种汇率 / 财务负责人驾驶舱 / 月结工作底稿</summary>
+    <p class="note">所有金额按 Decimal 实时计算，支持多币种原币与汇率快照、成对内部调拨企业净额恒为零、驾驶舱逐笔复算校验，以及不可变月结工作底稿版本对比与受权导出。</p>
+    <div class="space-row">
+      <label>资金视图<select id="trMode">
+        <option value="accounts">多账户与内部调拨（SG-33）</option>
+        <option value="fx">多币种与汇率快照（SG-34）</option>
+        <option value="cockpit">财务负责人驾驶舱（SG-35）</option>
+        <option value="workpaper">月结工作底稿与报表（SG-36）</option>
+      </select></label>
+      <label>截止日<input id="trAsOf" type="date"></label>
+      <label>账户筛选<input id="trAcctFilter" maxlength="100" placeholder="驾驶舱可选"></label>
+      <label>部门筛选<input id="trDeptFilter" maxlength="100" placeholder="驾驶舱可选"></label>
+      <label>供应商筛选<input id="trSupFilter" maxlength="200" placeholder="驾驶舱可选"></label>
+      <button id="trRefresh" type="button" class="primary">刷新汇总</button>
+      <button id="trExport" type="button" hidden>受权导出底稿 CSV</button>
+    </div>
+    <div id="trArchive" class="space-row" hidden>
+      <label>查看底稿<select id="trVersion"></select></label>
+      <label>对比起点<select id="trFrom"></select></label>
+      <label>对比终点<select id="trTo"></select></label>
+      <button type="button" id="trCompare">对比归档版本</button>
+    </div>
+    <p id="trStatus" role="status"></p>
+    <div id="trBody" class="ob-schedule"></div>
+    <form id="trForm" hidden autocomplete="off">
+      <div class="payee-fields" id="trFields"></div>
+      <button id="trSave" class="primary">保存</button>
+    </form>
+  </details>
+  <details id="assistantPanel" class="wb-ledger card team-panel" hidden>
+    <summary>受控财务助手（SG-37..41）：制度检索 / 主管问答简报 / 站内风险待办 / 资金调度 / 协同复核与接管</summary>
+    <p class="note">主管问答引用授权指标。调度测算和协同复核使用手工输入的合成数据。风险待办仅站内留痕绝不外发；资金调度禁动锁定款且人工确认不触发转账；三角色协同复核受控补查上限 1 次，人工接管后迟到结果绝不覆盖。</p>
+    <div class="space-row">
+      <label>助手模块<select id="asMode">
+        <option value="policy">企业制度库与条款检索（SG-37）</option>
+        <option value="qa">财务主管问答与经营简报（SG-38）</option>
+        <option value="alerts">主动风险提醒与站内待办（SG-39）</option>
+        <option value="plan">资金调度建议确认留痕（SG-40）</option>
+        <option value="collab">多智能体协同复核与接管（SG-41）</option>
+      </select></label>
+      <label>截止日<input id="asAsOf" type="date"></label>
+      <label>关键词 / 问题 / 标题<input id="asQuery" maxlength="300" placeholder="如：审批阈值 或 未来七日资金缺口"></label>
+      <button id="asRun" type="button" class="primary">查询</button>
+      <button id="asAction" type="button" hidden>执行站内操作</button>
+    </div>
+    <div id="asTools" class="space-row" hidden></div>
+    <p id="asStatus" role="status"></p>
+    <div id="asBody" class="ob-schedule"></div>
+  </details>
+  <details id="historyPanel" class="wb-ledger card team-panel" hidden>
+    <summary>合同、预算与付款核查</summary>
+    <p class="note">只读核对企业账本。账本金额按申请统计一次，各级预算差额分别展示。未见占用时请核对原始导入来源，不自动补记。</p>
+    <div class="space-row">
+      <label>截止日<input type="date" id="historyDay" required></label>
+      <button id="historyRead" class="primary">核对历史</button>
+      <button id="historyExport" hidden>导出全部 CSV</button>
+      <label><input type="checkbox" id="historyOnly" checked> 仅看待核行</label>
+    </div>
+    <p id="historyMessage" role="status"></p>
+    <div id="historyRows" class="team-scroll" tabindex="0"></div>
+  </details>
+  <details id="payeeBook" class="wb-ledger card payee-panel" hidden>
+    <summary>供应商收款账户备案</summary>
+    <p class="note">仅用合成账号。按企业和供应商全称留存版本，先提交备案，再登记已有的外部审批凭据。这里不执行银行操作。</p>
+    <div class="space-row">
+      <label>供应商全称<input id="payeeSupplier" maxlength="200" autocomplete="off"></label>
+      <button type="button" id="payeeRead">按审核日期查询</button>
+    </div>
+    <p id="payeeStatus" role="status"></p>
+    <ol id="payeeVersions"></ol>
+    <form id="payeeProposal" hidden autocomplete="off">
+      <h3 class="title-sm">提交备案</h3>
+      <div id="proposedAccount" class="payee-fields"></div>
+      <div class="payee-fields">
+        <label>生效日<input name="effective_from" type="date" required></label>
+        <label>截止日（含，可空）<input name="effective_to" type="date"></label>
+        <label>授权变更合同号（可空）<input name="contract_no" maxlength="64"></label>
+      </div>
+      <p class="note">首次备案请留空合同号。换号时，只有凭据明确授权的合同才能沿用原备案账户作为合同依据。</p>
+      <button class="primary">提交待审批版本</button>
+    </form>
+    <form id="payeeDecision" hidden autocomplete="off">
+      <h3 class="title-sm">登记外部审批结果</h3>
+      <div class="payee-fields">
+        <label>审批人代号<input name="reviewer" maxlength="64" required></label>
+        <label>审批凭据号<input name="reference" maxlength="64" required></label>
+        <label>审批结果<select name="status" required><option value="">请选择</option>
+          <option value="approved">已批准</option><option value="rejected">已驳回</option></select></label>
+      </div>
+      <button class="primary">确认登记审批结果</button>
+    </form>
+  </details>
+  <details id="obligationBook" class="wb-ledger card obligation-panel" hidden>
+    <summary>合同付款义务与补充协议</summary>
+    <p class="note">仅用合成合同。离线规则提取结果默认处于「待人工确认」状态，未经确认绝不影响合同总额、到期额度或企业账本。原文请使用 <code>[[PAGE 1]]</code> 标明真实页码。</p>
+    <div class="space-row">
+      <label>合同编号<input id="obContractNo" maxlength="64" autocomplete="off"></label>
+      <button type="button" id="obRead">按审核日期查询</button>
+    </div>
+    <p id="obStatus" role="status"></p>
+    <div id="obSchedule" class="ob-schedule"></div>
+    <ol id="obDocs"></ol>
+    <form id="obSubmit" hidden autocomplete="off">
+      <h3 class="title-sm">登记并提取主合同 / 补充协议</h3>
+      <div class="payee-fields">
+        <label>供应商全称<input name="supplier" maxlength="200" required></label>
+        <label>合同版本号<input name="doc_version" maxlength="64" placeholder="如 V1.0 或 SUPP-01" required></label>
+        <label>文档类型<select name="doc_role"><option value="main">主合同</option><option value="supplement">补充协议</option></select></label>
+        <label>来源文件名<input name="source_file" maxlength="200" value="contract.txt" required></label>
+        <label>签署日<input name="signed_on" type="date" required></label>
+        <label>生效日<input name="effective_from" type="date" required></label>
+        <label>失效日（可空）<input name="effective_to" type="date"></label>
+        <label>合同总额（可空，元）<input name="total_amount" maxlength="24" placeholder="如 120000.00"></label>
+        <label>承接版本（可空）<input name="supersedes" maxlength="64" placeholder="如 V1.0"></label>
+      </div>
+      <label>带页标记的合成合同/补充协议原文
+        <textarea name="source_text" rows="5" required placeholder="[[PAGE 1]]&#10;合同总金额：120000.00元&#10;3.1 预付款 30%（N1），合同生效后支付。"></textarea>
+      </label>
+      <button class="primary">离线提取待确认建议</button>
+    </form>
+    <form id="obDecision" hidden autocomplete="off">
+      <h3 class="title-sm">人工确认或撤销版本</h3>
+      <div class="payee-fields">
+        <label>目标版本<select id="obProposalId" name="proposal_id" required></select></label>
+        <label>操作<select name="action" required><option value="confirm">确认生效</option><option value="revoke">撤销确认</option></select></label>
+        <label>复核人代号<input name="reviewer" maxlength="64" required></label>
+        <label>审批凭据号<input name="reference" maxlength="64" required></label>
+        <label>备注（可空）<input name="note" maxlength="300"></label>
+      </div>
+      <button class="primary">提交人工决定</button>
+    </form>
+  </details>
+  <details id="budgetBook" class="wb-ledger card obligation-panel" hidden>
+    <summary>企业预算管理（企业 / 部门 / 项目 · 预占 / 转承诺 / 释放）</summary>
+    <p class="note">预算额度与合同额度独立核算，不能相互替代。每次建账、预占、转承诺与释放均追加不可变审计记录，支持幂等与乐观锁。</p>
+    <div class="space-row">
+      <button type="button" id="budgetRead">按审核日期查询预算</button>
+    </div>
+    <p id="budgetStatus" role="status"></p>
+    <div id="budgetList" class="ob-schedule"></div>
+    <form id="budgetAllocate" hidden autocomplete="off">
+      <h3 class="title-sm">配置 / 调整预算额度</h3>
+      <div class="payee-fields">
+        <label>预算编码<input name="budget_id" maxlength="64" placeholder="如 BUD-2026Q1-RD" required></label>
+        <label>预算维度<select name="scope_kind"><option value="company">企业预算</option><option value="department" selected>部门预算</option><option value="project">项目预算</option></select></label>
+        <label>部门（部门/项目预算可填）<input name="department" maxlength="100" placeholder="如 CC-IT-001"></label>
+        <label>项目（项目预算必填）<input name="project" maxlength="100" placeholder="如 PRJ-ERP-01"></label>
+        <label>预算期间<input name="period" maxlength="32" placeholder="如 2026-Q1" required></label>
+        <label>开始日<input name="period_start" type="date" required></label>
+        <label>结束日<input name="period_end" type="date" required></label>
+        <label>预算总额（元）<input name="limit_amount" maxlength="24" placeholder="如 100000.00" required></label>
+        <label>经办人代号<input name="operator" maxlength="64" required></label>
+        <label>预算批复凭据<input name="reference" maxlength="64" required></label>
+        <label>备注<input name="note" maxlength="300"></label>
+      </div>
+      <button class="primary">保存预算额度</button>
+    </form>
+    <form id="budgetMutate" hidden autocomplete="off">
+      <h3 class="title-sm">预算预占 / 转承诺 / 释放</h3>
+      <div class="payee-fields">
+        <label>目标预算<select id="budgetTargetId" name="budget_id" required></select></label>
+        <label>动作<select name="action"><option value="reserve">预算预占</option><option value="commit">预占转承诺</option><option value="release">拒绝/撤销释放</option></select></label>
+        <label>付款申请号<input name="request_no" maxlength="64" required></label>
+        <label>关联合同号（可空）<input name="contract_no" maxlength="64"></label>
+        <label>金额（元，释放可留空）<input name="amount" maxlength="24"></label>
+        <label>操作人代号<input name="operator" maxlength="64" required></label>
+        <label>审批凭据号<input name="reference" maxlength="64" required></label>
+        <label>幂等键（可选）<input name="idempotency_key" maxlength="128"></label>
+        <label>原因说明<input name="reason" maxlength="300"></label>
+      </div>
+      <button class="primary">提交预算变动</button>
+    </form>
+  </details>
+  <details id="calendarPanel" class="wb-ledger card obligation-panel" hidden>
+    <summary>付款日历与待补事项（到期节点 / 暂缓申请 / 账户风险 / 预算占用）</summary>
+    <p class="note">汇总当前企业截至审核日的合同付款节点、已付/在途账本、暂缓申请、账户风险与独立预算占用。被暂缓的申请绝不计入已承诺支出。</p>
+    <div class="space-row">
+      <label>即将到期窗口（天）<input id="calendarDays" type="number" min="1" max="365" value="14" style="width:6em"></label>
+      <button type="button" id="calendarRead">按审核日期汇总日历</button>
+    </div>
+    <p id="calendarStatus" role="status"></p>
+    <div id="calendarBody" class="ob-schedule"></div>
+  </details>
+  <details id="reconciliationPanel" class="wb-ledger card obligation-panel" hidden>
+    <summary>应收应付未结项与银行流水导入（幂等去重 / 冲突拦截 / 缺标识转人工）</summary>
+    <p class="note">仅限当前登录企业使用。同来源未结项或同账户+流水号重导无副作用；内容冲突整批拒绝；缺失银行流水号自动转入待核实队列，不进入自动对账池。</p>
+    <div class="space-row">
+      <button type="button" id="reconRefresh">刷新未结项与银行流水</button>
+    </div>
+    <p id="reconStatus" role="status"></p>
+    <div id="reconBody" class="ob-schedule"></div>
+    <form id="reconOpenItemForm" autocomplete="off">
+      <h3 class="title-sm">导入应收 / 应付未结项（CSV）</h3>
+      <p class="note">表头：方向,来源类型,来源编号,合同号,交易对方,原金额,开单日,到期日,备注</p>
+      <div class="payee-fields">
+        <label>批次号<input id="reconOpenBatch" name="batch_id" maxlength="64" value="OI-BATCH-01" required></label>
+      </div>
+      <textarea id="reconOpenCsv" name="csv_text" rows="3" placeholder="方向,来源类型,来源编号,合同号,交易对方,原金额,开单日,到期日,备注"></textarea>
+      <button type="button" id="preflightOpen">预检未结项</button>
+      <button class="primary">导入未结项</button>
+    </form>
+    <form id="reconBankForm" autocomplete="off">
+      <h3 class="title-sm">导入银行流水（CSV）</h3>
+      <p class="note">表头：账户,银行流水号,方向,交易日,金额,对方户名,附言（银行流水号留空将转人工核实队列）</p>
+      <div class="payee-fields">
+        <label>批次号<input id="reconBankBatch" name="batch_id" maxlength="64" value="BK-BATCH-01" required></label>
+      </div>
+      <textarea id="reconBankCsv" name="csv_text" rows="3" placeholder="账户,银行流水号,方向,交易日,金额,对方户名,附言"></textarea>
+      <button type="button" id="preflightBank">预检银行流水</button>
+      <button class="primary">导入银行流水</button>
+    </form>
+    <hr>
+    <h3 class="title-sm">对账匹配候选与人工确认（不自动入账）</h3>
+    <p class="note">系统按金额、方向、交易对方、单号与日期窗口生成 1:1、同额异主/多候选歧义、1:N 拆分与 N:1 合并候选。所有候选须经人工确认或拒绝，模糊候选绝不自动入账。</p>
+    <div class="space-row">
+      <label>日期窗口（天）<input id="reconWindowDays" type="number" min="1" max="365" value="30" style="width:6em"></label>
+      <button type="button" id="reconMatchBtn">生成匹配候选</button>
+    </div>
+    <div id="reconCandidates" class="ob-schedule"></div>
+    <form id="reconDecideForm" hidden autocomplete="off">
+      <h3 class="title-sm">提交人工确认 / 拒绝决定</h3>
+      <div class="payee-fields">
+        <label>候选编号<select id="reconCandSelect" name="candidate_id" required></select></label>
+        <label>处理动作<select id="reconCandAction" name="action" required><option value="confirm">确认匹配</option><option value="reject">拒绝匹配（保留原记录）</option></select></label>
+        <label>复核人代号<input id="reconReviewer" name="reviewer" maxlength="64" required></label>
+        <label>审批凭据号<input id="reconReference" name="reference" maxlength="64" required></label>
+        <label>备注<input id="reconNote" name="note" maxlength="300"></label>
+      </div>
+      <button class="primary">提交人工决定</button>
+    </form>
+    <hr>
+    <h3 class="title-sm">核销与反向冲销台账（两端防超额 / 保留原交易）</h3>
+    <div class="space-row">
+      <button type="button" id="reconAllocRefresh">刷新核销余额与冲销记录</button>
+    </div>
+    <div id="reconAllocBody" class="ob-schedule"></div>
+    <form id="reconReverseForm" hidden autocomplete="off">
+      <h4 class="title-sm">发起反向冲销（追加冲销记录，不删除原记录）</h4>
+      <div class="payee-fields">
+        <label>原核销编号<select id="reconRevSelect" name="allocation_id" required></select></label>
+        <label>复核人代号<input id="reconRevReviewer" name="reviewer" maxlength="64" required></label>
+        <label>冲销凭据号<input id="reconRevRef" name="reference" maxlength="64" required></label>
+        <label>冲销依据说明<input id="reconRevNote" name="evidence_note" maxlength="400" required></label>
+      </div>
+      <button class="primary">追加反向冲销</button>
+    </form>
+  </details>
+  <details id="receivablesPanel" class="wb-ledger card obligation-panel" hidden>
+    <summary>应收账龄、争议工单与回款承诺（承诺不冲减应收 / 本地草稿不发信）</summary>
+    <p class="note">真实应收余额仅随已确认银行流水核销减少。登记或修改回款承诺绝不冲减应收；生成的催收草稿仅保存于本地，不发送邮件或短信。</p>
+    <div class="space-row">
+      <button type="button" id="arRefreshBtn">按审核日期汇总应收账龄</button>
+    </div>
+    <p id="arStatus" role="status"></p>
+    <div id="arBody" class="ob-schedule"></div>
+    <form id="arDraftForm" hidden autocomplete="off">
+      <h3 class="title-sm">生成并保存本地催收跟进草稿（不发送）</h3>
+      <div class="payee-fields">
+        <label>客户名称<select id="arDraftCustomer" name="counterparty" required></select></label>
+        <label>经办人<input id="arDraftAuthor" name="author" maxlength="64" required></label>
+        <label>备注<input id="arDraftNote" name="note" maxlength="300"></label>
+      </div>
+      <textarea id="arDraftBody" name="custom_body" rows="3" placeholder="留空将根据未结发票、逾期天数与争议自动生成本地草稿"></textarea>
+      <button class="primary">保存本地草稿（未发送）</button>
+    </form>
+  </details>
+  <details id="cashflowPanel" class="wb-ledger card obligation-panel" hidden>
+    <summary>七日资金预测与匹配歧义工作台（多情景只读测算 / 点击逐日下钻明细）</summary>
+    <p class="note">期初余额已含的银行扣款绝不重复扣减；存在未确认银行匹配时并排展示「假设同笔匹配」与「假设无关仍需付」双情景。情景切换只读计算，不改写真实账本。</p>
+    <div class="space-row">
+      <label>预测天数<input id="cfHorizon" type="number" min="1" max="90" value="7" style="width:5em"></label>
+      <label>部分回款假设（元）<input id="cfPartialAr" maxlength="20" value="20000.00" style="width:8em"></label>
+      <button type="button" id="cfRefreshBtn">按审核日期计算七日预测</button>
+    </div>
+    <p id="cfStatus" role="status"></p>
+    <div id="cfScenarioBar" class="space-row"></div>
+    <div id="cfBody" class="ob-schedule"></div>
+    <div id="cfDrilldown" class="ob-schedule"></div>
+  </details>
+  <details id="metricsPanel" class="wb-ledger card obligation-panel" hidden>
+    <summary>财务指标字典与受控只读问答（逐项重算 / 拒绝写操作与流水推算利润）</summary>
+    <p class="note">所有财务金额由指标层按 Decimal 实时计算，返回明确范围、截止日期、台账版本戳与可逐项重算明细；涉及付款、过账、发信、改规则或无总账依据推算利润的问题一律拒绝。</p>
+    <div class="space-row">
+      <button type="button" id="metricsCatalogBtn">加载指标字典</button>
+      <label>选择指标<select id="metricsSelect"><option value="cashflow_7d_gap">七日预计期末结余与资金缺口（cashflow_7d_gap）</option><option value="receivable_aging_summary">客户真实未结应收与账龄汇总（receivable_aging_summary）</option><option value="payable_due_summary">合同到期与应付未结待付汇总（payable_due_summary）</option><option value="bank_reconciliation_status">银行流水未核销余额与待核实统计（bank_reconciliation_status）</option><option value="budget_utilization_summary">企业/部门/项目可用预算汇总（budget_utilization_summary）</option><option value="held_requests_summary">暂缓付款申请汇总（held_requests_summary）</option></select></label>
+      <label>窗口天数<input id="metricsHorizon" type="number" min="1" max="90" value="7" style="width:5em"></label>
+      <button type="button" id="metricsQueryBtn">查询并重算</button>
+    </div>
+    <p id="metricsStatus" role="status"></p>
+    <div id="metricsCatalogBody" class="ob-schedule"></div>
+    <div id="metricsQueryBody" class="ob-schedule"></div>
+    <hr>
+    <form id="qaForm" autocomplete="off">
+      <h3 class="title-sm">受控只读财务问答（规则路由至指标层）</h3>
+      <div class="space-row">
+        <label>问题<input id="qaInput" maxlength="500" placeholder="例如：为什么预计月底缺钱？ 或 帮我算一下本月净利润" style="min-width:26em"></label>
+        <button class="primary">发起受控问答</button>
+      </div>
+    </form>
+    <div id="qaAnswerBody" class="ob-schedule"></div>
+  </details>
+  <details id="schedulingPanel" class="wb-ledger card obligation-panel" hidden>
+    <summary>受限付款排程模拟与离线策略签发（锁定工资税款 / 禁放宽规则 / 保留旧版本）</summary>
+    <p class="note">排程模拟严格只读，工资与税款恒为锁定约束；策略候选离线生成绝不自动发布，放宽规则一律拦截，人工签发后永久保留旧版本。</p>
+    <h3 class="title-sm">1. 受限付款排程只读模拟</h3>
+    <div class="space-row">
+      <label>期初余额（元）<input id="schedOpening" maxlength="20" value="35000.00" style="width:8em"></label>
+      <label>安全现金底线（元）<input id="schedBuffer" maxlength="20" value="10000.00" style="width:8em"></label>
+      <label>窗口截止日<input id="schedHorizonEnd" type="date" value="2026-06-30"></label>
+      <button type="button" id="schedSimBtn">运行只读排程模拟</button>
+    </div>
+    <label>排程约束 JSON（obligations 与 inflows）<textarea id="schedPayload" rows="4">{"obligations":[{"obligation_id":"OB-PAY","label":"六月工资","counterparty":"员工","category":"payroll","amount":"40000.00","original_due_on":"2026-06-29","negotiable":false},{"obligation_id":"OB-SUP","label":"设备尾款","counterparty":"向远设备","category":"supplier","amount":"30000.00","original_due_on":"2026-06-25","negotiable":true,"latest_allowed_on":"2026-06-30","daily_late_fee_rate":"0.0005","forfeited_discount":"300.00"}],"inflows":[{"inflow_id":"IN-1","label":"海岚预计回款","amount":"50000.00","expected_on":"2026-06-27","certainty":"uncertain"}]}</textarea></label>
+    <p id="schedStatus" role="status"></p>
+    <div id="schedBody" class="ob-schedule"></div>
+    <hr>
+    <h3 class="title-sm">2. 离线风控策略版本与人工签发</h3>
+    <div class="space-row">
+      <button type="button" id="polRefreshBtn">刷新策略版本与离线候选</button>
+    </div>
+    <p id="polStatus" role="status"></p>
+    <div id="polBody" class="ob-schedule"></div>
+    <form id="polSignForm" hidden autocomplete="off">
+      <h4 class="title-sm">人工签发 / 驳回只读候选</h4>
+      <div class="payee-fields">
+        <label>策略候选<select id="polSignSelect" required></select></label>
+        <label>决定<select id="polSignAction" required><option value="publish">签发发布（须双验证且禁放宽）</option><option value="reject">人工驳回</option></select></label>
+        <label>签发人代号<input id="polSignReviewer" maxlength="64" required></label>
+        <label>签发凭据号<input id="polSignRef" maxlength="64" required></label>
+        <label>备注<input id="polSignNote" maxlength="300"></label>
+      </div>
+      <button class="primary">提交策略签发决定</button>
+    </form>
+  </details>
+  <details id="closingPanel" class="wb-ledger card obligation-panel" hidden>
+    <summary>月末追责清单、跨期结转与只读凭证草稿（V4 · 不执行正式关账过账）</summary>
+    <p class="note">未达账项、缺号流水、待确认候选与争议逐项指定责任人与依赖；未收款应收允许跨期结转不阻断复核；凭证草稿强制借贷平衡且 posted=false；缺会计依据的经营指标显式标记无法计算。</p>
+    <div class="space-row">
+      <label>会计期间（YYYY-MM）<input id="closePeriod" maxlength="7" placeholder="2026-06" style="width:7em"></label>
+      <button type="button" id="closeRefreshBtn">生成月末只读检查清单</button>
+    </div>
+    <p id="closeStatus" role="status"></p>
+    <div id="closeBody" class="ob-schedule"></div>
+  </details>
+  <details id="extensionsPanel" class="wb-ledger card obligation-panel" hidden>
+    <summary>V4.1 扩展分析：混合扫描件拆页分类 / 预算执行偏差 / 历史价格与异常交易线索（只读）</summary>
+    <p class="note">拆页分类与审批完全独立（auto_approved=false）；预算偏差与合同额度独立核算；价格波动与交易线索仅作调查提醒，绝不自动阻断付款或改写账本。</p>
+    <h3 class="title-sm">1. 混合多页扫描件自动拆页与跨采购归组（SG-18）</h3>
+    <label>混合扫描件分页文本（含 [[PAGE N]]）<textarea id="extSplitText" rows="3" placeholder="[[PAGE 1]]&#10;采购合同 合同编号：HT-2026-A01 ..."></textarea></label>
+    <div class="space-row"><button type="button" id="extSplitBtn">执行只读拆页分类</button></div>
+    <p id="extSplitStatus" role="status"></p>
+    <div id="extSplitBody" class="ob-schedule"></div>
+    <hr>
+    <h3 class="title-sm">2. 预算执行进度偏差与分级预警（SG-19）</h3>
+    <div class="space-row">
+      <label>按部门筛选（可选）<input id="extVarDept" maxlength="100" placeholder="留空查全部"></label>
+      <button type="button" id="extVarBtn">按审核日期分析预算偏差</button>
+    </div>
+    <p id="extVarStatus" role="status"></p>
+    <div id="extVarBody" class="ob-schedule"></div>
+    <hr>
+    <h3 class="title-sm">3. 供应商历史价格波动与异常交易线索（SG-20）</h3>
+    <label>价格与交易检测 JSON（可自动合并本企业账本）<textarea id="extCluePayload" rows="3">{"include_enterprise_ledger":true,"approval_threshold_cny":"2000.00","historical_prices":[],"candidate_prices":[],"candidate_transactions":[]}</textarea></label>
+    <div class="space-row"><button type="button" id="extClueBtn">运行只读线索检测</button></div>
+    <p id="extClueStatus" role="status"></p>
+    <div id="extClueBody" class="ob-schedule"></div>
+  </details>
   <details id="book" class="wb-ledger card" hidden>
     <summary>企业付款账本 · <span id="bookStatus">点击查看</span></summary>
     <p class="note">按企业导入截至指定日期的全部人民币付款记录。仅使用脱敏材料。版本长期保存，已有记录只能从在途转为已付。</p>
@@ -145,6 +692,20 @@
     <div id="cards" class="wb-doc-grid"></div>
   </section>
 
+  <details id="payeeAudit" class="wb-ledger card payee-panel" hidden>
+    <summary>核对本次收款账户 · 企业上传</summary>
+    <p class="note">请分别对照合同和付款申请录入合成账户。已备案供应商缺少任一侧资料时转人工。仅本次比对使用，报告只展示尾号。</p>
+    <fieldset><legend>合同约定</legend><div class="payee-fields" id="contractAccount"></div></fieldset>
+    <fieldset><legend>付款申请</legend><div class="payee-fields" id="requestAccount"></div></fieldset>
+  </details>
+  <details id="budgetAudit" class="wb-ledger card obligation-panel" hidden>
+    <summary>指定本次审核预算归属 · 企业上传（可选）</summary>
+    <p class="note">填写本次付款申请所属部门与项目，用于按企业/部门/项目预算独立执行准入检查。留空时沿用单据成本中心。</p>
+    <div class="payee-fields">
+      <label>预算部门<input id="auditBudgetDept" maxlength="100" autocomplete="off" placeholder="如 CC-IT-001"></label>
+      <label>预算项目<input id="auditBudgetProject" maxlength="100" autocomplete="off" placeholder="如 PRJ-ERP-01"></label>
+    </div>
+  </details>
   <div class="bar wb-actionbar">
     <label>审核日期 <input type="date" id="asOf"></label>
     <button id="audit" class="primary" disabled>开始审核</button>
@@ -411,6 +972,7 @@ function flushPendingReplayInvalidation() {
   if (!current || current === pending.reportId) dispatchClearedInvestigation();
 }
 function invalidate(type) {
+  if (type === 'contract' || type === 'payment_request') window.PayeeUI?.clearDocument(type);
   version++;
   reportEpoch++;
   const result = $('result');
@@ -764,6 +1326,12 @@ function editLines(box, type, field) {
   const columns = receipt
     ? [['sku','货号'],['qty_ordered','应收'],['qty_received','实收'],['qty_rejected','拒收']]
     : [['sku','货号'],['description','品名'],['quantity','数量'],['unit_price', type === 'invoice' ? '不含税单价' : '含税单价']];
+  if (!localPreview) {
+    columns.unshift(['line_id','本单行标识']);
+    if (type !== 'purchase_order') columns.splice(1,0,['po_line_id','关联订单行']);
+    columns.push(['unit','单位']);
+    if (receipt) columns.push(['qty_returned','退货']);
+  }
   const area = box.querySelector('.lines');
   area.setAttribute('role', 'region');
   area.setAttribute('aria-label', '逐行核对明细，可横向滚动');
@@ -914,7 +1482,7 @@ function renderFields(type, data) {
   box.innerHTML = `
     ${data.read_warning ? `<p class="err">${esc(data.read_warning)}</p>` : ''}
     ${notes.map(note => `<p class="note">${esc(note)}</p>`).join('')}
-    <p class="note">${esc(data.filename)} · ${esc(({template:'模板预填',manual:'手工填写',sample:'合成示例'})[data.provider] || data.provider)} · SHA-256 ${esc(sourceHash)}…</p>
+    <p class="note">${esc(data.filename)} · ${esc(({template:'模板预填',manual:'手工填写',sample:'合成示例',intake:'批次待确认'})[data.provider] || data.provider)} · SHA-256 ${esc(sourceHash)}…</p>
     <div class="table-wrap wb-field-scroll" role="region" aria-label="字段列表，可横向滚动" tabindex="0"><table class="table wb-field-table"><thead><tr><th scope="col">字段</th><th scope="col">值（可改）</th><th scope="col">页码</th><th scope="col">状态</th><th scope="col">置信</th></tr></thead><tbody>${rows}</tbody></table></div>
     <p class="note wb-scroll-hint field-scroll-hint">字段较多，可左右滑动查看完整表格。</p>
     ${lines ? '<div class="lines"></div><p class="note wb-scroll-hint">明细列较多，可左右滑动查看。</p>' : ''}
@@ -1236,6 +1804,8 @@ async function runAudit(scenario = $('demoHistory').value) {
   setMsg('审核中…');
   try {
     const request = {sessions, demo_history: localUpload ? 'missing' : scenario, as_of: $('asOf').value};
+    if (!localPreview && window.PayeeUI) request.payees = window.PayeeUI.documents();
+    if (!localPreview && window.BudgetUI) request.budget = window.BudgetUI.selection();
     const resp = await fetch(localPreview ? (localUpload ? '/api/preview/uploaded' : '/api/preview/bundle') : '/api/ingest/bundle', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify(request),
@@ -1312,6 +1882,16 @@ function dispositionLabel(value) {
 }
 
 function findingView(f) {
+  if (f.field === 'payment_request.payee_account') {
+    return f.code === 'payee_mismatch' ? ['收款账户不符','核实合同、付款申请和已生效的变更授权'] :
+      ['收款账户资料待核实','补齐账户或备案凭据后重新审核'];
+  }
+  if (f.field === 'contract.payment_terms') {
+    return ['合同付款义务待核实','核对主合同与补充协议版本、条款页码与引文证据后重新审核'];
+  }
+  if (f.field === 'budget.admission') {
+    return ['预算准入未通过','预算额度与合同额度独立核算，请核对企业、部门或项目预算余额与期间'];
+  }
   if (f.code === 'qty_mismatch') {
     if (f.field === 'invoice.line_items[].quantity') return ['开票数量与订单不符','核对发票和订单明细','invoice'];
     if (f.field === 'goods_receipt.lines[].qty_accepted') return ['实收数量与订单不符','核对收货和验收记录','goods_receipt'];
@@ -1319,6 +1899,7 @@ function findingView(f) {
   if (f.code === 'data_invalid' && f.field === 'history.records') return ['历史付款资料不完整','补充或核实历史付款账本'];
   return ({
     duplicate_payment:['可能重复付款','先核实是否重复申请，确认前暂停付款'],
+    split_payment:['疑似拆分付款','核对同一供应商各笔已付和在途申请，确认是否需要合并审批'],
     cumulative_over_contract:['累计金额超过合同总额','核对已占用额度和本次申请'],
     payment_term_violation:['付款条件未满足','核对付款节点与剩余额度'],
     amount_mismatch:['单据金额不一致','核对订单金额与发票价税合计'],
@@ -1385,7 +1966,7 @@ function renderResult(audit, target = $('result')) {
     : '';
   const evidence = Array.isArray(audit.evidence) ? audit.evidence : [];
   const evidenceBlock = evidence.length
-    ? `<section class="report-section"><div class="report-section-head"><h3 class="title-sm">依据与引用</h3><span class="note">来自后端返回的证据</span></div><div class="evidence-list">${evidence.map(e => `<article class="evidence-card"><div class="evidence-ref"><span class="badge badge--info badge--plain">${esc(e.kind || '证据')}</span> ${esc(e.ref || '')}${e.page ? ` · 第 ${esc(e.page)} 页` : ''}</div><p>${esc(e.text || '')}</p></article>`).join('')}</div></section>`
+    ? `<section class="report-section"><div class="report-section-head"><h3 class="title-sm">依据与引用</h3><span class="note">来自后端返回的证据</span></div><div class="evidence-list">${evidence.map(e => `<article class="evidence-card"><div class="evidence-ref"><span class="badge badge--info badge--plain">${esc(e.kind === 'history' ? '付款记录' : e.kind || '证据')}</span> ${esc(e.ref || '')}${e.page ? ` · 第 ${esc(e.page)} 页` : ''}</div><p>${esc(e.text || '')}</p></article>`).join('')}</div></section>`
     : '';
   const sourceEntries = TYPES.map(([key, label]) => [key, label, audit.sources && audit.sources[key]]).filter(([, , src]) => src);
   const sources = sourceEntries.map(([key, label, src]) => {
@@ -1397,10 +1978,46 @@ function renderResult(audit, target = $('result')) {
       const safe = c || {};
       return `<li>第 ${esc(safe.revision)} 次确认 · ${esc(fieldNames[safe.field] || safe.field)} · ${displayValue(safe.field, safe.before)} → ${displayValue(safe.field, safe.after)}</li>`;
     }).join('');
-    return `<details class="source-item"${key === 'contract' ? ' open' : ''}><summary>${label} · ${esc(src.filename)} · ${(src.changes || []).length} 处改动</summary><p class="note">SHA-256 ${esc(src.sha256)}</p><div class="source-data" role="region" aria-label="字段来源表格，可横向滚动" tabindex="0"><table class="table source-table"><thead><tr><th scope="col">字段</th><th scope="col">抽取值</th><th scope="col">确认值</th><th scope="col">标准化值</th><th scope="col">页码</th></tr></thead><tbody>${fields}</tbody></table></div>${changes ? `<ul class="note">${changes}</ul>` : ''}</details>`;
+    return `<details class="source-item"${key === 'contract' ? ' open' : ''}><summary>${label} · ${esc(src.filename)} · ${(src.changes || []).length} 处改动</summary><p class="note">SHA-256 ${esc(src.sha256)}</p>${src.batch ? '<p class="note">批次 '+esc(src.batch.batch_key)+' · '+esc(src.batch.group_id)+' · 来源页 '+esc(src.batch.pages.join('、'))+' · '+esc(src.batch.note)+'</p>' : ''}<div class="source-data" role="region" aria-label="字段来源表格，可横向滚动" tabindex="0"><table class="table source-table"><thead><tr><th scope="col">字段</th><th scope="col">抽取值</th><th scope="col">确认值</th><th scope="col">标准化值</th><th scope="col">页码</th></tr></thead><tbody>${fields}</tbody></table></div>${changes ? `<ul class="note">${changes}</ul>` : ''}</details>`;
   }).join('');
   const ledgerHtml = ledgerMarkup(audit);
   const coverageHtml = coverageMarkup(coverageChecks);
+  const obligationHtml = (() => {
+    const ob = audit.obligation_review;
+    if (!ob || typeof ob !== 'object') return '';
+    const vers = (ob.confirmed_versions || []).join(' → ') || '无已确认生效版本';
+    const nodeRows = (ob.nodes || []).map(n => `<tr><td>${esc(n.node_id)} · ${esc(n.label)}</td><td>${esc(n.stage_label || n.stage)}</td><td>${esc(n.source_doc_version)}</td><td>¥${esc(n.amount)}${n.ratio ? ' (' + esc(n.ratio) + ')' : ''}</td><td>${n.is_due ? '已到期' : '未到期'} · ${esc(n.due_reason)}</td><td>${n.page ? '第 ' + esc(n.page) + ' 页 · ' + esc(n.clause_no || '') : '缺页码'}<div class="ob-quote">${esc(n.quote || '')}</div></td></tr>`).join('');
+    const diffRows = (ob.diffs || []).map(d => `<li><strong>${esc(d.node_id)}</strong>（${esc(d.from_version || '新增')} → ${esc(d.to_version)}）：${esc((d.field_changes || []).join('；'))}${d.before_summary ? '｜改前：' + esc(d.before_summary) : ''}${d.after_summary ? '｜改后：' + esc(d.after_summary) : ''}</li>`).join('');
+    const pendingRows = (ob.pending_obligations || []).map(p => `<li><strong>${esc(p.node_id)}</strong>（${esc(p.doc_version || '待确认')}）：${esc(p.summary)} · ${p.page ? '第 ' + esc(p.page) + ' 页' : '缺页码'}${p.verified ? '' : '（未核验：' + esc(p.verify_issue || '') + '）'}</li>`).join('');
+    const conflictRows = (ob.conflicts || []).map(c => `<li class="err">${esc(c.doc_version)} · ${esc(c.message)}</li>`).join('');
+    return `<section class="report-section ob-report">
+      <div class="report-section-head"><h3 class="title-sm">合同付款义务与补充协议核对</h3><span class="note">台账 v${esc(ob.version)} · ${esc(vers)}</span></div>
+      <div class="bookNumbers">
+        <div>生效合同总额<strong>¥${esc(ob.effective_total)}</strong></div>
+        <div>累计到期可付<strong>¥${esc(ob.due_amount)}</strong></div>
+        <div>历史已付<strong>¥${esc(ob.committed_paid)}</strong></div>
+        <div>历史在途<strong>¥${esc(ob.committed_in_flight)}</strong></div>
+        <div>当前到期剩余<strong>¥${esc(ob.remaining_due)}</strong></div>
+        <div>合同总剩余<strong>¥${esc(ob.remaining_contract)}</strong></div>
+      </div>
+      ${nodeRows ? `<div class="source-data"><table class="table ob-table"><thead><tr><th>付款节点</th><th>类型</th><th>生效版本</th><th>金额 / 比例</th><th>到期与条件</th><th>条款来源与原文引文</th></tr></thead><tbody>${nodeRows}</tbody></table></div>` : ''}
+      ${diffRows ? `<div class="ob-diff"><h4>主合同与补充协议变更对照</h4><ul>${diffRows}</ul></div>` : ''}
+      ${pendingRows ? `<div class="ob-diff"><h4>待人工确认事项（未计入正式额度）</h4><ul>${pendingRows}</ul></div>` : ''}
+      ${conflictRows ? `<div class="ob-diff"><h4>冲突与缺证</h4><ul>${conflictRows}</ul></div>` : ''}
+    </section>`;
+  })();
+  const budgetHtml = (() => {
+    const br = audit.budget_review;
+    if (!br || typeof br !== 'object') return '';
+    const rows = (br.items || []).map(item => `<tr><td>${esc(item.label)}</td><td>¥${esc(item.limit_amount)}</td><td>¥${esc(item.reserved_amount)}</td><td>¥${esc(item.committed_amount)}</td><td>¥${esc(item.available_amount)}</td><td>¥${esc(item.incremental_amount)}</td><td class="${item.passed ? '' : 'err'}">¥${esc(item.projected_available)} · ${item.passed ? '准入通过' : '余额不足'}</td></tr>`).join('');
+    const issues = (br.issues || []).map(i => `<li class="err">${esc(i)}</li>`).join('');
+    return `<section class="report-section ob-report">
+      <div class="report-section-head"><h3 class="title-sm">预算准入核对（与合同额度独立核算）</h3><span class="note">预算台账 v${esc(br.version)} · ${br.passed ? '准入通过' : '准入未通过'}</span></div>
+      <p class="note">${esc(br.independent_note || '预算额度与合同额度独立核算，不能相互替代。')}</p>
+      ${rows ? `<div class="source-data"><table class="table ob-table"><thead><tr><th>预算维度与期间</th><th>预算总额</th><th>预占</th><th>已承诺</th><th>可用余额</th><th>本次新增占用</th><th>计入后预计余额</th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}
+      ${issues ? `<ul class="report-list">${issues}</ul>` : ''}
+    </section>`;
+  })();
   const isSavedView = target !== $('result');
   const savedText = isSavedView ? '历史归档报告' : (audit.report_id ? '已保存至最近审核' : '访客审核不保存历史报告');
   const backLink = isSavedView ? '' : '<a class="btn btn--secondary" href="#cards" data-back-to-edit>返回修改</a>';
@@ -1429,6 +2046,9 @@ function renderResult(audit, target = $('result')) {
           <div class="report-section-head"><h3 class="title-sm">检查范围</h3><span class="note">未检查 ≠ 正常</span></div>
           ${coverageHtml}
         </section>
+        ${audit.payee_review ? `<section class="report-section"><div class="report-section-head"><h3 class="title-sm">收款账户核对</h3><span class="note">备案记录版本 ${esc(audit.payee_review.version)}</span></div><p>${esc(audit.payee_review.reason)}</p></section>` : ''}
+        ${obligationHtml}
+        ${budgetHtml}
         ${ledgerHtml}
         ${evidenceBlock}
         ${sources ? `<section class="report-section"><div class="report-section-head"><h3 class="title-sm">字段来源与修改记录</h3><span class="note">五份单据</span></div><div class="source-list">${sources}</div><p class="note wb-scroll-hint">字段来源表格较宽，可左右滑动查看。</p></section>` : ''}
@@ -1515,6 +2135,22 @@ $('sample').onclick = async () => {
     }
     $('terms').value = '验收后全额';
     $('demoOptions').hidden = false;
+    window.PayeeUI?.enable(false);
+    window.ObligationUI?.enable(false);
+    window.BudgetUI?.enable(false);
+    window.CalendarUI?.enable(false);
+    window.ReconciliationUI?.enable(false);
+    window.ReceivablesUI?.enable(false);
+    window.CashflowUI?.enable(false);
+    window.MetricsUI?.enable(false);
+    window.SchedulingUI?.enable(false);
+    window.ClosingUI?.enable(false);
+    window.ExtensionsUI?.enable(false);
+    window.TeamUI?.clear();
+    window.ApprovalUI?.clear();
+    window.FinanceUI?.clear();
+    window.TreasuryUI?.clear();
+    window.AssistantUI?.clear();
     $('book').hidden = true;
     $('batchCard').hidden = true;
     uploads.forEach(el => el.hidden = true);
@@ -1709,6 +2345,31 @@ if (location.hash === '#report') {
 }
 </script>
 <script src="/ledger.js"></script>
+<script src="/payees.js"></script>
+<script src="/obligations.js"></script>
+<script src="/budgets.js"></script>
+<script src="/calendar.js"></script>
+<script src="/reconciliation.js"></script>
+<script src="/receivables.js"></script>
+<script src="/cashflow.js"></script>
+<script src="/metrics.js"></script>
+<script src="/scheduling.js"></script>
+<script src="/closing.js"></script>
+<script src="/extensions.js"></script>
+<script src="/team.js"></script>
+<script src="/scopes.js"></script>
+<script src="/approvals.js"></script>
+<script src="/finance.js"></script>
+<script src="/treasury.js"></script>
+<script src="/assistant.js"></script>
+<script src="/intake.js"></script>
+<script src="/operations.js"></script>
+<script src="/gl_reports.js"></script>
+<script src="/accounting.js"></script>
+<script src="/evidence.js"></script>
+<script src="/planning.js"></script>
+<script src="/delivery.js"></script>
+<script src="/desk.js"></script>
 <script src="/workspace.js"></script>
 <script src="/investigation.js"></script>
 </body>

@@ -5,7 +5,7 @@ import logging
 import secrets
 import threading
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from . import ingest_api
 from .workspace import DRAFT_TTL, Workspace, WorkspaceError
@@ -29,13 +29,16 @@ def require_company(space):
         raise WorkspaceError("请先登录企业账户", 403)
 
 
-def maintain(q, now):
-    q("DELETE FROM sg_ocr_jobs WHERE expires<=?", (now,))
+def maintain(q, now, owner=None):
+    # The worker may sweep all queues. A user submission only touches its own company.
+    where = " AND owner=?" if owner is not None else ""
+    params = (now, owner) if owner is not None else (now,)
+    q("DELETE FROM sg_ocr_jobs WHERE expires<=?" + where, params)
     q("UPDATE sg_ocr_jobs SET state='queued' WHERE state='running' AND lease<=? AND charged=0 "
-      "AND attempts<2", (now,))
+      "AND attempts<2" + where, params)
     q("UPDATE sg_ocr_jobs SET state='failed',message='任务中断，请核实后重试或手工录入',"
       "payload=CASE WHEN attempts>=2 THEN NULL ELSE payload END "
-      "WHERE state='running' AND lease<=?", (now,))
+      "WHERE state='running' AND lease<=?" + where, params)
 
 
 def submit(space, body):
@@ -45,13 +48,16 @@ def submit(space, body):
     content = ingest_api._decode(body.content_b64)
     if not content or len(content) > 15 * 1024**2 or not 0 < len(body.filename) <= 255:
         raise WorkspaceError("请上传非空且不超过 15 MB 的文件，并检查文件名")
+    from ..sensitive import private_text
+    if private_text(body.filename):
+        raise WorkspaceError("请移除文件名中的敏感信息",400)
     kind = body.doc_type.value
     digest = hashlib.sha256(kind.encode() + b":" + content).hexdigest()
     now = int(time.time())
     with space.db.transaction() as q:
         if space.db.url:
             q("SELECT id FROM sg_accounts WHERE id=? FOR UPDATE", (space.owner,))
-        maintain(q, now)
+        maintain(q, now, space.owner)
         row = q("SELECT id FROM sg_ocr_jobs WHERE owner=? AND fingerprint=?",
                 (space.owner, digest)).fetchone()
         if row:
@@ -110,13 +116,19 @@ def retry(space, key):
 class JobSpace(Workspace):
     key: str = ""
     attempt: int = 0
+    _staged: list = field(default_factory=list, init=False, repr=False, compare=False)
+
+    def save_drafts(self, drafts):
+        # The recognizer can finish after takeover. Keep drafts private until the
+        # attempt has won publication in the same transaction as its result.
+        self._staged.extend(drafts)
 
     def reserve(self, pages):
-        # 任务扣额标记与每日用量一起提交。重试复用同一份预留。
         with self.db.transaction() as q:
-            row = q("UPDATE sg_ocr_jobs SET lease=? WHERE id=? AND state='running' AND attempts=? "
-                    "AND expires>? RETURNING charged",
-                    (int(time.time()) + LEASE, self.key, self.attempt, int(time.time()))).fetchone()
+            now = int(time.time())
+            row = q("UPDATE sg_ocr_jobs SET lease=? WHERE id=? AND owner=? AND state='running' AND attempts=? "
+                    "AND expires>? AND lease>? RETURNING charged",
+                    (now + LEASE, self.key, self.owner, self.attempt, now, now)).fetchone()
             if not row:
                 raise WorkspaceError("任务已失效")
             if not row[0]:
@@ -145,16 +157,21 @@ def process_one(db):
         output = json.dumps(data, ensure_ascii=False)
     except WorkspaceError as exc:
         can_retry = exc.status == 502 and not previous
-        message = "外部识别未完成" if can_retry else str(exc)
+        message = ("本日识别额度不足，请手工录入" if exc.status == 429 else
+                   "外部识别未完成" if can_retry else "任务未完成，请核实后手工录入")
     except ingest_api.IngestError:
         message = "文件无法解析，请检查格式或手工录入"
     except Exception:
         message = "处理失败，请手工录入"
         logging.warning("OCR job processing failed")
     with db.transaction() as q:
-        q("UPDATE sg_ocr_jobs SET state=?,message=?,payload=?,result=? "
-          "WHERE id=? AND state='running' AND attempts=?",
-          ("done" if output else "failed", message, payload if can_retry else None, output, key, previous + 1))
+        now = int(time.time())
+        published = q("UPDATE sg_ocr_jobs SET state=?,message=?,payload=?,result=? "
+                      "WHERE id=? AND owner=? AND state='running' AND attempts=? AND expires>? AND lease>?",
+                      ("done" if output else "failed", message, payload if can_retry else None,
+                       output, key, owner, previous + 1, now, now))
+        if published.rowcount and output and space._staged:
+            space._save_drafts_in(q, space._staged, now)
     return True
 
 
@@ -174,3 +191,20 @@ class Worker:
             except Exception:
                 logging.warning("OCR queue unavailable, retrying later")
             self.wake.wait(15)
+
+
+def retention(space):
+    """Preview only. No client-supplied owner, cutoff or execution flag."""
+    from . import scopes, team
+    if space.role not in ("admin", "solo"):
+        raise WorkspaceError("仅管理员可预演",403)
+    with space.db.transaction() as q:
+        team.current(q,space)
+        scopes.current(q,space,"retention_preview")
+        return dict(dry_run=True, expired=_expired(q,space.owner,int(time.time())),
+                    ocr_ttl_seconds=TTL, draft_ttl_seconds=DRAFT_TTL, export_cached=False)
+
+
+def _expired(q, owner, now):
+    return {table:q(f"SELECT COUNT(*) FROM {table} WHERE owner=? AND expires<=?",(owner,now)).fetchone()[0]
+            for table in ("sg_drafts","sg_ocr_jobs")}

@@ -1,0 +1,18 @@
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const root=path.resolve(__dirname,'../app/static');
+const {findChecks,encoded}=require(path.join(root,'inspection.js'));
+const js=fs.readFileSync(path.join(root,'inspection.js'),'utf8');
+const html=fs.readFileSync(path.join(root,'studio.html'),'utf8');
+for(const [,id] of js.matchAll(/\$\('([^']+)'\)/g)) assert.ok(html.includes('id="'+id+'"'),id);
+assert.ok(!/innerHTML|insertAdjacentHTML|localStorage|sessionStorage|eval\(|parseFloat/.test(js));
+const bytes=Buffer.alloc(65539);
+for(let i=0;i<bytes.length;i++) bytes[i]=i%256;
+assert.equal(encoded(bytes),bytes.toString('base64'));
+const entry={ref:'A-0001',key:'split',title:'疑似拆单',party:'青山',contract:'HT-01',invoice:'FP-1',state:'待补件'};
+const items=[entry,{...entry,invoice:'FP-2',state:'已核对',key:'large'}];
+assert.deepEqual(findChecks(items,'split','待补件',' ht-01 '),[entry]);
+assert.deepEqual(findChecks(items,'','已核对','fp-1'),[]);
+assert.equal(findChecks(items,'','','青山').length,2);
+assert.equal(findChecks(items,'','','fp-2').length,1);
+assert.equal(fs.readFileSync(path.join(root,'payment-sample.xlsx')).readUInt16LE(0),0x4b50);
+console.log('inspection UI checks passed');

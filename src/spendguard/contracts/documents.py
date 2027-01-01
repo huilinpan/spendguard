@@ -94,8 +94,11 @@ class LineItem(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     line_no: int = Field(ge=1)
+    line_id: str | None = Field(default=None, min_length=1, max_length=64)
+    po_line_id: str | None = Field(default=None, min_length=1, max_length=64)
     description: str = ""
     sku: str | None = None
+    unit: str | None = Field(default=None, min_length=1, max_length=32)
     quantity: Qty = Field(gt=0)
     unit_price: Money
     tax_rate: Rate | None = None
@@ -106,7 +109,7 @@ class LineItem(BaseModel):
 
 
 class PaymentTerm(BaseModel):
-    """付款条件：比例 + 触发事件 + 触发后天数。"""
+    """付款条件：比例、计划额、上限、触发事件、月度锚点与触发后天数。"""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -114,11 +117,36 @@ class PaymentTerm(BaseModel):
     ratio: Ratio
     trigger: PaymentTrigger
     days_after_trigger: int = Field(default=0, ge=0, le=3650)
+    planned_amount: Money | None = Field(
+        default=None,
+        description="明确计划付款金额（与 cap_amount 上限分别表达）",
+    )
     cap_amount: Money | None = None
+    per_period_cap: Money | None = Field(
+        default=None,
+        description="按月履约时单期支付上限（与计划金额独立）",
+    )
     anchor_date: date | None = Field(
         default=None,
-        description="FIXED_DATE / MONTHLY 类条款的锚点日期（如租赁期满日）；无锚点则无法计入应付",
+        description="FIXED_DATE / MONTHLY 类条款的锚点日期（如首期基准日或租赁期满日）；无锚点则无法计入应付",
     )
+    monthly_start: date | None = Field(default=None, description="月度履约起始锚点")
+    monthly_end: date | None = Field(default=None, description="月度履约截止锚点")
+    installment_count: int | None = Field(default=None, ge=1, le=600, description="分期期数")
+    tail_allocation: Literal["last", "first"] = "last"
+
+    @model_validator(mode="after")
+    def _check_term(self) -> "PaymentTerm":
+        monies = [m for m in (self.planned_amount, self.cap_amount, self.per_period_cap) if m is not None]
+        for m in monies:
+            if m.amount <= 0:
+                raise ValueError(f"付款条件第 {self.seq} 项金额或上限须为正数")
+        if len({m.currency for m in monies}) > 1:
+            raise ValueError(f"付款条件第 {self.seq} 项计划金额与上限币种不一致")
+        start = self.monthly_start or self.anchor_date
+        if start is not None and self.monthly_end is not None and self.monthly_end < start:
+            raise ValueError(f"付款条件第 {self.seq} 项月度截止日期早于起始锚点")
+        return self
 
 
 class PayeeAccount(BaseModel):
@@ -146,23 +174,40 @@ class ReceiptLine(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     line_no: int = Field(ge=1)
+    line_id: str | None = Field(default=None, min_length=1, max_length=64)
+    po_line_id: str | None = Field(default=None, min_length=1, max_length=64)
+    description: str = ""
     sku: str | None = None
+    unit: str | None = Field(default=None, min_length=1, max_length=32)
     qty_ordered: Qty = Field(ge=0)
     qty_received: Qty = Field(ge=0)
     qty_rejected: Qty = Field(default=Decimal("0"), ge=0)
+    qty_returned: Qty = Field(default=Decimal("0"), ge=0)
     note: str = ""
 
     @property
     def qty_accepted(self) -> Decimal:
-        return self.qty_received - self.qty_rejected
+        return self.qty_received - self.qty_rejected - self.qty_returned
 
     @model_validator(mode="after")
     def _rejected_not_exceed_received(self) -> "ReceiptLine":
-        if self.qty_rejected > self.qty_received:
+        if self.qty_rejected + self.qty_returned > self.qty_received:
             raise ValueError(
-                f"第 {self.line_no} 行拒收数量 {self.qty_rejected} 大于实收 {self.qty_received}"
+                f"第 {self.line_no} 行拒收与退货合计 {self.qty_rejected + self.qty_returned} 大于实收 {self.qty_received}"
             )
         return self
+
+
+class PriorFulfillment(BaseModel):
+    """历史已消耗的收货行记录，防止分批履约时同一收货行被重复结算。"""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    receipt_line_key: str = Field(min_length=1, max_length=128)
+    po_line_key: str | None = Field(default=None, min_length=1, max_length=128)
+    quantity: Qty = Field(gt=0)
+    request_no: str = Field(default="", max_length=64)
+    invoice_no: str = Field(default="", max_length=64)
 
 
 # ---------------------------------------------------------------- 单据基类
@@ -344,16 +389,35 @@ class DocumentSet(BaseModel):
     goods_receipt: GoodsReceipt | None = Field(
         default=None, description="服务类合同可能没有收货单；缺失本身由 match/ 判为 missing_acceptance"
     )
+    goods_receipts: tuple[GoodsReceipt, ...] = Field(
+        default=(), description="分批验收时的多张收货单；与 goods_receipt 兼容并存"
+    )
+    prior_fulfillments: tuple[PriorFulfillment, ...] = Field(
+        default=(), description="历史已消耗的收货行，避免同一收货行被重复消耗"
+    )
+    allow_partial_fulfillment: bool = Field(
+        default=False, description="是否按分批履约口径核对本批收货与开票"
+    )
     invoice: Invoice
     payment_request: PaymentRequest
+
+    def all_goods_receipts(self) -> tuple[GoodsReceipt, ...]:
+        if self.goods_receipt is not None and self.goods_receipts:
+            return (self.goods_receipt, *self.goods_receipts)
+        if self.goods_receipt is not None:
+            return (self.goods_receipt,)
+        return self.goods_receipts
 
     @model_validator(mode="after")
     def _check_refs(self) -> "DocumentSet":
         po = self.purchase_order
         if po.contract_no is not None and po.contract_no != self.contract.contract_no:
             raise ValueError(f"订单关联合同 {po.contract_no} ≠ {self.contract.contract_no}")
-        if self.goods_receipt is not None and self.goods_receipt.po_no != po.po_no:
-            raise ValueError("收货单关联订单号与订单不一致")
+        for gr in self.all_goods_receipts():
+            if gr.po_no != po.po_no:
+                raise ValueError("收货单关联订单号与订单不一致")
+            if gr.contract_no is not None and gr.contract_no != self.contract.contract_no:
+                raise ValueError("收货单关联合同号与合同不一致")
         inv = self.invoice
         if inv.po_no is not None and inv.po_no != po.po_no:
             raise ValueError("发票关联订单号与订单不一致")
@@ -371,6 +435,7 @@ class DocumentSet(BaseModel):
 
     def documents(self) -> tuple[DocBase, ...]:
         docs: tuple[DocBase, ...] = (self.contract, self.purchase_order, self.invoice, self.payment_request)
-        if self.goods_receipt is not None:
-            docs = (*docs, self.goods_receipt)
+        receipts = self.all_goods_receipts()
+        if receipts:
+            docs = (*docs, *receipts)
         return docs

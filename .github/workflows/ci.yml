@@ -9,18 +9,7 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_DB: sg_ci
-          POSTGRES_PASSWORD: ci-ephemeral
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres -d sg_ci"
-          --health-interval 5s --health-timeout 5s --health-retries 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
@@ -34,20 +23,5 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt pytest
 
-      - name: Unit tests and upload regression
-        env:
-          SG_TEST_DATABASE_URL: postgresql://postgres:ci-ephemeral@127.0.0.1:5432/sg_ci
-        run: python -m pytest
-
-      - name: Showcase UI regression
-        run: |
-          node tests/showcase_home.cjs
-          node tests/showcase_batch.cjs
-          node tests/showcase_report.cjs
-          node tests/showcase_dashboard.cjs
-
-      - name: Red-team regression (6 must stay fixed)
-        run: python scripts/redteam_probe.py --strict
-
-      - name: Eval datasets are frozen (sha256 unchanged)
-        run: python -m pytest tests/test_w3_dataset.py -q
+      - name: Isolated PostgreSQL, pytest, all showcase scripts and offline evaluations
+        run: python scripts/offline_gate.py --mode ci --pg-bin "$(pg_config --bindir)"

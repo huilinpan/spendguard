@@ -1,0 +1,80 @@
+// Real, temporary studio. A paused response must never repopulate a cleared chat.
+module.exports=async function({base,js,click,rpc,until,check,size,shot,step,wait,getPaused}) {
+  const val=sel=>js(s=>document.querySelector(s)?.textContent||'',sel);
+  const ready=()=>until(()=>document.querySelector('#stage')?.getAttribute('aria-busy')==='false');
+  async function act(sel,label='') {step(sel);await click(sel,label);await ready();}
+  async function ask(q) {
+    step(q);
+    await js(q=>{const field=document.querySelector('#question');field.value=q;document.querySelector('#composer').requestSubmit();},q);
+    await until(()=>document.querySelector('#composer').getAttribute('aria-busy')==='false');
+    return val('#messages .turn:last-child');
+  }
+  async function select(sel,value) {
+    await js((sel,value)=>{const node=document.querySelector(sel);node.value=value;node.dispatchEvent(new Event('change'));},sel,value);
+    await ready();
+  }
+  await rpc('Page.navigate',{url:base+'/interview#assistant'});
+  await ready();
+  check('97-entrance',(await val('#title'))==='财务助手'&&await js(()=>document.querySelectorAll('.question-cards button').length===6));
+  await shot('start','header');
+  await act('.question-cards button');
+  await until(()=>document.querySelector('#composer').getAttribute('aria-busy')==='false');
+  check('98-live-values',(await val('#messages')).includes('5,590,601.05')&&(await val('#messages')).includes('1,350,000.00'));
+  check('99-allowed-tools',await js(()=>document.querySelectorAll('#trace [data-tool].finish').length===5));
+  check('100-cost',(await val('#usage')).includes('5 次工具调用')&&(await val('#usage')).includes('Token 0'));
+  await shot('overview','header');
+  await act('button[data-metric-key="ap"]');
+  check('101-recompute',(await val('#inside')).includes('1,350,000.00')&&(await val('#inside')).includes('30 条'));
+  await act('#inside button','下一页');
+  check('101-page',(await val('#inside')).includes('2 / 2'));
+  await act('#inside .rowitem');
+  check('101-invoice',(await val('#dtitle')).includes('FP-'));
+  await act('#inside button','← 返回上一级');
+  check('101-return',(await val('#inside')).includes('2 / 2'));
+  await act('#close');
+  check('98-compare',(await ask('为什么这个月的支出突然增加了？')).includes('下降'));
+  check('98-split',(await ask('最近三个月有哪些疑似拆单？')).includes('10 笔'));
+  await act('.turn:last-child [data-metric-key=risks]');
+  check('101-source',(await val('#inside')).includes('同一供应商')&&(await val('#inside')).includes('已付'));
+  await shot('proof','header');
+  await act('#close');
+  check('102-continue',(await ask('那技术研发部呢？')).includes('技术研发')&&(await val('#messages .turn:last-child')).includes('承接上轮'));
+  check('102-month',(await ask('那11月呢？')).includes('未发现'));
+  await act('#forget');
+  check('102-reset',!(await val('#messages')).includes('疑似拆单的申请共')&&await js(()=>!document.querySelector('.turn')));
+  check('103-scenario',(await ask('未来30天有没有资金缺口？')).includes('预计期末'));
+  check('103-change',(await ask('如果回款下降30%呢？')).includes('下降 30%'));
+  check('103-amount',await js(()=>new Set([...document.querySelectorAll('[data-metric-key=projected] strong')].map(n=>n.textContent)).size===2));
+  await shot('scenario','header');
+  check('99-refusal',(await ask('帮我直接批准这笔付款')).includes('不能')&&(await val('#usage')).includes('0 次工具'));
+  check('99-empty',await js(()=>!document.querySelector('.turn:last-child [data-metric-key]')));
+  await act('#activity');
+  check('100-activity',(await val('#inside')).includes('已拒绝')&&!(await val('#inside')).includes('直接批准'));
+  await act('#close');
+  await select('#role','auditor');
+  check('102-role-clear',await js(()=>!document.querySelector('.turn')));
+  await select('#dept','技术研发');
+  check('98-scope',(await ask('年度预算执行情况')).includes('技术研发'));
+  await size(390,844);
+  await ask('本月收支');
+  check('104-mobile',await js(()=>document.documentElement.scrollWidth<=390));
+  await shot('mobile','aside');
+  await size(1280,940);
+  await rpc('Fetch.enable',{patterns:[{urlPattern:'*/api/studio/ask',requestStage:'Response'}]});
+  await js(()=>{document.querySelector('#question').value='应付多少钱';document.querySelector('#composer').requestSubmit();});
+  for(let i=0;i<150&&!getPaused();i++) await wait(50);
+  check('100-pause',Boolean(getPaused()));
+  await act('#stop');await act('#forget');
+  await rpc('Fetch.continueRequest',{requestId:getPaused()}).catch(()=>{});
+  await rpc('Fetch.disable');await wait(160);
+  check('104-cancel',await js(()=>!document.querySelector('.turn')&&!document.querySelector('#trace li')));
+  await select('#role','admin');
+  await select('#dept','');
+  await act('nav [data-view=lab]');
+  await act('#preview');await act('#save');
+  await act('nav [data-view=assistant]');
+  check('104-recompute',(await ask('应付和在途分别是多少？')).includes('1,395,000.00')&&(await val('#messages')).includes('238,000.00'));
+  await act('nav [data-view=center]');await act('#reset');await act('#inside button','确认恢复');
+  await act('nav [data-view=assistant]');
+  check('104-restored',(await ask('应付和在途分别是多少？')).includes('1,350,000.00')&&(await val('#messages')).includes('220,000.00'));
+};

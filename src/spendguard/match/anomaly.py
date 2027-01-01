@@ -19,7 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from ..contracts.enums import ClauseKind, Disposition, Severity
 
-MATRIX_VERSION = "2026.12.6"
+MATRIX_VERSION = "2026.12.27"
 
 
 class AnomalyCode(str, Enum):
@@ -276,7 +276,7 @@ ANOMALY_SPECS: dict[AnomalyCode, AnomalySpec] = {
     ),
     AnomalyCode.SPLIT_PAYMENT: AnomalySpec(
         code=AnomalyCode.SPLIT_PAYMENT,
-        title="拆分付款规避审批",
+        title="疑似拆分付款",
         priority=14,
         default_severity=Severity.BLOCK,
         disposition=Disposition.MANUAL,
@@ -284,27 +284,41 @@ ANOMALY_SPECS: dict[AnomalyCode, AnomalySpec] = {
         clause_kind=None,
         depends_on=(
             "payment_request.requested_amount",
+            "payment_request.request_no",
+            "contract.contract_no",
+            "contract.total_amount.currency",
+            "as_of",
+            "history.available",
+            "history.records[].contract_no",
+            "history.records[].request_no",
+            "history.records[].invoice_no",
+            "history.records[].paid_on",
+            "history.records[].status",
             "history.records[].amount",
             "history.records[].supplier",
             "contract.supplier",
         ),
-        rule="同一供应商在 30 天窗口内，历史已付 + 本次申请达到审批线（2,000），"
-        "但每一笔单独看都低于审批线时，视为拆分规避。本次申请本身已超审批线的不判。",
+        rule="同一供应商跨合同检查，默认从审核日前第 30 天到审核日，含两端。按合同号和申请号归并，"
+        "已付优先，排除本合同本次申请。各笔均为同币种正数且低于审批线（企业示例默认 2,000 元），"
+        "历史已付、在途和本次合计达到或超过审批线时暂缓并人工复核。本笔已达线则不适用。"
+        "缺申请号的金额单列，仅在可能达线时提示复核。冲突记录不计入。",
         thresholds={"approval_line": "2000", "window_days": "30"},
         false_positive_risk="月结/订阅类正常分期；同一供应商不同合同的独立小额采购；账本缺供应商字段时无法聚合",
-        example="历史已付 1,999 + 本次 1,999 = 3,998 ≥ 2,000 → BLOCK",
+        example="历史已付 0 + 在途 1,200 + 本次 900 = 2,100 ≥ 2,000 → 暂缓，核对审批依据",
     ),
     AnomalyCode.PAYEE_MISMATCH: AnomalySpec(
         code=AnomalyCode.PAYEE_MISMATCH,
-        title="收款账户与合同不符",
+        title="收款账户与授权核对",
         priority=15,
         default_severity=Severity.BLOCK,
         disposition=Disposition.MANUAL,
         remediable=False,
         clause_kind=ClauseKind.PAYMENT,
-        depends_on=("contract.payee_account", "payment_request.payee_account"),
-        rule="付款申请的收款账号与户名必须与合同约定一致（账号精确、户名归一化后比对）；"
-        "任一侧缺失时不判定（属数据不完整，另由软校验处理）。",
+        depends_on=("contract.payee_account", "payment_request.payee_account", "contract.contract_no",
+                    "contract.supplier", "as_of", "payees.records"),
+        rule="账号精确、户名归一化比对。启用备案核对时，申请必须匹配审核日有效备案。"
+        "若合同与申请不同，只有明确关联本合同、原备案及新账户的已审批变更可解释差异。"
+        "明确不符暂缓付款，缺资料单列并转人工。未启用备案的旧接口沿用合同与申请比对。",
         thresholds={},
         false_positive_risk="合同期内供应商正常变更账户并已备案；集团统一收付由母公司代收；账户升级换号",
         example="合同账户尾号 0001，付款申请尾号 0002 → BLOCK",

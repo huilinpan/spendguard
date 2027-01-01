@@ -67,9 +67,14 @@ def _shell(path: str) -> tuple[str, str]:
     return nav, footer
 
 
-def render_page(path: str, *, preview=False) -> bytes:
-    filename, _ = PAGES[path]
+def render_page(path: str, *, preview=False, local_tools=False) -> bytes:
+    # The standalone reader is a local tool, separate from the public navigation.
+    filename = "contract-review.html" if local_tools and path == "/contract-review" else PAGES[path][0]
     html = (STATIC / filename).read_text(encoding="utf-8")
+    if "<!--LOCAL_REVIEW-->" in html:
+        before, rest = html.split("<!--LOCAL_REVIEW-->", 1)
+        link, after = rest.split("<!--/LOCAL_REVIEW-->", 1)
+        html = before + (link if local_tools else "") + after
     nav, footer = _shell(path)
     if path == "/evaluation":
         data = Path(__file__).with_name("assessment.json").read_text("utf8")

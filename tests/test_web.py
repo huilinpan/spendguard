@@ -23,7 +23,8 @@ def fetch(base, path, body=None, **headers):
 def test_openapi_and_pages(live_app):
     _, base = live_app
     for path in ["/", "/index.html", "/ingest", "/ingest.html", "/installment", "/evidence",
-                 "/ledger.js", "/workspace.js", "/coverage.js", "/site.css", "/docs"]:
+                 "/ledger.js", "/workspace.js", "/desk.js", "/intake.js", "/team.js", "/scopes.js", "/approvals.js", "/finance.js", "/treasury.js", "/assistant.js", "/coverage.js", "/metrics.js", "/scheduling.js", "/closing.js", "/extensions.js",
+                 "/site.css", "/docs"]:
         status, headers, data = fetch(base, path)
         assert status == 200 and data
         assert headers["Cache-Control"] == "no-store"
@@ -35,7 +36,154 @@ def test_openapi_and_pages(live_app):
     paths = spec["paths"]
     assert set(paths["/api/ingest/jobs"]) == {"get", "post"}
     assert set(paths["/api/ledger"]) == {"get", "post"}
-    assert len(paths) == 22 and all(path.startswith("/api/") for path in paths)
+    assert set(paths["/api/payees"]) == {"get", "post"}
+    assert set(paths["/api/payees/decision"]) == {"post"}
+    assert set(paths["/api/obligations"]) == {"get"}
+    assert set(paths["/api/obligations/extract"]) == {"post"}
+    assert set(paths["/api/obligations/confirm"]) == {"post"}
+    assert set(paths["/api/budgets"]) == {"get", "post"}
+    assert set(paths["/api/budgets/reserve"]) == {"post"}
+    assert set(paths["/api/budgets/commit"]) == {"post"}
+    assert set(paths["/api/budgets/release"]) == {"post"}
+    assert set(paths["/api/calendar"]) == {"get"}
+    assert set(paths["/api/open-items"]) == {"get"}
+    assert set(paths["/api/open-items/import"]) == {"post"}
+    assert set(paths["/api/bank-entries"]) == {"get"}
+    assert set(paths["/api/bank-entries/import"]) == {"post"}
+    assert set(paths["/api/reconciliation/candidates"]) == {"get"}
+    assert set(paths["/api/reconciliation/decide"]) == {"post"}
+    assert set(paths["/api/reconciliation/allocations"]) == {"get", "post"}
+    assert set(paths["/api/reconciliation/allocations/reverse"]) == {"post"}
+    assert set(paths["/api/receivables/aging"]) == {"get"}
+    assert set(paths["/api/receivables/promises"]) == {"post"}
+    assert set(paths["/api/receivables/disputes"]) == {"post"}
+    assert set(paths["/api/receivables/drafts"]) == {"post"}
+    assert set(paths["/api/cashflow/opening-balance"]) == {"post"}
+    assert set(paths["/api/cashflow/events"]) == {"get", "post"}
+    assert set(paths["/api/cashflow/forecast"]) == {"get"}
+    assert set(paths["/api/metrics/catalog"]) == {"get"}
+    assert set(paths["/api/metrics/query"]) == {"get"}
+    assert set(paths["/api/assistant/ask"]) == {"post"}
+    assert set(paths["/api/scheduling/simulate"]) == {"post"}
+    assert set(paths["/api/policy/candidates"]) == {"get", "post"}
+    assert set(paths["/api/policy/signoff"]) == {"post"}
+    assert set(paths["/api/close/month-end"]) == {"get"}
+    assert set(paths["/api/ingest/split-pages"]) == {"post"}
+    assert set(paths["/api/budgets/variance"]) == {"get"}
+    assert set(paths["/api/analytics/price-clues"]) == {"post"}
+    collaboration = {"/api/team": "get", "/api/team/audit": "get",
+                     "/api/team/join": "post", "/api/team/invite": "post",
+                     "/api/team/change": "post", "/api/team/leave": "post",
+                     "/api/history/check": "get", "/api/history/export": "get",
+                     "/api/approvals": "get", "/api/approvals/policy": "post",
+                     "/api/approvals/submit": "post", "/api/approvals/decision": "post",
+                     "/api/approvals/withdraw": "post", "/api/open-items/preview": "post",
+                     "/api/bank-entries/preview": "post",
+                     "/api/payables": "get", "/api/invoices": "get", "/api/invoices/record": "post",
+                     "/api/expenses": "get", "/api/expenses/submit": "post", "/api/expenses/withdraw": "post",
+                     "/api/expenses/decision": "post", "/api/expenses/register": "post",
+                     "/api/supplier-risk": "get", "/api/supplier-risk/disputes": "post",
+                     "/api/supplier-risk/follow": "post",
+                     "/api/treasury/accounts": "get", "/api/treasury/balances": "get",
+                     "/api/treasury/transfers": "get", "/api/treasury/forecast": "get",
+                     "/api/treasury/transfers/reverse": "post",
+                     "/api/fx/rates": "get", "/api/fx/convert": "post",
+                     "/api/fx/conversions": "get", "/api/fx/summary": "get",
+                     "/api/cockpit/overview": "get",
+                     "/api/close/workpapers": "get",
+                     "/api/close/workpapers/compare": "get",
+                     "/api/close/workpapers/export": "get",
+                     "/api/policies/docs": "get",
+                     "/api/policies/search": "get",
+                     "/api/assistant/executive-qa": "post",
+                     "/api/assistant/briefings": "get",
+                     "/api/alerts": "get",
+                     "/api/alerts/scan": "post",
+                     "/api/alerts/action": "post",
+                     "/api/treasury/plans/compare": "post",
+                     "/api/treasury/plans/confirmations": "get",
+                     "/api/treasury/plans/confirm": "post",
+                     "/api/collab-review": "get",
+                     "/api/collab-review/run": "post",
+                     "/api/collab-review/takeover": "post",
+                     "/api/collab-review/late-result": "post"}
+    collaboration.update({
+        "/api/ingest/intake/preview":"post", "/api/ingest/intake/stage":"post", "/api/ingest/intake/page":"get",
+        "/api/team/scope":"get", "/api/team/scope/preview":"post", "/api/team/scope/activate":"post",
+        "/api/team/retention":"get", "/api/expenses/detail":"get", "/api/expenses/summary":"get",
+        "/api/expenses/export":"get", "/api/expenses/assistant":"post", "/api/expenses/batch":"post",
+        "/api/payment-settlements": "get", "/api/payment-settlements/reverse": "post",
+        "/api/receivables/sources": "post", "/api/receivables/statement": "get",
+        "/api/budgets/actualize": "post", "/api/budgets/refund": "post",
+        "/api/budgets/reattribute": "post", "/api/budgets/tiers": "get",
+        "/api/close/cross-check": "get", "/api/close/discrepancies": "post",
+        "/api/close/prepare": "post", "/api/close/formal": "post",
+        "/api/accounting/ledgers": "get", "/api/accounting/ledgers/toggle": "post",
+        "/api/accounting/accounts": "post", "/api/accounting/periods": "post",
+        "/api/accounting/periods/status": "post", "/api/accounting/grants": "post",
+        "/api/accounting/openings/preview": "post", "/api/accounting/openings/submit": "post",
+        "/api/accounting/openings/confirm": "post", "/api/accounting/trial-balance": "get",
+        "/api/accounting/vouchers": "get", "/api/accounting/vouchers/draft": "post",
+        "/api/accounting/vouchers/review": "post", "/api/accounting/vouchers/post": "post",
+        "/api/accounting/vouchers/reverse": "post", "/api/accounting/ledger-replay": "get",
+        "/api/accounting/mappings": "get", "/api/accounting/mappings/rules": "post",
+        "/api/accounting/mappings/generate": "post", "/api/accounting/mappings/source-revision": "post",
+        "/api/accounting/reconcile": "get", "/api/accounting/period-close": "get",
+        "/api/accounting/period-close/precheck": "post", "/api/accounting/period-close/submit": "post",
+        "/api/accounting/period-close/lock": "post", "/api/accounting/period-close/reopen": "post",
+        "/api/accounting/statements": "get", "/api/accounting/statements/archive": "post",
+        "/api/budgets/rolling": "get", "/api/budgets/revisions": "post",
+        "/api/budgets/revisions/decide": "post",
+        "/api/fx/exposures": "get", "/api/fx/exposures/settle": "post",
+        "/api/cashflow/weekly-forecasts": "get", "/api/cashflow/weekly-forecasts/backtest": "post",
+        "/api/treasury/plans/benchmark": "post", "/api/treasury/plans/verify-confirmation": "post",
+        "/api/assistant/tools": "get", "/api/assistant/verifiable-qa": "post",
+        "/api/assistant/qa-workpapers": "get", "/api/collab-review/recheck": "post",
+        "/api/policy/evaluate-candidate": "post", "/api/policy/rollback": "post",
+        "/api/policy/explain-historical": "get",
+        "/api/procurement/lines": "post", "/api/procurement/monthly": "post",
+        "/api/ops/runtime": "get", "/api/ops/recover-jobs": "post",
+        "/api/exchange/schema": "get", "/api/exchange/preflight": "post",
+        "/api/exchange/import": "post", "/api/exchange/export": "get",
+    })
+    for path, method in collaboration.items():
+        if path in (
+            "/api/treasury/accounts", "/api/treasury/transfers", "/api/fx/rates",
+            "/api/close/workpapers", "/api/policies/docs", "/api/assistant/briefings",
+            "/api/payment-settlements", "/api/accounting/ledgers",
+            "/api/fx/exposures", "/api/cashflow/weekly-forecasts",
+            "/api/assistant/qa-workpapers",
+        ):
+            assert set(paths[path]) == {"get", "post"}
+        else:
+            assert set(paths[path]) == {method}
+    original = set(paths) - set(collaboration) - {
+        "/api/payees", "/api/payees/decision",
+        "/api/obligations", "/api/obligations/extract", "/api/obligations/confirm",
+        "/api/budgets", "/api/budgets/reserve", "/api/budgets/commit", "/api/budgets/release",
+        "/api/calendar",
+        "/api/open-items", "/api/open-items/import",
+        "/api/bank-entries", "/api/bank-entries/import",
+        "/api/reconciliation/candidates", "/api/reconciliation/decide",
+        "/api/reconciliation/allocations", "/api/reconciliation/allocations/reverse",
+        "/api/receivables/aging", "/api/receivables/promises",
+        "/api/receivables/disputes", "/api/receivables/drafts",
+        "/api/cashflow/opening-balance", "/api/cashflow/events", "/api/cashflow/forecast",
+        "/api/metrics/catalog", "/api/metrics/query", "/api/assistant/ask",
+        "/api/scheduling/simulate", "/api/policy/candidates", "/api/policy/signoff",
+        "/api/close/month-end",
+        "/api/ingest/split-pages",
+        "/api/budgets/variance",
+        "/api/analytics/price-clues",
+    }
+    assert len(original) == 22 and all(path.startswith("/api/") for path in paths)
+    assert original == {"/api/" + name for name in (
+        "health", "stats", "cases", "cases/{case_id}", "cases/{case_id}/narrative", "workspace",
+        "ledger", "ledger/preview", "ledger/reserve/{report_id}", "reports/{report_id}",
+        "login", "register", "logout", "ingest/sample", "ingest/extract", "ingest/jobs",
+        "ingest/jobs/{key}", "ingest/jobs/{key}/retry", "ingest/session/{session_id}",
+        "ingest/confirm", "ingest/bundle", "ingest/audit",
+    )}
     upload = paths["/api/ingest/extract"]["post"]
     assert set(upload["responses"]) >= {"200", "400", "413", "429", "502"}
     assert "422" not in upload["responses"]

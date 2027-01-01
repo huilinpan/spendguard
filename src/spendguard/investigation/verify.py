@@ -12,6 +12,14 @@ import re
 from dataclasses import dataclass, field
 from typing import Iterable, Mapping, Sequence
 
+from ..contracts.obligations import (
+    ContractVersionDoc,
+    EvidenceRef,
+    PaymentObligation,
+    verify_evidence_against_pages,
+)
+from .citations import CitationError, fetch_clause
+from .source import ContractDocument
 from .types import Claim, ClaimKind, Evidence, EvidenceKind, GapKind
 
 # 主张类型 → 可接受的证据类型（至少命中一种）
@@ -180,4 +188,126 @@ def answer_for_gaps(gaps: tuple[GapKind, ...]) -> str:
     return "需要补充：" + "、".join(labels.get(gap, gap.value) for gap in gaps)
 
 
-__all__ = ["KIND_EVIDENCE", "VerifiedClaim", "VerifyResult", "answer_for_gaps", "verify_finish"]
+@dataclass(frozen=True)
+class ObligationEvidenceReport:
+    """合同义务证据核验报告：只接受在底本中逐字可复现且带真实页码的条款证据。"""
+
+    ok: bool
+    doc_version: str
+    verified_nodes: tuple[str, ...] = ()
+    missing_nodes: tuple[str, ...] = ()
+    invalid_nodes: tuple[tuple[str, str], ...] = ()
+    verified_doc: ContractVersionDoc | None = None
+
+
+def verify_obligation_evidence(
+    doc: ContractVersionDoc,
+    *,
+    pages: Mapping[int, str] | None = None,
+    document: ContractDocument | None = None,
+) -> ObligationEvidenceReport:
+    """对合同/补充协议的付款义务逐条校验来源页码与原文引文，禁止编造证据。
+
+    支持两种权威底本：
+    - `pages`: `{页码: 当页原文}` 映射（配合 `doc.source_hash` 核对）
+    - `document`: `investigation.source.ContractDocument`（通过 `fetch_clause` 复验块与页码）
+    """
+    if pages is None and document is None:
+        return ObligationEvidenceReport(
+            ok=False,
+            doc_version=doc.doc_version,
+            missing_nodes=tuple(ob.node_id for ob in doc.obligations),
+            invalid_nodes=(("source", "未提供可校验的合同原件底本"),),
+        )
+
+    page_map: dict[int, str] = {}
+    expected_hash = doc.source_hash
+    if document is not None:
+        expected_hash = document.doc_hash
+        for chunk in document.chunks:
+            if chunk.page is not None:
+                page_map[chunk.page] = page_map.get(chunk.page, "") + "\n" + chunk.text
+    elif pages is not None:
+        page_map = dict(pages)
+
+    verified_nodes: list[str] = []
+    missing_nodes: list[str] = []
+    invalid_nodes: list[tuple[str, str]] = []
+    updated_obligations: list[PaymentObligation] = []
+
+    for ob in doc.obligations:
+        if ob.evidence is None:
+            missing_nodes.append(ob.node_id)
+            updated_obligations.append(ob)
+            continue
+        if document is not None and ob.evidence.chunk_id:
+            try:
+                citation = fetch_clause(document, ob.evidence.chunk_id, quote=ob.evidence.quote)
+            except CitationError as exc:
+                invalid_nodes.append((ob.node_id, exc.message))
+                bad_ev = EvidenceRef(
+                    **{**ob.evidence.model_dump(), "verified": False, "verify_issue": exc.message}
+                )
+                updated_obligations.append(ob.model_copy(update={"evidence": bad_ev}))
+                continue
+            if ob.evidence.page is None or citation.page != ob.evidence.page:
+                msg = f"证据页码 {ob.evidence.page} 与底本块页码 {citation.page} 不一致"
+                invalid_nodes.append((ob.node_id, msg))
+                bad_ev = EvidenceRef(
+                    **{**ob.evidence.model_dump(), "verified": False, "verify_issue": msg}
+                )
+                updated_obligations.append(ob.model_copy(update={"evidence": bad_ev}))
+                continue
+            good_ev = EvidenceRef(
+                **{**ob.evidence.model_dump(), "source_hash": expected_hash, "verified": True, "verify_issue": None}
+            )
+            verified_nodes.append(ob.node_id)
+            updated_obligations.append(ob.model_copy(update={"evidence": good_ev}))
+            continue
+
+        checked, issue = verify_evidence_against_pages(
+            ob.evidence, page_map, expected_source_hash=expected_hash
+        )
+        if issue is not None:
+            if ob.evidence.page is None:
+                missing_nodes.append(ob.node_id)
+            invalid_nodes.append((ob.node_id, issue))
+        else:
+            verified_nodes.append(ob.node_id)
+        updated_obligations.append(ob.model_copy(update={"evidence": checked}))
+
+    total_ev = doc.total_amount_evidence
+    if doc.total_amount is not None and total_ev is not None:
+        checked_total, total_issue = verify_evidence_against_pages(
+            total_ev, page_map, expected_source_hash=expected_hash
+        )
+        total_ev = checked_total
+        if total_issue is not None:
+            invalid_nodes.append(("CONTRACT_TOTAL", total_issue))
+
+    rebuilt = doc.model_copy(
+        update={
+            "obligations": tuple(updated_obligations),
+            "total_amount_evidence": total_ev,
+        }
+    )
+    ok = not missing_nodes and not invalid_nodes and (bool(verified_nodes) or doc.total_amount is not None)
+    return ObligationEvidenceReport(
+        ok=ok,
+        doc_version=doc.doc_version,
+        verified_nodes=tuple(verified_nodes),
+        missing_nodes=tuple(missing_nodes),
+        invalid_nodes=tuple(invalid_nodes),
+        verified_doc=rebuilt,
+    )
+
+
+__all__ = [
+    "KIND_EVIDENCE",
+    "ObligationEvidenceReport",
+    "VerifiedClaim",
+    "VerifyResult",
+    "answer_for_gaps",
+    "verify_finish",
+    "verify_obligation_evidence",
+]

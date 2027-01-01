@@ -25,6 +25,7 @@ import hashlib
 import json
 import time
 from dataclasses import dataclass, field
+from threading import RLock
 from datetime import datetime, timezone
 from decimal import Decimal
 from enum import Enum
@@ -179,6 +180,22 @@ class StepRecord(BaseModel):
     error: str | None = None
 
 
+class CostEvent(BaseModel):
+    """不可变追加费用事件（SG-14）：真实已发生的调用与费用绝不随决策检查点回滚而消失。"""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    seq: int = Field(ge=1)
+    role: str
+    tool: str
+    calls: int = Field(ge=1)
+    tokens: int = Field(ge=0)
+    cost_cny: Decimal = Field(ge=D0)
+    epoch: int = Field(ge=0)
+    ok: bool = True
+    recorded_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat(timespec="seconds"))
+
+
 def hash_of(value: Any) -> str:
     raw = json.dumps(value, sort_keys=True, ensure_ascii=False, default=str)
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
@@ -241,8 +258,19 @@ class Governor:
     recorder: Recorder = field(default_factory=Recorder)
     state: State = State.RUNNING
     events: list[dict[str, Any]] = field(default_factory=list)
+    cost_events: list[CostEvent] = field(default_factory=list)
+    epoch: int = 0
+    latest_snapshot: Any = None
     _tokens: dict[str, CapabilityToken] = field(default_factory=dict)
     _cache: dict[str, Any] = field(default_factory=dict)
+    # 工作流检查点可以还原运行状态，人工持有的派发权只能显式 release。
+    cache_enabled: bool = True
+    _state_lock: RLock = field(default_factory=RLock, repr=False, compare=False)
+    _manual_control: bool = field(default=False, init=False)
+
+    @property
+    def manual_control(self) -> bool:
+        return self._manual_control or self.state is State.TAKEN_OVER
 
     # -------------------------------------------------- 令牌
     def issue(self, role: str) -> CapabilityToken:
@@ -266,12 +294,29 @@ class Governor:
         self.events.append({"event": "resume"})
 
     def takeover(self, operator: str) -> None:
+        self._manual_control = True
         self.state = State.TAKEN_OVER
-        self.events.append({"event": "takeover", "operator": operator})
+        self.epoch += 1
+        self.events.append({"event": "takeover", "operator": operator, "epoch": self.epoch})
 
     def release(self, operator: str = "") -> None:
+        self._manual_control = False
         self.state = State.RUNNING
-        self.events.append({"event": "release", "operator": operator})
+        self.epoch += 1
+        self.events.append({"event": "release", "operator": operator, "epoch": self.epoch})
+
+    def commit_snapshot(self, snapshot_epoch: int, payload: Any) -> bool:
+        """提交快照前校验代次与接管状态：人工接管后的过期在途响应绝不得覆盖新快照。"""
+        if self.manual_control or snapshot_epoch != self.epoch:
+            self.events.append({
+                "event": "stale_response_dropped",
+                "snapshot_epoch": snapshot_epoch,
+                "current_epoch": self.epoch,
+                "state": self.state.value,
+            })
+            return False
+        self.latest_snapshot = payload
+        return True
 
     # -------------------------------------------------- 检查点
     def checkpoint(self, label: str = "") -> Checkpoint:
@@ -283,7 +328,7 @@ class Governor:
         )
 
     def rollback(self, cp: Checkpoint) -> None:
-        """回滚到检查点：预算、记录、幂等缓存都退回去，状态复位为 RUNNING。"""
+        """回滚决策检查点：计划预算、记录与缓存退回；已发生的追加费用事件 cost_events 永久保留。"""
         self.budget.restore(cp.budget)
         self.recorder.truncate(cp.records_len)
         for key in list(self._cache):
@@ -303,47 +348,59 @@ class Governor:
         cost_cny: Decimal = D0,
         **kwargs: Any,
     ) -> Any:
-        if self.state is State.PAUSED:
-            raise Paused("流程已暂停")
-        if self.state is State.TAKEN_OVER:
-            raise ManualTakeover("已由人工接管，机器调用被拒")
+        with self._state_lock:
+            epoch = self.epoch
+            if self.state is State.PAUSED:
+                raise Paused("流程已暂停")
+            if self.manual_control:
+                raise ManualTakeover("已由人工接管，机器调用被拒")
 
-        seq = len(self.recorder.records) + 1
-        started = time.perf_counter()
-        args_hash = hash_of(kwargs)
+            seq = len(self.recorder.records) + 1
+            started = time.perf_counter()
+            args_hash = hash_of(kwargs)
 
-        issued = self._tokens.get(token.token_id)
-        if issued is None or issued.role != token.role:
-            self._record(seq, token.role, tool, kwargs, args_hash, None, False, started, error="token")
-            raise CapabilityDenied(f"令牌不可信：{token.token_id}")
+            issued = self._tokens.get(token.token_id)
+            if issued is not token:
+                self._record(seq, token.role, tool, kwargs, args_hash, None, False, started, error="token")
+                raise CapabilityDenied(f"令牌不可信：{token.token_id}")
 
-        try:
-            self.capabilities.authorize(issued.role, tool)
-        except CapabilityDenied:
-            self._record(seq, issued.role, tool, kwargs, args_hash, None, False, started, error="capability")
-            raise
+            try:
+                self.capabilities.authorize(issued.role, tool)
+            except CapabilityDenied:
+                self._record(seq, issued.role, tool, kwargs, args_hash, None, False, started, error="capability")
+                raise
 
-        key = f"{issued.role}:{tool}:{args_hash}"
+            key = f"{self.epoch}:{issued.role}:{tool}:{args_hash}"
 
-        if key in self._cache:
-            self._record(seq, issued.role, tool, kwargs, args_hash, self._cache[key], True, started)
-            return self._cache[key]
+            if self.cache_enabled and key in self._cache:
+                self._record(seq, issued.role, tool, kwargs, args_hash, self._cache[key], True, started)
+                return self._cache[key]
 
-        try:
-            self.budget.charge(issued.role, calls=1, tokens=tokens, cost_cny=cost_cny)
-        except PoolExhausted as exc:
-            self._record(seq, issued.role, tool, kwargs, args_hash, None, False, started, error="budget")
-            raise exc
+            try:
+                self.budget.charge(issued.role, calls=1, tokens=tokens, cost_cny=cost_cny)
+            except PoolExhausted as exc:
+                self._record(seq, issued.role, tool, kwargs, args_hash, None, False, started, error="budget")
+                raise exc
 
-        fn = handler or self.registry.fn(tool)
+            fn = handler or self.registry.fn(tool)
+        # 只在扣减预算和记录结果时持锁，工具执行期间允许人工接管。
+        error = None
+        value = None
         try:
             value = fn(**kwargs)
-        except Exception as exc:  # noqa: BLE001
-            self._record(seq, issued.role, tool, kwargs, args_hash, None, False, started, error=str(exc))
+        except Exception as exc:
+            error = str(exc)
             raise
-
-        self._cache[key] = value
-        self._record(seq, issued.role, tool, kwargs, args_hash, value, False, started)
+        finally:
+            with self._state_lock:
+                self.cost_events.append(CostEvent(
+                    seq=len(self.cost_events) + 1, role=issued.role, tool=tool,
+                    calls=1, tokens=tokens, cost_cny=cost_cny, epoch=epoch, ok=error is None,
+                ))
+                if self.cache_enabled and error is None and epoch == self.epoch:
+                    self._cache[key] = value
+                self._record(len(self.recorder.records) + 1, issued.role, tool, kwargs, args_hash,
+                             value, False, started, error=error)
         return value
 
     def _record(
@@ -374,8 +431,65 @@ class Governor:
         )
 
     # -------------------------------------------------- 统计
+    def incurred_cost(self) -> dict[str, Any]:
+        """按不可变追加费用事件汇总真实已发生消耗（不受 rollback 影响）。"""
+        total_calls = sum(e.calls for e in self.cost_events)
+        total_tokens = sum(e.tokens for e in self.cost_events)
+        total_cny = sum((e.cost_cny for e in self.cost_events), D0)
+        by_role: dict[str, dict[str, Any]] = {}
+        for ev in self.cost_events:
+            slot = by_role.setdefault(ev.role, {"calls": 0, "tokens": 0, "cost_cny": D0})
+            slot["calls"] += ev.calls
+            slot["tokens"] += ev.tokens
+            slot["cost_cny"] += ev.cost_cny
+        return {
+            "events": len(self.cost_events),
+            "calls": total_calls,
+            "tokens": total_tokens,
+            "cost_cny": str(total_cny),
+            "by_role": {
+                r: {"calls": v["calls"], "tokens": v["tokens"], "cost_cny": str(v["cost_cny"])}
+                for r, v in by_role.items()
+            },
+        }
+
     def usage(self) -> dict[str, Any]:
-        return {"remaining": self.budget.remaining(), "by_role": self.budget.by_role, "state": self.state.value}
+        return {
+            "remaining": self.budget.remaining(),
+            "by_role": self.budget.by_role,
+            "state": self.state.value,
+            "manual_control": self.manual_control,
+            "epoch": self.epoch,
+            "incurred_cost": self.incurred_cost(),
+        }
+
+
+def sanitize_public_trace(gov: Governor) -> dict[str, Any]:
+    """生成可供公开报告展示的脱敏治理轨迹：剔除能力令牌、原始参数、客户原文与账户明细。"""
+    return {
+        "state": gov.state.value,
+        "manual_control": gov.manual_control,
+        "epoch": gov.epoch,
+        "incurred_cost": gov.incurred_cost(),
+        "steps": [
+            {
+                "seq": rec.seq,
+                "role": rec.role,
+                "tool": rec.tool,
+                "args_hash": rec.args_hash,
+                "result_hash": rec.result_hash,
+                "ok": rec.ok,
+                "cached": rec.cached,
+                "error": rec.error if rec.error in (None, "token", "capability", "budget") else "tool_error",
+            }
+            for rec in gov.recorder.records
+        ],
+        "interventions": [
+            {"event": ev["event"], **{k: v for k, v in ev.items() if k in {"role", "epoch", "snapshot_epoch", "current_epoch"}}}
+            for ev in gov.events
+            if ev.get("event") != "issue"
+        ],
+    }
 
 
 # ---------------------------------------------------------------- 回放
@@ -422,6 +536,7 @@ __all__ = [
     "CapabilitySet",
     "CapabilityToken",
     "Checkpoint",
+    "CostEvent",
     "Governor",
     "ManualTakeover",
     "Paused",
@@ -433,4 +548,5 @@ __all__ = [
     "StepRecord",
     "hash_of",
     "replay",
+    "sanitize_public_trace",
 ]

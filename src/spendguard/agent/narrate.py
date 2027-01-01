@@ -77,6 +77,8 @@ def _allowed_numbers(result: AgentResult) -> set[str]:
     for f in result.findings:
         blob += [f.expected or "", f.actual or "", f.delta or "", f.message, f.field_path]
     for e in result.evidence:
+        if e.kind == "history":
+            continue  # 合同号、申请号中的数字不能充当金额依据。
         blob += [e.text, e.ref]  # 条款号也是合法引用
         if e.page is not None:
             blob.append(str(e.page))  # 页码同理
@@ -138,7 +140,9 @@ def build_prompt(result: AgentResult) -> tuple[str, str]:
             }
             for f in result.findings
         ],
-        "evidence": [{"ref": e.ref, "page": e.page, "text": e.text} for e in result.evidence],
+        # 拆单汇总已在 finding 中，账本明细仅供本地审核。
+        "evidence": [{"ref": e.ref, "page": e.page, "text": e.text}
+                     for e in result.evidence if e.kind != "history"],
     }
     user = "以下是本次审核的结构化结论，请改写成说明：\n" + json.dumps(payload, ensure_ascii=False, indent=2)
     return system, user

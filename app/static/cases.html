@@ -394,7 +394,7 @@
 
     var evidenceHtml = evidence.length
       ? '<div class="cases-evidence-list">' + evidence.map(function (item) {
-          var kind = item.kind === 'clause' ? '合同条款' : (item.kind || '依据');
+          var kind = item.kind === 'clause' ? '合同条款' : item.kind === 'history' ? '付款记录' : (item.kind || '依据');
           var ref = [kind, item.ref].filter(function (part) {
             return part !== null && part !== undefined && part !== '';
           }).join(' ');

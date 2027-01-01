@@ -1,0 +1,20 @@
+// DOM wiring plus precise presentation and reversible manual cases. Browser coverage is separate.
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const root=path.resolve(__dirname,'../app/static');
+const {money,scenarios,names}=require(path.join(root,'studio.js'));
+const js=fs.readFileSync(path.join(root,'studio.js'),'utf8');
+const html=fs.readFileSync(path.join(root,'studio.html'),'utf8');
+const ids=[...html.matchAll(/ id="([^"]+)"/g)].map(m=>m[1]);
+assert.equal(ids.length,new Set(ids).size);
+for (const [,id] of js.matchAll(/\$\('([^']+)'\)/g)) assert.ok(ids.includes(id),id);
+for (const [,key] of html.matchAll(/data-kind="([^"]+)"/g)) assert.ok(names[key]);
+for (const [,key] of html.matchAll(/data-case="([^"]+)"/g)) assert.ok(scenarios[key]);
+assert.equal(money("9007199254740993.01"),"9,007,199,254,740,993.01");
+assert.equal(money("-18904.30"),"-18,904.30");
+assert.equal(money("0.01"),"0.01");
+assert.deepEqual(scenarios.split.slice(0,3),scenarios.clear.slice(0,3));
+assert.notEqual(scenarios.split[3],scenarios.clear[3]);
+assert.ok(!/innerHTML|parseFloat|localStorage|sessionStorage/.test(js));
+assert.ok(html.includes('href="/contract-review"'));
+assert.ok(js.includes("credentials:'same-origin'"));
+assert.ok(js.includes("approved=null;")&&js.includes('JSON.stringify(approved)!==JSON.stringify(payload())'));

@@ -170,7 +170,9 @@ $('bookPreview').onclick = async () => {
       return;
     }
     proposedBook = body;
-    $('bookDraft').innerHTML = bookTable(data,'待保存 · 尚未写入');
+    const counts = data.preflight;
+    const summary = counts ? ' · 新增 ' + counts.new + ' · 未变 ' + counts.unchanged + ' · 转已付 ' + counts.settled : '';
+    $('bookDraft').innerHTML = bookTable(data,'待保存 · 尚未写入' + summary);
     $('bookSave').hidden = false;
   } catch(e) { if (seq === bookSeq && identityEpoch === startEpoch) bookMessage(e.message,true); }
 };
@@ -265,7 +267,7 @@ function validReserveResponse(data) {
 }
 $('result').addEventListener('click', async e => {
   const button = e.target.closest && e.target.closest('#reserveBook');
-  if (!button || !confirm('确认这笔申请已在途？将占用合同额度，之后只能转为已付。此操作不会发起付款。')) return;
+  if (!button || !confirm('确认这笔申请已在途？将占用合同额度，并同步预占适用预算。登记后只能转为已付。此操作不会发起付款。')) return;
   const startEpoch = identityEpoch;
   const root = button.closest('#result');
   const stillCurrent = () => Boolean(root && root.contains(button) && button.isConnected);

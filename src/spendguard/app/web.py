@@ -4,28 +4,38 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
-import secrets
 from contextlib import asynccontextmanager
 from datetime import date
-from typing import Annotated
 
-from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
+from fastapi import APIRouter, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from ..contracts.money import CurrencyScopeError
 from ..ingest.loader import IngestError
-from . import api, http_models as schema, ingest_api
+from . import api, history_check, http_models as schema, ingest_api, team
+from . import scopes
+from .routing import COOKIE, Space, _guest
+from .team_access import EnterpriseRoute
+from . import routes_metrics
+from . import routes_procurement
+from . import routes_settlements
+from . import routes_funds
+from . import routes_assistant
+from . import routes_accounting
 from .pages import PAGES, STATIC, render_page
-from . import jobs, ledger
-from .workspace import COOKIE_TTL, Database, Workspace, WorkspaceError
+from . import analytics, intake, jobs, page_split
+from .workspace import COOKIE_TTL, Database, WorkspaceError
 
 MAX_BODY = 25 * 1024 * 1024
-COOKIE = "sg_workspace"
 logger = logging.getLogger(__name__)
 
 
 def _error(message: str, status: int) -> JSONResponse:
+    from ..sensitive import private_text
+    if private_text(message):
+        message = "请求未完成，请检查输入内容"
     return JSONResponse({"error": message}, status_code=status, headers={"Cache-Control": "no-store"})
 
 
@@ -92,23 +102,7 @@ def _ocr() -> bool:
     return bool(os.getenv("ZHIPU_API_KEY") or os.getenv("GLM_API_KEY"))
 
 
-def _guest(request: Request) -> str:
-    token = "g." + secrets.token_urlsafe(32)
-    request.state.new_token = token
-    return token
-
-
-def _workspace(request: Request) -> Workspace:
-    token = request.cookies.get(COOKIE) or _guest(request)
-    space = request.app.state.database.resolve(token)
-    if not space.company and not token.startswith("g."):
-        request.state.new_token = ""
-        raise WorkspaceError("登录已过期，请刷新页面重新登录", 401)
-    return space
-
-
-Space = Annotated[Workspace, Depends(_workspace)]
-router = APIRouter(prefix="/api", responses={
+router = APIRouter(prefix="/api", route_class=EnterpriseRoute, responses={
     400: {"model": schema.Error, "description": "请求格式或单据内容有误"},
     "4XX": {"model": schema.Error, "description": "登录、额度或资源不可用"},
     500: {"model": schema.Error, "description": "服务暂不可用"},
@@ -143,28 +137,138 @@ def narrative(case_id: str):
 @router.get("/workspace", tags=["企业工作区"], summary="查看当前账户、额度和最近报告",
             response_model=schema.WorkspaceInfo)
 def workspace(space: Space):
-    return {**space.status(), "ocr": _ocr(), "reports": space.recent(),
-            "audit_day": date.today().isoformat()}
+    restricted = bool(space.access and not space.access.enterprise)
+    status = space.status()
+    permissions = set(team.PERMISSIONS[space.role]) if space.company else set()
+    if space.access and not space.access.can_delegate:
+        permissions.discard("manage")
+    if restricted:
+        status.update(limit=0, remaining=0)
+    return {**status, "ocr": _ocr() and not restricted, "reports": [] if restricted else space.recent(),
+            "scope_context": scopes.context_id(space),
+            "scope_version": getattr(space.access, "version", 0), "scope_restricted": restricted,
+            "audit_day": date.today().isoformat(), "actor": space.actor,
+            "role": space.role if space.company else "",
+            "member_version": space.member_version if space.company else 0,
+            "permissions": sorted(permissions)}
 
 
-@router.get("/ledger", tags=["企业账本"], summary="查看当前账本或指定版本")
-def get_ledger(space: Space, version: int | None = None):
-    return ledger.view(ledger.read(space, version))
+routes_procurement.register(router)
 
 
-@router.post("/ledger/preview", tags=["企业账本"], summary="校验全量 CSV，不保存")
-def preview_ledger(body: ledger.Import, space: Space):
-    return ledger.import_csv(space, body, preview=True)
+@router.get("/history/check", tags=["历史核查"], summary="按截止日核对合同、预算和在途已付")
+def check_history(space: Space, as_of: date | None = None):
+    return history_check.check(space, as_of or date.today())
 
 
-@router.post("/ledger", tags=["企业账本"], summary="按版本提交完整账本")
-def save_ledger(body: ledger.Import, space: Space):
-    return ledger.import_csv(space, body)
+@router.get("/history/export", tags=["历史核查"], summary="导出本企业差异和核对依据", response_class=Response)
+def export_history(space: Space, as_of: date | None = None):
+    data = check_history(space, as_of)
+    return Response(history_check.to_csv(data), media_type="text/csv",
+                    headers={"Content-Disposition": f'attachment; filename="history-{data["as_of"]}.csv"'})
 
 
-@router.post("/ledger/reserve/{report_id}", tags=["企业账本"], summary="基于今日审核报告登记在途，不执行付款")
-def reserve_ledger(report_id: str, space: Space):
-    return ledger.reserve(space, report_id)
+@router.get("/team/retention", tags=["企业成员"])
+def retention_preview(space: Space):
+    return jobs.retention(space)
+
+
+@router.get("/team/scope", tags=["企业成员"])
+def scope_info(space: Space):
+    return scopes.describe(space)
+
+
+@router.post("/team/scope/preview", tags=["企业成员"])
+def preview_scope(body: scopes.Proposal, space: Space):
+    return scopes.preview(space, body)
+
+
+@router.post("/team/scope/activate", tags=["企业成员"])
+def activate_scope(body: scopes.Activation, space: Space):
+    return scopes.activate(space, body)
+
+
+@router.get("/team", tags=["企业成员"], summary="查看本企业成员及岗位")
+def team_members(space: Space):
+    return team.members(space)
+
+
+@router.get("/team/audit", tags=["企业成员"], summary="查看最近 100 条操作记录")
+def team_audit(space: Space):
+    return team.recent(space)
+
+
+@router.post("/team/invite", tags=["企业成员"], summary="为指定新账号创建一次性加入码")
+def invite_member(body: team.Invitation, space: Space):
+    return team.invite(space, body)
+
+
+@router.post("/team/join", tags=["企业成员"], summary="以一次性加入码创建成员账号并登录")
+def join_team(body: team.Join, request: Request):
+    request.state.new_token = team.join(request.app.state.database, body)
+    return {"ok": True}
+
+
+@router.post("/team/change", tags=["企业成员"], summary="按成员版本变更岗位或启停成员")
+def change_member(body: team.Change, space: Space):
+    return team.change(space, body)
+
+
+@router.post("/team/leave", tags=["企业成员"], summary="退出企业并注销全部会话")
+def leave_team(space: Space, request: Request):
+    result = team.change(space)
+    request.state.new_token = ""
+    return result
+
+
+routes_procurement.register_controls(router)
+
+
+routes_settlements.register(router)
+
+
+routes_funds.register_cashflow(router)
+
+
+routes_metrics.register(router)
+
+
+routes_assistant.register_questions(router)
+
+
+routes_funds.register_schedule(router)
+
+
+@router.post("/ingest/split-pages", tags=["V4.1 扩展分析"], summary="混合多页扫描件自动拆页分类与跨采购归组（只读预分拣，与审批独立）")
+def post_ingest_split_pages(body: schema.PageSplitRequest, space: Space):
+    return page_split.split_pages_preview(space, body)
+
+
+@router.get("/budgets/variance", tags=["V4.1 扩展分析"], summary="预算执行进度偏差分析与分级预警（纯 Decimal 只读）")
+def get_budgets_variance(
+    space: Space,
+    as_of: date | None = None,
+    department: str | None = None,
+    project: str | None = None,
+):
+    return analytics.get_budget_variance_view(space, as_of=as_of, department=department, project=project)
+
+
+@router.post("/analytics/price-clues", tags=["V4.1 扩展分析"], summary="供应商历史价格波动与异常交易线索只读检测（不自动阻断付款）")
+def post_analytics_price_clues(body: schema.PriceCluesRequest, space: Space):
+    return analytics.analyze_price_and_tx_clues(space, body)
+
+
+routes_funds.register(router)
+
+
+routes_assistant.register(router)
+
+
+routes_settlements.register_ledger(router)
+
+
+routes_accounting.register(router)
 
 
 @router.get("/reports/{report_id}", tags=["企业工作区"], summary="读取当前企业的历史报告",
@@ -254,9 +358,10 @@ def confirm(body: schema.Confirmation, space: Space):
              response_model=schema.BundleResult)
 def bundle(body: schema.Bundle, space: Space):
     result = ingest_api.audit_bundle(body.sessions, as_of=body.as_of, store=space,
-                                     scenario=body.demo_history)
+                                     scenario=body.demo_history, payee_documents=body.payees,
+                                     budget_ref=body.budget)
     schema.Report.model_validate(result)
-    return {**result, "report_id": space.archive(result)}
+    return {**result, "report_id": space.archive(result, sessions=body.sessions)}
 
 
 @router.post("/ingest/audit", tags=["五单审核"], summary="用已确认合同模拟其他四单（兼容旧演示）")
@@ -264,17 +369,37 @@ def audit(body: schema.SessionRef, space: Space):
     return ingest_api.audit_uploaded(body.session_id, store=space)
 
 
+@router.post("/ingest/intake/preview", tags=["批次接入"])
+def intake_preview(body: intake.Source, space: Space):
+    return intake.preview(space, body)
+
+
+@router.post("/ingest/intake/stage", tags=["批次接入"])
+def intake_stage(body: intake.Review, space: Space):
+    return intake.stage(space, body)
+
+
+@router.get("/ingest/intake/page", tags=["批次接入"])
+def intake_page(session_id: str, page_no: int, space: Space):
+    return intake.source_page(space, session_id, page_no)
+
+
 def _pages(app: FastAPI):
+    from .contract_review import is_local
+
     def page(request: Request):
         path = {"/index.html": "/", "/ingest.html": "/ingest", "/cases.html": "/cases"}.get(
             request.url.path, request.url.path)
+        local_tools = is_local(request)
+        if path == "/contract-review" and not local_tools:
+            raise WorkspaceError("自主审查仅在本机独立环境开放。", 403)
         enterprise = path == "/enterprise"
         if enterprise:
             path = "/ingest"
         if path == "/ingest" and not request.cookies.get(COOKIE):
             _guest(request)
         request.state.demo_page = path == "/ingest" and not enterprise
-        return HTMLResponse(render_page(path, preview=not enterprise))
+        return HTMLResponse(render_page(path, preview=not enterprise, local_tools=local_tools))
 
     def asset(request: Request):
         name = request.url.path.lstrip("/")
@@ -283,11 +408,13 @@ def _pages(app: FastAPI):
                         "png": "image/png"}.get(suffix, "text/javascript")
         return Response((STATIC / name).read_bytes(), media_type=content_type)
 
-    for path in (*PAGES, "/enterprise", "/index.html", "/ingest.html", "/cases.html"):
+    for path in (*PAGES, "/contract-review", "/enterprise", "/index.html", "/ingest.html", "/cases.html"):
         app.add_api_route(path, page, include_in_schema=False)
     for path in ("/tokens.css", "/site.css", "/showcase.css", "/home.css", "/workbench.css", "/investigation.css",
-                 "/proof.css", "/coverage.js", "/workspace.js", "/ledger.js", "/investigation.js", "/batch.js",
-                 "/replay/investigation-replay.json"):
+                 "/proof.css", "/operations.js", "/accounting.js", "/gl_reports.js", "/planning.js", "/delivery.js", "/evidence.js", "/coverage.js", "/workspace.js", "/desk.js", "/intake.js", "/team.js", "/scopes.js", "/approvals.js", "/finance.js", "/treasury.js", "/assistant.js", "/ledger.js", "/payees.js", "/obligations.js",
+                 "/budgets.js", "/calendar.js", "/reconciliation.js", "/receivables.js", "/cashflow.js",
+                 "/metrics.js", "/scheduling.js", "/closing.js", "/extensions.js", "/investigation.js", "/batch.js",
+                 "/contract-review.js", "/contract-review.css", "/replay/investigation-replay.json"):
         app.add_api_route(path, asset, include_in_schema=False)
 
 
@@ -324,6 +451,8 @@ def create_app(database: Database | None = None) -> FastAPI:
             logger.error("请求失败 %s", type(exc).__name__)
             return _error("请求未完成，请稍后重试", 500)
         response.headers["Cache-Control"] = "no-store"
+        if hasattr(request.state, "trace_id"):
+            response.headers["X-SG-Request-ID"] = request.state.trace_id
         token = getattr(request.state, "new_token", None)
         if token is not None:
             secure = bool(os.getenv("RENDER")) or request.url.scheme == "https"
@@ -352,6 +481,7 @@ def create_app(database: Database | None = None) -> FastAPI:
     async def workspace_error(request, exc):
         return _error(str(exc), exc.status)
 
+    @app.exception_handler(CurrencyScopeError)
     @app.exception_handler(IngestError)
     async def ingest_error(request, exc):
         return _error(str(exc), 400)
@@ -361,10 +491,10 @@ def create_app(database: Database | None = None) -> FastAPI:
         return _error("未找到审核样例", 404)
 
     # Only fixed-case investigations are public. The enterprise API keeps its original routes.
-    from . import contract_demo, demo_session, preview_batch, preview_review
+    from . import contract_demo, contract_review, demo_session, preview_batch, preview_review
 
     _pages(app)
     app.include_router(router)
-    for public in (contract_demo, demo_session, preview_batch, preview_review):
+    for public in (contract_demo, contract_review, demo_session, preview_batch, preview_review):
         app.include_router(public.router, include_in_schema=False)
     return app

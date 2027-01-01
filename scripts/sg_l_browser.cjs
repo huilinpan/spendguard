@@ -1,0 +1,80 @@
+// Interactive loopback checks. Never attach to the user's profile or persistent sample.
+module.exports=async function({base,js,click,rpc,until,check,size,shot,wait,step}) {
+  const val=sel=>js(s=>document.querySelector(s)?.textContent||'',sel);
+  const ready=async()=>{
+    await until(()=>document.querySelector('#stage')?.getAttribute('aria-busy')==='false');
+    if(await js(()=>document.querySelector('#notice')?.classList.contains('error'))) throw Error(await val('#notice'));
+  };
+  const act=async(sel,text='')=>{step(sel+' '+text);await click(sel,text);await ready();};
+  async function select(sel,value) {
+    await js((sel,value)=>{const node=document.querySelector(sel);node.value=value;node.dispatchEvent(new Event('change'));},sel,value);
+    await ready();
+  }
+  await rpc('Page.navigate',{url:base+'/interview'});
+  await ready();
+  check('90-boot',(await val('#metrics')).includes('5,590,601.05'));
+  check('94-risk-buckets',await js(()=>document.querySelectorAll('#risk button').length===3));
+  check('94-svg-months',await js(()=>document.querySelectorAll('#trend .months button').length===12));
+  await shot('home','header');
+  await act('[data-metric=cash]');
+  check('94-cash-reconciled',(await val('#inside')).includes('5,590,601.05'));
+  await act('#inside button','下一页');
+  check('94-page',(await val('#inside')).includes('2 / 201'));
+  await act('#close');
+  await act('#trend .months button:last-child');
+  check('94-december',(await val('#dtitle')).includes('12 月'));
+  await act('#close');
+  await act('#risk button');
+  check('94-category',(await val('#inside')).includes('10 条记录'));
+  await act('.rowitem');
+  check('94-risk-evidence',(await val('#inside')).includes('本次'));
+  await act('.ref');
+  check('94-invoice',(await val('#dtitle')).includes('FP-'));
+  await shot('invoice','header');
+  await act('#close');
+  await select('#dept','技术研发');
+  check('94-dept',await js(()=>document.querySelectorAll('.budget').length===1));
+  await act('nav [data-view=lab]');
+  await act('#preview');
+  check('95-53000',(await val('#decision')).includes('53,000.00')&&(await val('#decision')).includes('疑似拆单'));
+  await shot('exercise','header');
+  await js(()=>{const t=document.querySelector('[name=third]');t.value='10000';t.dispatchEvent(new Event('input',{bubbles:true}));});
+  check('95-invalidate',await js(()=>document.querySelector('#save').disabled));
+  await act('#preview');
+  check('95-48000',(await val('#decision')).includes('48,000.00')&&(await val('#decision')).includes('未命中'));
+  for(const [scenario,text] of [['large','单笔达线'],['excess','超发票余额'],['split','疑似拆单']]) {
+    await act('[data-case='+scenario+']');await act('#preview');
+    check('95-'+scenario,(await val('#decision')).includes(text));
+  }
+  await act('#save');
+  check('92-created',(await val('#notice')).includes('已保存'));
+  check('92-no-stale',await js(()=>document.querySelector('#contract').disabled&&document.querySelector('#contract').value==='HT-001'));
+  await act('#decision button','下一组演练');
+  check('92-new-vendor',await js(()=>document.querySelector('#contract').value==='HT-002'&&!document.querySelector('#contract').disabled));
+  await act('nav [data-view=home]');
+  check('92-cash-risk',(await val('#metrics')).includes('5,570,601.05')&&(await val('#riskCount'))==='31');
+  await rpc('Page.reload');
+  await until(()=>document.querySelector('#riskCount')?.textContent==='31');await ready();
+  check('92-reload',(await val('#metrics')).includes('1,395,000.00'));
+  await select('#role','auditor');
+  await act('nav [data-view=lab]');await act('#preview');
+  check('93-read-only',await js(()=>document.querySelector('#save').disabled));
+  await act('nav [data-view=center]');
+  check('93-no-reset',await js(()=>document.querySelector('#reset').disabled));
+  await select('#role','admin');
+  await act('#check');
+  check('90-check',await js(()=>document.querySelectorAll('#checks p').length===5));
+  check('91-seeded',(await val('#tiles')).includes('3,003')&&(await val('#tiles')).includes('5,001'));
+  await shot('center','header');
+  await act('#reset');await act('#inside button','取消');
+  check('92-cancel',(await val('#tiles')).includes('3,003'));
+  await act('#reset');await act('#inside button','确认恢复');
+  check('92-restore',(await val('#tiles')).includes('3,000'));
+  await size(390,844);
+  await act('nav [data-view=home]');
+  check('96-mobile',await js(()=>document.documentElement.scrollWidth<=390&&document.querySelector('#metrics').innerText.includes('5,590,601.05')));
+  await shot('mobile','aside');
+  await act('nav [data-view=lab]');await act('#preview');
+  check('96-mobile-exercise',await js(()=>document.documentElement.scrollWidth<=390));
+  check('96-contract-link',await js(()=>document.querySelector('a[href="/contract-review"]').target==='_blank'));
+};

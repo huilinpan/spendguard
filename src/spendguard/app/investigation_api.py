@@ -121,6 +121,8 @@ def _space(request: Request) -> Workspace:
         if token.startswith("g."):
             raise WorkspaceError("访客不能使用调查功能", 403)
         raise WorkspaceError("登录已过期，请刷新页面重新登录", 401)
+    if space.access and not space.access.enterprise:
+        raise WorkspaceError("完整调查记录需要全企业授权", 403)
     return space
 
 
@@ -459,7 +461,9 @@ async def stream_events(run_id: str, request: Request, after: int = 0):
                 return
             token = request.cookies.get(COOKIE, "")
             current = await asyncio.to_thread(request.app.state.database.resolve, token)
-            if not current.company or current.owner != owner or current.company != company:
+            if (not current.company or current.owner != owner or current.company != company
+                    or current.actor != space.actor or current.member_version != space.member_version
+                    or current.access != space.access):
                 return
             try:
                 run = await asyncio.to_thread(service.store.get_run, owner, run_id)

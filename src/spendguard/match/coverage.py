@@ -7,6 +7,8 @@ from pydantic import BaseModel, ConfigDict
 
 from ..contracts import DocumentSet, History, PaymentTrigger
 from .anomaly import AnomalyCode as Code, EXCEPTION_CODES, spec
+from .schedule import is_reliable_monthly_term
+from .split import SplitWindow, split_window
 
 if TYPE_CHECKING:
     from .engine import MatchConfig
@@ -47,7 +49,7 @@ def limited(checks: tuple[RuleCheck, ...]) -> bool:
 
 
 def scope(code: Code, ds: DocumentSet, hist: History, cfg: MatchConfig,
-          ledger_ok: bool) -> tuple[Status, str]:
+          ledger_ok: bool, *, split: SplitWindow | None = None) -> tuple[Status, str]:
     contract, request = ds.contract, ds.payment_request
     if code == Code.TAX_RATE_MISMATCH and contract.tax_rate is None:
         return "needs_data", "合同未提供税率"
@@ -55,10 +57,13 @@ def scope(code: Code, ds: DocumentSet, hist: History, cfg: MatchConfig,
         return "needs_data", "合同或付款申请缺少收款账户"
     if code == Code.MISSING_ACCEPTANCE and not contract.requires_acceptance:
         return "not_applicable", "合同不要求验收"
-    if code == Code.TIME_ORDER_VIOLATION and ds.goods_receipt is None and contract.requires_acceptance:
+    receipts = ds.all_goods_receipts()
+    if code == Code.TIME_ORDER_VIOLATION and not receipts and contract.requires_acceptance:
         return "partial", "已核对现有单据日期，缺收货日期"
     if code == Code.QTY_MISMATCH:
-        if ds.goods_receipt is None:
+        if not receipts and ds.allow_partial_fulfillment:
+            return "partial", "分批履约缺少本批收货明细，须人工核对可付数量"
+        if not receipts:
             if not contract.requires_acceptance:
                 return "not_applicable", "合同不要求验收且无收货单"
             return "needs_data", "缺少收货单，无法比对数量"
@@ -69,7 +74,7 @@ def scope(code: Code, ds: DocumentSet, hist: History, cfg: MatchConfig,
     if code == Code.PAYMENT_TERM_VIOLATION:
         if not contract.payment_terms:
             return "partial", "缺少付款条件，到期额度按零计算"
-        if any(t.trigger == PaymentTrigger.MONTHLY or
+        if any((t.trigger == PaymentTrigger.MONTHLY and not is_reliable_monthly_term(t)) or
                (t.trigger == PaymentTrigger.FIXED_DATE and t.anchor_date is None)
                for t in contract.payment_terms):
             return "partial", "月付或缺少锚点日期的条款未计入到期额度"
@@ -80,8 +85,11 @@ def scope(code: Code, ds: DocumentSet, hist: History, cfg: MatchConfig,
             return "not_applicable", "本次申请已达到审批线"
         if not hist.available and not hist.records:
             return "needs_data", "历史账本未接入"
+        issues = list((split or split_window(ds, hist, cfg)).issues)
         if not hist.available:
-            return "partial", "仅核对现有记录，历史账本未接入"
-        if not ledger_ok or any(not r.supplier for r in hist.within(ds.as_of, cfg.split_window_days)):
-            return "partial", "账本记录冲突或窗口内部分记录缺少供应商"
+            issues.append("仅核对现有记录，历史账本未接入")
+        elif not ledger_ok:
+            issues.append("本合同账本记录冲突")
+        if issues:
+            return "partial", "，".join(issues)
     return "checked", ""

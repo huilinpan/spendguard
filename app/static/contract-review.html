@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<title>自主合同审查 · SpendGuard</title>
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/contract-review.css">
+<script src="/contract-review.js" defer></script>
+</head>
+<body class="contract-page">
+<!--NAV-->
+<main id="main-content" class="reader">
+  <header class="mast">
+    <div class="row brand"><span class="book" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M6 2h9l5 5v14H5V2Z M14 2v6h6 M8 11h9 M8 15h6"/></svg></span><h1>自主合同审查</h1><span class="offline">本机只读</span></div>
+    <div class="row page-actions">
+      <button id="clear" hidden>清空并换合同</button>
+      <a href="/contract-demo">案例回放 ↗</a>
+    </div>
+  </header>
+  <p role="status" id="notice" aria-live="polite"></p>
+  <section id="landing" class="split">
+    <div class="box start">
+      <div class="kicker">自己的合同</div><h2>选择一份合同</h2>
+      <p>读取后即可查找条款、向原文提问，或与补充协议对比。</p>
+      <div id="drop">
+        <svg aria-hidden="true" viewBox="0 0 40 44" width="42" height="48"><path d="M5 2H24L35 13V41H5Z M24 2V13H35 M20 33V18M13 25L20 18L27 25" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/></svg>
+        <b>拖入合同文件</b><small>文字版 PDF、DOCX、TXT · 最多 6 MiB</small>
+        <button id="pick" class="primary">选择本机文件</button>
+        <input type="file" id="sourceFile" hidden accept=".pdf,.docx,.txt">
+      </div>
+      <details id="paste"><summary>或粘贴合同原文</summary>
+        <textarea id="raw" rows="6" maxlength="180000" spellcheck="false" autocomplete="off" aria-label="合同原文" placeholder="可用 [[PAGE 1]] 标注每页起点"></textarea>
+        <button id="useText" class="primary">读取原文</button>
+      </details>
+      <p class="fine">仅用公开、合成或已脱敏的样本。每次查询向本机服务提交原文，审查页不写入企业账本。刷新即清空。扫描件请先转文字。</p>
+    </div>
+    <aside class="box example">
+      <div class="row"><span class="kicker">快速体验</span><small>合成样本　·　2 个标记页</small></div>
+      <h2>设备采购合同</h2>
+      <p>试着问「验收后多久付尾款」，然后改动样本里的天数，核对答案是否跟着变。</p>
+      <div class="paper">
+        <strong>第三条　付款安排</strong>
+        <p>3.1 合同签订后，买方支付合同总额的 60% 作为预付款。</p>
+        <p>3.2 剩余 40% 尾款在<span>验收合格后 30 日内</span>支付。</p>
+        <small>SG-K-01　 ·　 标记页 1</small>
+      </div>
+      <div class="row"><button id="sample" class="primary">打开合成样本 →</button><button id="editSample">编辑样本</button></div>
+    </aside>
+  </section>
+  <section id="workspace" hidden>
+    <div class="split">
+      <section class="box source">
+        <div class="row bar">
+          <h2 id="filename"></h2>
+          <select id="which" aria-label="查看文件"><option value="main">主合同</option><option id="otherOption" value="other" disabled>对照文件</option></select>
+        </div>
+        <details class="finger"><summary id="scope"></summary><p id="hash"></p></details>
+        <p id="gaps" hidden></p>
+        <div class="row lookup">
+          <input id="find" type="search" aria-label="查找当前文件全文" placeholder="查找全文" autocomplete="off" spellcheck="false" maxlength="120">
+          <small id="matches" role="status"></small>
+          <button id="earlier" aria-label="上一个匹配" title="上一个匹配" disabled>↑</button>
+          <button id="later" aria-label="下一个匹配" title="下一个匹配" disabled>↓</button>
+          <select id="outline" aria-label="按条款号定位" title="条款目录"></select>
+          <button id="zoom" aria-pressed="false" aria-label="放大正文" title="放大或恢复正文">A+</button>
+        </div>
+        <article id="text" tabindex="0" aria-label="提取的合同原文"></article>
+        <div class="row pager">
+          <button id="prev" aria-label="上一页或段">←</button><select id="page" aria-label="页或段"></select><button id="next" aria-label="下一页或段">→</button>
+          <button id="askClause" hidden>按条款号提问</button>
+          <button id="back" hidden>返回引文 ↑</button>
+        </div>
+      </section>
+      <section class="box review">
+        <nav class="row" id="views" aria-label="合同审查工具">
+          <button data-view="qa" aria-pressed="true">原文问答</button>
+          <button data-view="risk" aria-pressed="false">风险清单 <span id="riskCount"></span></button>
+          <button data-view="diff" aria-pressed="false">协议对比</button>
+        </nav>
+        <div id="qa">
+          <div class="row qa-head"><b>向主合同提问</b><button type="button" id="newChat">清空对话</button></div>
+          <div id="dialog" role="log" aria-live="polite"></div>
+          <form id="ask" autocomplete="off">
+            <div id="presets" class="row">
+              <button type="button">付款条件是什么？</button><button type="button">违约责任有哪些？</button><button type="button">质保多久？</button>
+            </div>
+            <div class="row reference"><label for="question" id="anchor">独立提问</label><button type="button" id="detach" hidden>独立提问</button></div>
+            <textarea id="question" rows="2" required maxlength="500" placeholder="例如，尾款何时支付？" spellcheck="false"></textarea>
+            <div class="row actions">
+              <small id="keyHint">Enter 发送 · Shift + Enter 换行</small>
+              <button class="primary" id="submit" type="submit">提问 ↗</button>
+            </div>
+            <label id="localOption" hidden><input id="local" type="checkbox"> 同意将问题和最多 5 段候选发送给本机模型排序</label>
+          </form>
+        </div>
+        <div id="risk" hidden>
+          <h3>主合同 · 人工核对提示</h3>
+          <p class="fine">按预付比例、默示验收、责任边界等表述筛查。需结合否定词、例外与上下文判断，不构成法律意见。</p>
+          <div id="findings"></div>
+        </div>
+        <div id="diff" hidden>
+          <h3>与补充协议或修订稿对比</h3>
+          <p class="fine">按编号、标题或主题匹配。只标出文字差异，未配对不代表删除，不自动认定条款生效。</p>
+          <div class="row"><input hidden type="file" id="otherFile" accept=".txt,.docx,.pdf">
+            <button id="chooseOther" class="primary">选择对照文件</button>
+            <button id="exampleOther" hidden>试用补充协议</button></div>
+          <div id="diffTools" hidden><label for="changeKind">查看差异</label>
+            <select id="changeKind"><option value="">全部记录</option></select></div>
+          <div id="changes"></div>
+        </div>
+      </section>
+    </div>
+    <p class="fine boundary">问答与风险提示只使用主合同。PDF 按原页定位，DOCX 仅提取正文与表格，TXT 的标记页码由提供者给出。跨行、图片、页眉和脚注可能遗漏。回答摘自已读文字，不直接判断是否可以付款。</p>
+  </section>
+</main>
+<!--FOOTER-->
+</body></html>

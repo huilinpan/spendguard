@@ -1,0 +1,15 @@
+'use strict';
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const {prepSteps,prepLabels,previewRows}=require('../app/static/prep.js');
+const {money}=require('../app/static/studio.js');
+const html=fs.readFileSync(require.resolve('../app/static/studio.html'),'utf8');
+const source=fs.readFileSync(require.resolve('../app/static/prep.js'),'utf8');
+for(const [,id] of source.matchAll(/\$\('(prep\w+)'\)/g)) assert.equal(html.split('id="'+id+'"').length,2,id);
+assert.equal(Object.keys(prepLabels).length,10);
+assert.deepEqual(prepSteps.map(row=>row[0]),['home','assistant','contract','inspection','workflow']);
+const before={payments:3000,saved:0,metrics:{cash:'9007199254740993.01',ap:'1.23',pending:'4.56',spend:'7.89',risks:'30'}};
+const after={payments:3003,saved:1,metrics:{...before.metrics,cash:'9007199254740993.00'}};
+assert.deepEqual(previewRows({before,after},money)[2],['期末资金','9,007,199,254,740,993.01','9,007,199,254,740,993.00']);
+assert.doesNotMatch(source,/innerHTML|insertAdjacentHTML|sessionStorage|localStorage|parseFloat|\bNumber\(/);
+assert.match(html,/id="prepAdmin" hidden/);
+assert.match(source,/apply\.disabled=!box\.checked/);

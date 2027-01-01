@@ -11,6 +11,9 @@ from __future__ import annotations
 from typing import Any
 
 from ..contracts import Disposition, DocumentSet, Finding, History, Verdict
+from ..contracts.budgets import BudgetBook, BudgetContext
+from ..contracts.obligations import ContractObligationBook
+from ..contracts.payees import PayeeBook
 from ..match.anomaly import AnomalyCode
 from ..match.coverage import RuleCheck
 from ..match.engine import resolve_history
@@ -53,6 +56,30 @@ def build_graph(h: Harness, checkpointer: Checkpointer | None = None) -> Compile
         for f in state.get("findings", []):
             if f.code == NORMAL:
                 continue
+            if f.code == AnomalyCode.SPLIT_PAYMENT.value:
+                # 沿用匹配时的贡献明细，避免按单合同或裸申请号重新取账。
+                evidence.extend(
+                    Evidence(kind="history", ref=f"拆单核对 {i}", text=line)
+                    for i, line in enumerate(f.evidence, 1)
+                )
+                continue
+            if f.field_path == "contract.payment_terms" or (
+                f.code in (AnomalyCode.PAYMENT_TERM_VIOLATION.value, AnomalyCode.CUMULATIVE_OVER_CONTRACT.value)
+                and f.clause_no
+            ):
+                ob_clauses = [
+                    c for c in h.call("find_clauses", kind="payment")
+                    if " · " in c.get("clause_no", "")
+                ]
+                if ob_clauses:
+                    for c in ob_clauses:
+                        if c["clause_no"] in seen:
+                            continue
+                        seen.add(c["clause_no"])
+                        evidence.append(
+                            Evidence(kind="clause", ref=c["clause_no"], text=c["text"], page=c["page"])
+                        )
+                    continue
             if f.clause_no and f.clause_no not in seen:
                 clause = h.call("get_clause", clause_no=f.clause_no)
                 if clause:
@@ -119,10 +146,17 @@ def run_case(
     budget: Budget | None = None,
     allowed: frozenset[str] | None = None,
     checkpointer: Checkpointer | None = None,
+    payees: PayeeBook | None = None,
+    obligations: ContractObligationBook | None = None,
+    budgets: BudgetBook | None = None,
+    budget_context: BudgetContext | None = None,
 ) -> AgentResult:
     """跑一条单据集，返回结论 + 证据 + 审计。"""
     hist = resolve_history(ds, history)
-    registry = build_registry(ds, hist)
+    registry = build_registry(
+        ds, hist, payees=payees, obligations=obligations,
+        budgets=budgets, budget_context=budget_context,
+    )
     harness = Harness(
         registry=registry,
         allowed=allowed if allowed is not None else AUDIT_FLOW_TOOLS,

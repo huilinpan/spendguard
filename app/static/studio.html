@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>经营驾驶舱 · SpendGuard</title>
+<link rel="stylesheet" href="/interview/studio.css">
+<link rel="stylesheet" href="/interview/copilot.css">
+<script src="/interview/copilot.js" defer></script>
+<link rel="stylesheet" href="/interview/inspection.css">
+<script src="/interview/inspection.js" defer></script>
+<link rel="stylesheet" href="/interview/workflow.css">
+<script src="/interview/workflow.js" defer></script>
+<link rel="stylesheet" href="/interview/prep.css">
+<script src="/interview/prep.js" defer></script>
+<script src="/interview/studio.js" defer></script>
+</head>
+<body>
+<aside>
+  <div class="mast">
+    <a class="brand" href="/interview" aria-label="SpendGuard 经营驾驶舱">
+      <svg viewBox="0 0 36 38" aria-hidden="true">
+        <path fill="#2752e6" d="M18 0 34 6v12Q33 30 18 38 3 30 2 18V6Z"/>
+        <path fill="#558dff" d="m2 6 16-6 16 6-16 7Z"/>
+        <path fill="#1636ba" d="m18 38 0-25 16-7v12Q33 30 18 38"/>
+        <path d="m10 18 6 6 11-12" stroke="white" stroke-width="3.6" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+      </svg><span>SpendGuard</span>
+    </a>
+    <button class="tool" id="menu" aria-expanded="false" aria-controls="navigation" aria-label="展开全部导航"><i data-icon="menu"></i><span id="menuLabel">全部</span></button>
+  </div>
+  <nav aria-label="演示中心" id="navigation">
+    <span>工作台</span>
+    <button data-view="home" data-keywords="主页 首页 概览 资金 预算"><i data-icon="grid"></i>经营驾驶舱</button>
+    <button data-view="assistant" data-keywords="问答 AI 助手 追踪"><i data-icon="spark"></i>财务助手</button>
+    <span>财务与风控</span>
+    <a href="/contract-review" target="_blank" rel="noopener" data-keywords="条款 PDF 文档 问答"><i data-icon="doc"></i>合同审查<b aria-hidden="true">↗</b></a>
+    <button data-view="inspection" data-keywords="导入 Excel CSV 核验"><i data-icon="table"></i>表格查账</button>
+    <button data-view="review" data-keywords="复核 异常"><i data-icon="shield"></i>风险中心<em id="riskCount"></em></button>
+    <button data-view="lab" data-keywords="拆单 试算 发票"><i data-icon="edit"></i>付款演练</button>
+    <button data-view="workflow" data-keywords="审批 复核 报告"><i data-icon="path"></i>流程沙箱</button>
+    <button data-kind="flows" data-keywords="收支 明细 回款"><i data-icon="swap"></i>资金流水</button>
+    <span>演示管理</span>
+    <button data-view="delivery" data-keywords="备份 恢复 自检 指南"><i data-icon="checklist"></i>演示准备</button>
+    <button data-view="center" data-keywords="合成 样本 企业"><i data-icon="data"></i>数据中心</button>
+    <a href="/" target="_blank" rel="noopener"><i data-icon="layers"></i>更多工具<b aria-hidden="true">↗</b></a>
+  </nav>
+  <footer title="本机离线演示 · 合成样本 · 不发起支付"><i class="dot"></i><div><strong>本机离线演示</strong>合成样本 · 不发起支付</div></footer>
+</aside>
+<main>
+  <header>
+    <div class="org">
+      <button class="tool" id="collapse" title="收起侧栏" aria-label="收起侧栏" aria-controls="navigation" aria-expanded="true"><i data-icon="panel"></i></button>
+      <strong><i data-icon="office"></i>青屿智造<span class="tag">合成企业</span></strong>
+    </div>
+    <div class="tools">
+      <button id="jump" aria-haspopup="dialog" aria-label="快速跳转" aria-keyshortcuts="Control+K Meta+K" title="快速跳转 (Ctrl + K)">
+        <i data-icon="search"></i><span>快速跳转</span><kbd>Ctrl K</kbd>
+      </button>
+      <button class="tool" id="theme" title="切换至深色" aria-label="切换至深色"><i data-icon="moon"></i><i data-icon="sun" hidden></i></button>
+      <label title="演示岗位"><span id="avatar" aria-hidden="true"></span><select id="role" aria-label="切换演示岗位"></select></label>
+    </div>
+  </header>
+  <div class="stage" id="stage" aria-busy="true">
+    <div class="heading">
+      <div><h1 id="title">经营驾驶舱</h1><p id="sub">正在核对本机数据…</p></div>
+      <div class="buttons">
+        <button id="focus" hidden></button>
+        <select id="dept" aria-label="按部门筛选"></select>
+        <button id="refresh" aria-label="刷新数据" title="刷新数据"><i data-icon="refresh"></i></button>
+        <button class="primary" id="launch" data-view="lab">＋ 付款演练</button>
+      </div>
+    </div>
+    <p role="status" id="notice" hidden></p>
+    <section id="home" hidden>
+      <div class="cards" id="metrics"></div>
+      <div class="grid">
+        <article class="chart">
+          <div class="head">
+            <h2>现金流趋势 <small>万元</small></h2>
+            <div class="chart-tools">
+              <div class="legend"><span>回款</span><span>支出</span></div>
+              <button id="askMonth" class="link"><i data-icon="spark"></i><span>问助手</span></button>
+              <div class="plot-switch" role="group" aria-label="现金流图形">
+                <button id="lineMode" aria-label="折线图" title="折线图" aria-pressed="true"><i data-icon="line"></i></button>
+                <button id="barMode" aria-label="柱状图" title="柱状图" aria-pressed="false"><i data-icon="bars"></i></button>
+              </div>
+            </div>
+          </div>
+          <div id="trend" role="group" aria-label="全年收支，方向键选择月份，回车查看流水"></div>
+          <div id="monthInfo" role="group" aria-label="按月对照，金额单位为元">
+            <div class="period">
+              <select id="flowMonth" aria-label="选择查看月份"></select>
+              <span>回款 <b id="flowIncome"></b></span>
+              <span>支出 <b id="flowCost"></b></span>
+              <button id="flowOpen" class="link">流水 →</button>
+            </div>
+            <div class="period">
+              <select id="compareMonth" aria-label="选择对照月份，默认跟随上月"></select>
+              <span>回款 <b id="compareIncome"></b></span>
+              <span>支出 <b id="compareCost"></b></span>
+              <button id="compareOpen" class="link">流水 →</button>
+            </div>
+          </div>
+          <span id="periodNotice" class="chart-reader" role="status"></span>
+        </article>
+        <article><div class="head"><h2>风险分布</h2><button class="link" data-kind="risks">查看全部 →</button></div>
+          <div id="risk"></div>
+        </article>
+      </div>
+      <div class="grid bottom">
+        <article><div class="head"><h2>待复核申请</h2><button class="link" data-kind="risks">完整清单 →</button></div>
+          <div id="queue"></div>
+        </article>
+        <article><div class="head"><h2>预算执行</h2><button class="link" data-kind="spend">占用明细 →</button></div>
+          <div id="budgets"></div>
+        </article>
+      </div>
+      <p class="note">期末资金为期初加回款减已付。在途计入应付和预算占用，未扣减资金。风险按待复核申请去重。</p>
+    </section>
+    <section id="assistant" hidden>
+      <div class="ask-layout">
+        <article class="conversation">
+          <div class="head">
+            <h2><i data-icon="spark"></i>财务问答</h2>
+            <span class="tag">离线规则 · 只读</span>
+            <button id="forget" class="link">清空会话</button>
+          </div>
+          <div id="messages" role="log" aria-label="问答记录" aria-live="polite"></div>
+          <div id="ideas" aria-label="建议问题"></div>
+          <form id="composer">
+            <div id="reference" hidden>
+              <span id="referenceText"></span><button type="button" id="detach" class="link" title="保留历史，下一问独立查询">独立提问</button>
+            </div>
+            <textarea id="question" maxlength="300" rows="2" aria-label="财务问题" aria-describedby="follow" placeholder="输入想核对的财务问题…" required></textarea>
+            <div class="composer-line">
+              <small id="follow">Enter 发送 · Shift + Enter 换行</small>
+              <small id="lengthHint" hidden></small>
+              <button id="stop" type="button" hidden>停止接收</button>
+              <button class="primary" id="send">发送 <i data-icon="send"></i></button>
+            </div>
+          </form>
+        </article>
+        <article class="monitor" id="monitor" tabindex="-1">
+          <div class="head"><h2><i data-icon="path"></i>执行过程</h2><button id="activity" class="link">最近记录 ↗</button></div>
+          <div id="runMeta" hidden><strong id="roundNo"></strong><span id="runState" role="status"></span></div>
+          <div id="runScope"></div>
+          <div id="standby">
+            <p>提问后，这里会显示本轮实际调用的工具、来源记录和核对结果。</p>
+            <h3>可查询的数据</h3>
+            <div id="sourceScope"></div>
+            <dl id="sourceCounts"></dl>
+            <p>收支和风险可按月查询。应收、应付与在途使用 12 月末快照，预算按年度统计。</p>
+          </div>
+          <ol id="trace" aria-label="工具执行步骤"></ol>
+          <div id="usage"></div>
+          <button id="backAnswer" class="link" hidden>返回这轮回答 ↑</button>
+          <p class="monitor-note"><i data-icon="checkShield"></i>仅读取本机合成数据，未调用语言模型。不能执行付款或审批。</p>
+        </article>
+      </div>
+      <p class="note">仅查询青屿智造合成数据。更换顶部部门、岗位或样本版本后，请重新提问。</p>
+    </section>
+    <section id="inspection" hidden>
+      <article id="uploadCard">
+        <div class="head"><h2>导入付款明细</h2><span class="tag">临时查账 · 不入账</span></div>
+        <div class="import-grid">
+          <div id="uploadZone">
+            <div class="sheet-symbol" aria-hidden="true">X</div>
+            <h2>把付款表拖到这里</h2>
+            <p>Excel 工作簿或 UTF-8 CSV · 2 MB 以内</p>
+            <input id="sheetFile" hidden type="file" accept=".xlsx,.csv" aria-label="付款明细">
+            <button class="primary" id="chooseSheet">选择本机文件</button>
+          </div>
+          <div class="import-help">
+            <small>第一次使用</small>
+            <h2>用 9 行付款明细试一次</h2>
+            <p>核对同一供应商的三份合同，找出拆单、重复记录及一分钱的票面差额。</p>
+            <button id="sampleSheet">载入合成样表</button>
+            <a href="/interview/payment-sample.xlsx" download="SpendGuard-付款明细.xlsx">下载 Excel 样表 ↓</a>
+          </div>
+        </div>
+      </article>
+      <article id="requiredCard">
+        <h2>准备表格</h2>
+        <div class="file-guide">
+          <p><b>01　首行放列名</b>申请号、日期、供应商、合同号、发票号、金额、状态。可另加票面金额和币种。</p>
+          <p><b>02　检查数据</b>每张表最多 500 行、32 列。人民币元精确到分，状态填写已付、在途或待审。公式请先转为值。</p>
+          <p><b>03　确认后查账</b>每次只查一个主体的一张表。按原表行号核对，每条异常可追溯来源。只用合成或脱敏资料。</p>
+        </div>
+      </article>
+      <article id="previewCard" hidden>
+        <div class="head">
+          <div><h2 id="sheetName"></h2><small id="sheetInfo"></small></div>
+          <div class="buttons"><select aria-label="工作表" id="sheetTab"></select>
+            <button id="discardSheet">清空表格</button>
+            <button class="primary" id="runInspection">确认并查账 →</button></div>
+        </div>
+        <details id="mappingBox"><summary id="mapLabel"></summary>
+          <div id="fieldMap"></div><button id="applyMap">应用列匹配</button>
+        </details>
+        <div id="tableChecks" role="status"></div>
+        <div id="sheetTrace" hidden></div>
+        <div id="sheetGrid" class="sheet-scroll"></div>
+        <div id="sheetPager" class="buttons"></div>
+      </article>
+      <p class="note">文件仅发送至本机演示服务，不写入账本。刷新页面、切换岗位或演示数据版本变化会清空本页的导入与复核标记。</p>
+    </section>
+    <section id="review" hidden>
+      <article>
+        <div class="head">
+          <div class="risk-tabs"><button id="fromDemo">演示企业</button><button id="fromSheet">导入表格</button></div>
+          <div class="buttons"><button id="backSheet">导入明细</button><button id="exportChecks">导出核查记录</button></div>
+        </div>
+        <div id="riskSummary"></div>
+        <p id="riskScope" class="note"></p>
+        <div id="sheetDelta" role="status" hidden></div>
+      </article>
+      <article>
+        <div class="head"><h2 id="resultSize">复核清单</h2>
+          <div class="buttons">
+            <select id="riskRule" aria-label="风险类型"></select>
+            <select id="riskState" aria-label="跟进状态"><option value="">全部状态</option><option>待复核</option><option>待补件</option><option>已核对</option></select>
+            <input id="riskSearch" placeholder="查供应商、申请或发票" aria-label="查找来源" maxlength="64">
+          </div>
+        </div>
+        <div id="riskList"></div>
+        <div id="riskPager" class="buttons"></div>
+      </article>
+      <p class="note">逐条打开查看来源。跟进状态仅在此页有效，不改变审批结果。导出包含全部核查条目与关联行，请妥善保存。</p>
+    </section>
+    <section id="workflow" hidden>
+      <div class="wf-bar">
+        <div id="wfCounts"></div>
+        <div class="buttons">
+          <button id="wfClear" hidden>清空流程</button>
+          <button id="wfNew" class="primary">＋ 新申请</button>
+        </div>
+      </div>
+      <div class="wf-layout">
+        <article class="wf-sidebar">
+          <div class="head"><h2>申请列表</h2><span id="wfSize" class="tag"></span></div>
+          <select id="wfFilter" aria-label="筛选申请">
+            <option value="">全部申请</option><option value="mine">当前岗位待办</option>
+            <option value="active">进行中</option><option value="ended">已结束</option>
+          </select>
+          <div id="wfQueue"></div>
+        </article>
+        <div class="wf-main">
+          <article id="wfDraft">
+            <div class="head"><h2>发起模拟付款申请</h2><span class="tag">人民币元</span></div>
+            <p>选择情景或填写金额，核对后由经办人发起。演练只使用合成资料。</p>
+            <div class="presets" id="wfPresets">
+              <button data-scenario="split">拆单付款</button><button data-scenario="large">单笔达线</button>
+              <button data-scenario="excess">超发票余额</button><button data-scenario="clear">未达线对照</button>
+            </div>
+            <form id="wfForm">
+              <label>采购合同与供应商<select name="wf_contract" required></select></label>
+              <div class="wf-fields">
+                <label>发票金额<input name="wf_invoice" maxlength="10" inputmode="decimal" required></label>
+                <label>已付金额<input name="wf_first" maxlength="10" inputmode="decimal" required></label>
+                <label>在途金额<input name="wf_second" maxlength="10" inputmode="decimal" required></label>
+                <label>本次申请<input name="wf_third" maxlength="10" inputmode="decimal" required></label>
+              </div>
+              <label>申请说明<input name="wf_note" maxlength="180" required placeholder="例如，按采购合同申请本期货款"></label>
+              <div id="wfPreviewText" role="status"></div>
+              <div class="buttons"><button id="wfPreview" type="submit">核对金额</button>
+                <button type="button" id="wfSubmit" class="primary" disabled>发起申请</button>
+                <button type="button" id="wfOperator">切换至经办人 →</button>
+              </div>
+            </form>
+          </article>
+          <article id="wfCase" hidden>
+            <div class="head"><div><h2 id="wfCompany"></h2><small id="wfRef"></small></div>
+              <button id="wfReport">查看复核报告 ↗</button></div>
+            <ol id="wfSteps"></ol>
+            <div id="wfMoney"></div>
+            <div id="wfRisk"></div>
+            <div id="wfAction"></div>
+          </article>
+          <article id="wfTrail" hidden>
+            <div class="head"><h2>办理记录</h2><small>按最新操作排序</small></div>
+            <div id="wfEvents"></div>
+          </article>
+        </div>
+      </div>
+      <p class="note">仅在本浏览器会话中模拟岗位交接，最多 20 份申请。服务重启、会话失效或演示账本版本变化后流程失效。请先导出报告。出纳核对归档不会发起付款或记账。</p>
+    </section>
+    <section id="lab" hidden>
+      <article class="lab-bar">
+        <div class="presets" id="presets" role="group" aria-label="选择练习场景">
+          <button data-case="split">拆单付款</button><button data-case="large">单笔达线</button>
+          <button data-case="excess">超发票余额</button><button data-case="clear">未达线对照</button>
+        </div>
+        <span class="tag">30 天窗口 · 50,000 元审批线</span>
+      </article>
+      <div class="grid labgrid">
+        <article>
+          <h2>付款申请</h2>
+          <form id="form">
+            <label>采购合同与供应商<select name="contract" id="contract" required></select></label>
+            <label>发票金额（元）<input name="invoice" inputmode="decimal" required maxlength="10"></label>
+            <div class="lab-history">
+              <label>12 月 29 日 · 已付<input name="first" inputmode="decimal" required maxlength="10"></label>
+              <label>12 月 30 日 · 在途<input name="second" inputmode="decimal" required maxlength="10"></label>
+            </div>
+            <div class="lab-current">
+              <label>12 月 31 日 · 本次申请（元）<input name="third" inputmode="decimal" required maxlength="10"></label>
+              <div id="tryAmounts" role="group" aria-label="只填入本次金额，仍需手动核对">
+                <small>试填</small>
+                <button type="button" data-amount="12000.00">12,000.00</button>
+                <button type="button" data-amount="11999.99">11,999.99</button>
+              </div>
+            </div>
+            <button class="primary" id="preview">核对付款</button>
+          </form>
+          <p class="note">在途计入审批占用，尚未付出。核对只做试算。</p>
+        </article>
+        <article id="labReview">
+          <div class="head"><h2>核对结果</h2><span id="labStatus" role="status"></span></div>
+          <div id="decision"></div>
+          <div class="lab-actions">
+            <button class="primary" id="wfCarry" disabled>带入流程沙箱 →</button>
+            <button id="save" disabled>加入演示企业</button>
+          </div>
+          <p class="note" id="effects"></p>
+          <button class="link" data-view="home">返回经营驾驶舱 →</button>
+        </article>
+      </div>
+    </section>
+    <section id="delivery" hidden>
+      <article class="prep-status">
+        <div><h2 id="prepReady" role="status">正在核对本机环境…</h2>
+          <p id="prepSummary"></p></div>
+        <div class="buttons"><button id="prepCheck">重新自检</button><button class="primary" data-view="home">进入驾驶舱 →</button></div>
+      </article>
+      <div class="prep-grid">
+        <article class="prep-route">
+          <div class="head"><h2>五分钟面试路线</h2><span class="tag">手动操作 · 初始样本</span></div>
+          <div id="prepGuide"></div>
+          <p id="prepChanged" class="note" hidden>当前有现场记录，实际汇总可能与初始样本不同。</p>
+        </article>
+        <div class="prep-side">
+          <article>
+            <div class="head"><h2>启动检查</h2><span class="tag" id="prepCount"></span></div>
+            <ul id="prepChecks"></ul>
+            <p class="note" id="prepMode"></p>
+          </article>
+          <article class="prep-brief">
+            <h2>面试答辩</h2>
+            <p>金额由服务端用 Decimal 计算。助手执行离线查询，合同回答可回看原文。未命中规则仍需人工审核。</p>
+            <p>企业数据、合同、样表和试算各自独立，金额相同也不能认定为同一交易。</p>
+            <details id="prepEvidence">
+              <summary>查看离线评测结果与限制</summary>
+              <p>五单规则与 Agent 回归各 150/150，红队拦截 6/6。合同留出 24 份中误升 2、漏检 2，协同 6 例中误升 1、漏检 1。3 项外部 PDF 测试缺样本跳过。以上为离线测试，不能推算真实付款准确率。</p>
+              <small>本机验收记录 · 非实时跑分</small>
+              <code>126-SpendGuard-新版开发规划/39-前端第七批面试联演与最终验收.md</code>
+            </details>
+          </article>
+        </div>
+      </div>
+      <div class="prep-grid prep-tools">
+          <article>
+            <div class="head"><h2>演示企业备份</h2><span class="tag" id="prepSaved"></span></div>
+            <p class="note">仅保存加入合成企业的付款演练。恢复会替换所有窗口的现场记录，请先备份。</p>
+            <div class="buttons" id="prepAdmin" hidden>
+              <button id="prepDownload" class="primary">下载备份</button>
+              <button id="prepPick">选择备份并预览</button>
+              <input type="file" id="prepFile" accept=".json,application/json" hidden>
+            </div>
+            <p class="note" id="prepAccess" hidden>切换至演示管理员可备份和恢复。</p>
+            <button class="link" data-view="center">管理初始样本 →</button>
+          </article>
+          <article>
+            <div class="head"><h2>演示结束</h2><button id="prepEnd">清理本次会话</button></div>
+            <p class="note">保留演示企业记录。流程报告、查账结果请先导出，合同审查页需单独关闭。</p>
+          </article>
+      </div>
+    </section>
+    <section id="center" hidden>
+      <article><div class="head"><h2>合成企业资料</h2><span class="tag" id="rev"></span></div>
+        <div class="tiles" id="tiles"></div>
+        <p class="note">初次启动自动初始化。此电脑上的演示窗口共用一套样本。切换岗位只影响演示权限，不影响正式企业账号。</p>
+      </article>
+      <div class="grid labgrid">
+        <article><div class="head"><h2>环境自检</h2><button class="link" id="check">重新检查</button></div>
+          <div id="checks"></div>
+          <p id="model" class="note"></p>
+        </article>
+        <article><h2>管理现场记录</h2>
+          <p id="saved"></p>
+          <p class="note">恢复将撤销本机演示企业的所有现场新增记录。原始合成样本保持不变。不会访问其他企业数据或合同审查文件。</p>
+          <button id="reset">恢复初始样本</button>
+        </article>
+      </div>
+    </section>
+  </div>
+</main>
+<dialog id="jumpDialog" aria-label="快速跳转">
+  <div class="search-line">
+    <i data-icon="search"></i>
+    <input id="jumpInput" type="search" aria-label="搜索页面" placeholder="搜索页面或功能，如「拆单」" maxlength="60" autocomplete="off" autofocus>
+    <button id="jumpClose" aria-label="关闭快速跳转">Esc</button>
+  </div>
+  <div id="jumpList"></div>
+  <div class="jump-help"><span id="jumpCount" role="status"></span><small>↑ ↓ 选择　Enter 打开</small></div>
+</dialog>
+<dialog id="drawer" aria-labelledby="dtitle">
+  <div class="head"><h2 id="dtitle"></h2><button id="close" aria-label="关闭">×</button></div>
+  <div id="inside"></div>
+</dialog>
+</body></html>

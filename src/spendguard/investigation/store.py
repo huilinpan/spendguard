@@ -212,6 +212,9 @@ def _unique_violation(exc: BaseException) -> bool:
 def _check_payload(payload: dict[str, Any], *, where: str) -> None:
     if not isinstance(payload, dict):
         raise InvalidState(f"{where} 必须是对象")
+    from ..sensitive import private_fields
+    if private_fields(payload):
+        raise InvalidState("工具记录包含受限字段")
     stack = [payload]
     while stack:
         item = stack.pop()

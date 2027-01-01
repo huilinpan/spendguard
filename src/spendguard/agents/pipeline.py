@@ -13,6 +13,14 @@ from typing import Any
 
 from .auditor import AuditorPolicy, RuleAuditor
 from .contracts import AuditReport, PlanDecision, ReviewVerdict, Route
+from .independent_review import (
+    AuthorizedSourceBundle,
+    CitationProposal,
+    GovernedReviewPipeline,
+    GovernedReviewResult,
+    IndependentReviewStep,
+    build_review_capabilities,
+)
 from .planner import PlannerPolicy, RulePlanner
 from .reviewer import ReviewerPolicy, RuleReviewer
 from .route_gold import case_meta_for
@@ -91,4 +99,16 @@ def pipeline_summary(results: list[PipelineResult]) -> dict[str, Any]:
     }
 
 
-__all__ = ["Pipeline", "PipelineResult", "SEVERITY_ORDER", "pipeline_summary", "stricter"]
+__all__ = [
+    "AuthorizedSourceBundle",
+    "CitationProposal",
+    "GovernedReviewPipeline",
+    "GovernedReviewResult",
+    "IndependentReviewStep",
+    "Pipeline",
+    "PipelineResult",
+    "SEVERITY_ORDER",
+    "build_review_capabilities",
+    "pipeline_summary",
+    "stricter",
+]

@@ -13,6 +13,9 @@ from ..contracts import (
     Contract, DocumentSet, GoodsReceipt, History, Invoice, LineItem, Money, Party,
     PaymentRequest, PaymentTerm, PaymentTrigger, PurchaseOrder, ReceiptLine, content_hash, q2,
 )
+from ..contracts.budgets import BudgetBook, BudgetContext
+from ..contracts.obligations import ContractObligationBook
+from ..contracts.payees import PayeeBook
 from ..match.anomaly import AnomalyCode
 from .types import DocType
 from .values import ComposeError, _parse_amount, _parse_date, parse_rate
@@ -24,11 +27,22 @@ def compose_document_set(values: dict[str, str], *, case_id: str) -> tuple[Docum
     return demo(values, case_id=case_id)
 
 
-def audit_composed(ds: DocumentSet, history: History) -> dict[str, Any]:
+def audit_composed(
+    ds: DocumentSet,
+    history: History,
+    *,
+    payees: PayeeBook | None = None,
+    obligations: ContractObligationBook | None = None,
+    budgets: BudgetBook | None = None,
+    budget_context: BudgetContext | None = None,
+) -> dict[str, Any]:
     """跑一遍引擎，返回与审核台一致的字段。"""
     from ..agent import run_case
 
-    result = run_case(ds, history)
+    result = run_case(
+        ds, history, payees=payees, obligations=obligations,
+        budgets=budgets, budget_context=budget_context,
+    )
     codes = [f.code.value if hasattr(f.code, "value") else str(f.code) for f in result.findings]
     return {
         "case_id": ds.case_id,
@@ -186,7 +200,7 @@ def compose_from_documents(
                 raise ReferenceConflict(f"{kind.value}.{key}", value, f"{target}.{key}", expected)
     ds = DocumentSet(case_id=case_id, as_of=as_of or date.today(), **parts)
     ledger = history if history is not None else History(available=False)
-    notes = ["人民币五单核对。发票税额由价税合计及税率反算，未核对收款账户和合同条款原文。"]
+    notes = ["人民币五单核对。发票税额由价税合计及税率反算，未核对合同条款原文。"]
     if not ledger.available:
         notes.append("未接入历史账本，无法核实查重、已付和在途占用，请补充账本后复核。")
     return ds, ledger, tuple(notes)

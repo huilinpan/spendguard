@@ -6,7 +6,8 @@
 
 from __future__ import annotations
 
-from decimal import ROUND_HALF_UP, Decimal
+from contextlib import contextmanager
+from decimal import ROUND_HALF_UP, Decimal, localcontext
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -23,6 +24,22 @@ Amount = Annotated[Decimal, Field(max_digits=18, decimal_places=2)]
 def q2(value: Decimal) -> Decimal:
     """四舍五入到分（银行家舍入不用，业务上按四舍五入）。"""
     return value.quantize(CENT, rounding=ROUND_HALF_UP)
+
+
+class CurrencyScopeError(ValueError):
+    """当前人民币汇总不能混入未换算的外币。"""
+
+
+def require_cny(currency: Currency) -> None:
+    if currency != "CNY":
+        raise CurrencyScopeError("该汇总仅适用于人民币，含未换算的外币，无法计算")
+
+
+def exact_amount(value: Decimal) -> Decimal:
+    """外部输入必须精确到分。只对计算结果使用 q2 的舍入语义。"""
+    if not value.is_finite() or value.copy_abs() >= Decimal("1e16") or value != q2(value):
+        raise ValueError("金额须为有限数字，整数最多 16 位，小数最多两位")
+    return q2(value)
 
 
 class Money(BaseModel):
@@ -65,3 +82,10 @@ class Money(BaseModel):
 
     def __str__(self) -> str:
         return f"{self.amount} {self.currency}"
+
+
+@contextmanager
+def fx_precision():
+    """Keep full 18-digit amounts and 15-digit rates, plus headroom for aggregation."""
+    with localcontext(prec=50):
+        yield

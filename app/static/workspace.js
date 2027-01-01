@@ -2,6 +2,7 @@
 let workspaceRequest = 0;
 let initialized = false;
 let workspaceIdentity = null;
+let workspaceContext = '';
 let jobTimer, jobSequence = 0;
 let accountSwitchSeq = 0;
 let accountSwitchActive = 0;
@@ -114,10 +115,50 @@ async function refreshJobs() {
   }
 }
 
+function invalidateWorkspaceAccess() {
+  ++workspaceRequest;
+  const previous = workspaceIdentity;
+  workspaceIdentity = null;
+  workspaceContext = '';
+  window.OperationsUI?.clear();
+  window.AccountingUI?.clear();
+  window.PlanningUI?.clear();
+  window.DeliveryUI?.clear();
+  window.DeskUI?.clear();
+  window.IntakeUI?.clear();
+  window.ScopeUI?.clear();
+  window.TeamUI?.clear();
+  window.ApprovalUI?.clear();
+  window.FinanceUI?.clear();
+  window.TreasuryUI?.clear();
+  window.AssistantUI?.clear();
+  for (const name of ['Payee', 'Obligation', 'Budget', 'Calendar', 'Reconciliation', 'Receivables',
+                      'Cashflow', 'Metrics', 'Scheduling', 'Closing', 'Extensions']) {
+    window[name + 'UI']?.enable(false, true);
+  }
+  for (const id of ['archive', 'jobPanel', 'book', 'logout']) $(id).hidden = true;
+  $('spaceName').textContent = '工作区暂不可用';
+  $('loginOpen').hidden = false;
+  $('quota').textContent = '';
+  if (previous && typeof resetForAccountIdentityChange === 'function') resetForAccountIdentityChange();
+}
+
 async function workspaceAPI(url, body) {
-  const response = await fetch(url, body ? {
-    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)
-  } : {});
+  const actor = workspaceIdentity, switchSeq = accountSwitchSeq;
+  const headers = {};
+  if (workspaceContext && !['/api/workspace','/api/login','/api/logout','/api/register','/api/team/join'].includes(url)) {
+    headers['X-SG-Context'] = workspaceContext;
+  }
+  if (body) headers['Content-Type'] = 'application/json';
+  const response = await fetch(url, body ? {method: 'POST', headers, body: JSON.stringify(body)} : {headers});
+  const current = actor && actor === workspaceIdentity && switchSeq === accountSwitchSeq && !accountSwitchActive;
+  if (current && response.status === 401) {
+    // 已失效会话的首个业务请求即清空旧企业数据，作废仍在途的工作区加载。
+    invalidateWorkspaceAccess();
+  } else if (current && response.status === 403 && headers['X-SG-Context'] && url !== '/api/ingest/jobs') {
+    // 角色变更仍可能持有有效会话。以服务端当前成员版本决定是否重置。
+    await refreshWorkspace();
+  }
   let data;
   try {
     data = await response.json();
@@ -131,6 +172,16 @@ async function workspaceAPI(url, body) {
     error.status = response.status;
     throw error;
   }
+  // A response accepted before revocation may arrive after another tab changed the session.
+  if (headers['X-SG-Context'] && /^\/api\/(approvals|invoices|obligations)(?:[/?]|$)/.test(url)) {
+    if (!current || workspaceIdentity !== actor) throw Error('工作区已切换');
+    const check = await workspaceAPI('/api/workspace');
+    if (check.scope_context !== headers['X-SG-Context'] || actor !== workspaceIdentity ||
+        switchSeq !== accountSwitchSeq || accountSwitchActive) {
+      if (actor === workspaceIdentity && !accountSwitchActive) await refreshWorkspace();
+      throw Error('授权已变更，请重新查询');
+    }
+  }
   return data;
 }
 
@@ -140,7 +191,8 @@ async function refreshWorkspace() {
     const info = await workspaceAPI(document.body.dataset.preview ? '/api/preview/workspace' : '/api/workspace');
     if (sequence !== workspaceRequest) return;
     const company = info.company;
-    const identity = String(company || '');
+    workspaceContext = info.scope_context || '';
+    const identity = workspaceContext || (info.actor ? info.actor + '/' + info.member_version : String(company || ''));
     let identityChanged = false;
     if (initialized && workspaceIdentity !== null && identity !== workspaceIdentity) {
       // 账户身份变化时立即清空旧企业工作台（DOCS、报告、账本显示/预览、确认与文件选择），
@@ -148,6 +200,7 @@ async function refreshWorkspace() {
       // initialized 之后的任何身份变化（含访客↔企业、会话过期→访客）都必须整页客户端重置；
       // 只有首次加载（initialized=false / workspaceIdentity=null）不在此列。
       identityChanged = true;
+      for (const name of ['Team','Approval','Finance','Treasury','Assistant','Scope','Desk','Intake','Operations','Accounting','Planning','Delivery']) window[name+'UI']?.clear();
       if (typeof resetForAccountIdentityChange === 'function') {
         resetForAccountIdentityChange();
       } else {
@@ -169,6 +222,7 @@ async function refreshWorkspace() {
     $('loginOpen').hidden = Boolean(company) || !info.accounts;
     $('registerOpen').hidden = Boolean(company) || !info.signup;
     $('logout').hidden = !company;
+
     $('privacy').textContent = company
       ? '审核后保存五单字段、修改记录和报告。草稿有效期 30 分钟。'
       : '草稿有效期 30 分钟，访客不保存历史报告。' + (info.accounts ? '请先登录再上传需要留存的单据。' : '');
@@ -186,11 +240,35 @@ async function refreshWorkspace() {
     $('ocrPolicy').textContent = info.ocr
       ? '自动识别会将图片或文本发送至智谱。按整份文件预扣页数，失败不返还。PDF 最多读取前 4 页。请先脱敏。'
       : '未配置模型，请对照原件填写。';
-    $('book').hidden = !company || !$('demoOptions').hidden;
-    $('jobPanel').hidden = !company;
+    const fullView = !!company && !info.scope_restricted && $('demoOptions').hidden;
+    window.ScopeUI?.sync(info, $('demoOptions').hidden);
+    $('book').hidden = !fullView;
+    window.PayeeUI?.enable(fullView, identityChanged);
+    window.ObligationUI?.enable(fullView, identityChanged);
+    window.BudgetUI?.enable(fullView, identityChanged);
+    window.CalendarUI?.enable(fullView, identityChanged);
+    window.ReconciliationUI?.enable(fullView, identityChanged);
+    window.ReceivablesUI?.enable(fullView, identityChanged);
+    window.CashflowUI?.enable(fullView, identityChanged);
+    window.MetricsUI?.enable(fullView, identityChanged);
+    window.SchedulingUI?.enable(fullView, identityChanged);
+    window.ClosingUI?.enable(fullView, identityChanged);
+    window.ExtensionsUI?.enable(fullView, identityChanged);
+    window.TeamUI?.sync(info, fullView);
+    window.ApprovalUI?.sync(info, fullView);
+    window.FinanceUI?.sync(info, $('demoOptions').hidden);
+    window.TreasuryUI?.sync(info, fullView);
+    window.AssistantUI?.sync(info, fullView);
+    $('jobPanel').hidden = !company || info.scope_restricted;
     updateBackground();
-    if (company) refreshJobs();
-    $('archive').hidden = !company;
+    if (company && !info.scope_restricted) refreshJobs();
+    $('archive').hidden = !company || info.scope_restricted;
+    window.IntakeUI?.sync(info, fullView);
+    window.OperationsUI?.sync(info, fullView);
+    window.AccountingUI?.sync(info, fullView);
+    window.PlanningUI?.sync(info, fullView);
+    window.DeliveryUI?.sync(info, fullView);
+    window.DeskUI?.sync(info, $('demoOptions').hidden);
     $('archive').querySelector('summary').textContent = '最近审核（显示 ' + info.reports.length + ' 条，最多 20 条）';
     $('reportList').replaceChildren();
     if (!info.reports.length) $('reportList').textContent = '完成一次五单审核后，可在此查看报告。';
@@ -202,6 +280,7 @@ async function refreshWorkspace() {
       button.onclick = async () => {
         try {
           const audit = await workspaceAPI('/api/reports/' + row.id);
+          if (workspaceIdentity !== identity || accountSwitchPending) return;
           $('savedTitle').textContent = title;
           renderResult(audit, $('savedBody'));
           const investigate = $('investigateSaved');
@@ -224,6 +303,9 @@ async function refreshWorkspace() {
     if (sequence !== workspaceRequest) return;
     $('accountError').textContent = err.message;
     $('spaceName').textContent = '工作区暂不可用';
+    if (err.status === 401 || err.status === 403) {
+      invalidateWorkspaceAccess();
+    }
   }
 }
 $('closeReport').onclick = () => $('saved').close();
@@ -233,6 +315,7 @@ function openAccount(create) {
     return;
   }
   $('accountError').textContent = '';
+  window.TeamUI?.closeJoin();
   $('registration').hidden = $('registration').disabled = !create;
   $('loginForm').hidden = false;
   $('loginForm').elements.password.autocomplete = create ? 'new-password' : 'current-password';
@@ -264,7 +347,7 @@ async function switchAccount(path, data) {
     await workspaceAPI(path, data);
     if (accountSwitchActive !== requestId) return;
     notifyAccountSwitch('success', action);
-    location.replace('/ingest');
+    location.replace('/enterprise');
   } catch (err) {
     if (accountSwitchActive !== requestId) return;
     $('accountError').textContent = err.message;

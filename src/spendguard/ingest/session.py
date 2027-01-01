@@ -44,6 +44,7 @@ class DraftSession:
     changes: tuple[dict[str, Any], ...] = ()
     revision: int = 0
     built: dict[str, Any] | None = None
+    intake: dict[str, Any] | None = None
 
 
 def revised(session: DraftSession, values: dict[str, str]) -> DraftSession:

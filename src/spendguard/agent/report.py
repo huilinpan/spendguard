@@ -113,9 +113,12 @@ def render_narrative(
         reasons.append(f"另有提示项：{f.message}")
     if not reasons:
         reasons.append("已执行的检查未发现异常")
-    if evidence:
-        refs = "、".join(f"{e.ref}（第 {e.page} 页）" if e.page else e.ref for e in evidence[:3])
+    clauses = [e for e in evidence if e.kind == "clause"]
+    if clauses:
+        refs = "、".join(f"{e.ref}（第 {e.page} 页）" if e.page else e.ref for e in clauses[:3])
         reasons.append(f"判断依据为合同条款 {refs}")
+    if any(e.kind == "history" for e in evidence):
+        reasons.append("请按报告中的合同号和申请号逐笔核对付款记录")
 
     if blocking:
         advice = "建议：先按上述问题补齐材料或核实来源，处理完成后再提交；涉及金额与数量的，须由经办人书面确认。"

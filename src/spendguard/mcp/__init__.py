@@ -5,6 +5,7 @@
 """
 
 from .catalog import DESCRIPTIONS_V0, DESCRIPTIONS_V1, DESCRIPTIONS_V2, build_registry
+from .metrics import build_enterprise_metrics_registry
 from .protocol import MCP_PROTOCOL_VERSION, RPCError
 from .registry import PromptSpec, Registry, ResourceSpec, ToolSpec
 from .server import MCPServer
@@ -19,6 +20,7 @@ __all__ = [
     "ToolSpec",
     "ResourceSpec",
     "PromptSpec",
+    "build_enterprise_metrics_registry",
     "build_registry",
     "DESCRIPTIONS_V0",
     "DESCRIPTIONS_V1",

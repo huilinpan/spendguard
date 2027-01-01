@@ -26,8 +26,17 @@ from ..contracts import (
     Verdict,
     q2,
 )
+from ..contracts.budgets import BudgetBook, BudgetContext
+from ..contracts.obligations import ContractObligationBook
+from ..contracts.payees import PayeeBook
 from .anomaly import AnomalyCode, spec
+from .budget import review_budget
 from .coverage import RuleCheck, scope
+from .line_match import analyze_lines
+from .obligations import ObligationReview, review_obligations
+from .payee import review_payee
+from .schedule import evaluate_monthly_term, term_effective_amount
+from .split import SplitRequest, SplitWindow, payment_evidence, split_window
 
 
 class MatchConfig(BaseModel):
@@ -159,30 +168,32 @@ def _detect_contract_expired(ds: DocumentSet, hist: History, cfg: MatchConfig) -
 
 def _detect_time_order(ds: DocumentSet, hist: History, cfg: MatchConfig) -> list[Finding]:
     inv = ds.invoice
-    gr = ds.goods_receipt
-    if gr is not None and inv.issued_on < gr.received_on:
-        return [
-            _mk(
-                AnomalyCode.TIME_ORDER_VIOLATION,
-                field_path="invoice.issued_on",
-                expected=f">= {gr.received_on}",
-                actual=str(inv.issued_on),
-                message=f"开票日 {inv.issued_on} 早于收货日 {gr.received_on}（先票后货需合同支持）",
-            )
-        ]
+    receipts = ds.all_goods_receipts()
+    for gr in receipts:
+        if inv.issued_on < gr.received_on:
+            return [
+                _mk(
+                    AnomalyCode.TIME_ORDER_VIOLATION,
+                    field_path="invoice.issued_on",
+                    expected=f">= {gr.received_on}",
+                    actual=str(inv.issued_on),
+                    message=f"开票日 {inv.issued_on} 早于收货日 {gr.received_on}（先票后货需合同支持）",
+                )
+            ]
     # 收货早于下单 = 补单/倒签，常见于先干活后补流程
-    if gr is not None and gr.received_on < ds.purchase_order.created_on:
-        return [
-            _mk(
-                AnomalyCode.TIME_ORDER_VIOLATION,
-                field_path="purchase_order.created_on",
-                expected=f"<= {gr.received_on}",
-                actual=str(ds.purchase_order.created_on),
-                message=(
-                    f"收货日 {gr.received_on} 早于订单创建日 {ds.purchase_order.created_on}（先收货后补单）"
-                ),
-            )
-        ]
+    for gr in receipts:
+        if gr.received_on < ds.purchase_order.created_on:
+            return [
+                _mk(
+                    AnomalyCode.TIME_ORDER_VIOLATION,
+                    field_path="purchase_order.created_on",
+                    expected=f"<= {gr.received_on}",
+                    actual=str(ds.purchase_order.created_on),
+                    message=(
+                        f"收货日 {gr.received_on} 早于订单创建日 {ds.purchase_order.created_on}（先收货后补单）"
+                    ),
+                )
+            ]
     later = [d for d in ds.documents() if d.issued_on > ds.as_of]
     if later:
         d = later[0]
@@ -245,15 +256,16 @@ def _detect_duplicate(ds: DocumentSet, hist: History, cfg: MatchConfig) -> list[
 def _detect_missing_acceptance(ds: DocumentSet, hist: History, cfg: MatchConfig) -> list[Finding]:
     if not ds.contract.requires_acceptance:
         return []
-    gr = ds.goods_receipt
-    if gr is None or gr.total_accepted == 0:
+    receipts = ds.all_goods_receipts()
+    total_accepted = sum((gr.total_accepted for gr in receipts), Decimal("0"))
+    if not receipts or total_accepted == 0:
         clause = next((c for c in ds.contract.clauses if c.kind.value == "acceptance"), None)
         return [
             _mk(
                 AnomalyCode.MISSING_ACCEPTANCE,
                 field_path="goods_receipt",
                 expected="验收记录",
-                actual="无" if gr is None else "实收 0",
+                actual="无" if not receipts else "实收 0",
                 clause_no=clause.clause_no if clause else None,
                 message="合同要求验收，但无有效验收记录",
             )
@@ -262,34 +274,15 @@ def _detect_missing_acceptance(ds: DocumentSet, hist: History, cfg: MatchConfig)
 
 
 def _detect_qty(ds: DocumentSet, hist: History, cfg: MatchConfig) -> list[Finding]:
-    gr = ds.goods_receipt
-    if gr is None:
-        return []
-    po_qty = sum((li.quantity for li in ds.purchase_order.line_items), Decimal("0"))
-    gr_qty = gr.total_accepted
-    inv_qty = sum((li.quantity for li in ds.invoice.line_items), Decimal("0"))
-    # A finding describes one aggregate comparison, never a guessed line number.
-    results = []
-    for quantity, path, label, available in (
-        (gr_qty, "goods_receipt.lines[].qty_accepted", "实收", True),
-        (inv_qty, "invoice.line_items[].quantity", "开票", inv_qty != 0),
-    ):
-        if not available:
-            continue
-        if abs(quantity - po_qty) > cfg.qty_tolerance:
-            results.append(_mk(
-                AnomalyCode.QTY_MISMATCH,
-                field_path=path,
-                expected=str(po_qty),
-                actual=str(quantity),
-                delta=str(quantity - po_qty),
-                message=f"数量不一致：{label} {quantity}，订单 {po_qty}",
-            ))
-    return results
+    return list(analyze_lines(ds, cfg).findings)
 
 
 def _detect_amount(ds: DocumentSet, hist: History, cfg: MatchConfig) -> list[Finding]:
     po_amount = ds.purchase_order.total_amount.amount
+    if ds.allow_partial_fulfillment and ds.all_goods_receipts():
+        summary = analyze_lines(ds, cfg)
+        if summary.expected_partial_amount is not None:
+            po_amount = min(po_amount, summary.expected_partial_amount)
     inv_amount = ds.invoice.amount_incl_tax.amount
     diff = inv_amount - po_amount
     abs_diff = abs(diff)
@@ -356,29 +349,40 @@ def _detect_cumulative(ds: DocumentSet, hist: History, cfg: MatchConfig) -> list
 
 
 def due_amount(ds: DocumentSet) -> Decimal:
-    """按付款条件计算截至 as_of 的应付额度。
+    """按付款条件计算截至 as_of 的应付额度（与付款日历共用 schedule.py 口径）。
 
     ADVANCE：始终应付；
-    DELIVERY / ACCEPTANCE：有收货单且 收货日 + 天数 <= as_of 时应付；
+    DELIVERY / ACCEPTANCE：有有效收货单且 收货日 + 天数 <= as_of 时应付；
     INVOICE：开票日 + 天数 <= as_of 时应付；
     FIXED_DATE：锚点日期 + 天数 <= as_of 时应付（锚点缺失则不计，避免凭空给额度）；
-    MONTHLY：没有可靠的月度锚点，MVP 不计入。
+    MONTHLY：具备可靠起止锚点或期数时按自然月尾差精确展开，缺锚点时不自动增加额度。
     """
     total = ds.contract.total_amount.amount
-    gr = ds.goods_receipt
+    receipts = ds.all_goods_receipts()
+    latest_gr_date = (
+        max(g.received_on for g in receipts)
+        if receipts and sum((g.total_accepted for g in receipts), Decimal("0")) > 0
+        else None
+    )
     accrued = Decimal("0")
     for t in ds.contract.payment_terms:
+        if t.trigger is PaymentTrigger.MONTHLY:
+            m_eval = evaluate_monthly_term(t, total, ds.as_of)
+            if m_eval.reliable:
+                accrued += m_eval.due_amount
+            continue
+        amt = term_effective_amount(t, total)
         if t.trigger is PaymentTrigger.ADVANCE:
-            accrued += total * t.ratio
+            accrued += amt
         elif t.trigger in (PaymentTrigger.DELIVERY, PaymentTrigger.ACCEPTANCE):
-            if gr is not None and gr.received_on + timedelta(days=t.days_after_trigger) <= ds.as_of:
-                accrued += total * t.ratio
+            if latest_gr_date is not None and latest_gr_date + timedelta(days=t.days_after_trigger) <= ds.as_of:
+                accrued += amt
         elif t.trigger is PaymentTrigger.INVOICE:
             if ds.invoice.issued_on + timedelta(days=t.days_after_trigger) <= ds.as_of:
-                accrued += total * t.ratio
+                accrued += amt
         elif t.trigger is PaymentTrigger.FIXED_DATE:
             if t.anchor_date is not None and t.anchor_date + timedelta(days=t.days_after_trigger) <= ds.as_of:
-                accrued += total * t.ratio
+                accrued += amt
     return q2(min(accrued, total))
 
 
@@ -441,40 +445,52 @@ def _detect_over_invoice(ds: DocumentSet, hist: History, cfg: MatchConfig) -> li
     ]
 
 
-def _detect_split_payment(ds: DocumentSet, hist: History, cfg: MatchConfig) -> list[Finding]:
-    """同一供应商 30 天内多笔小额，合计越过审批线 = 拆分规避。
+def assess_split_payment(ds: SplitRequest, history: History, cfg: MatchConfig) -> tuple[SplitWindow, tuple[Finding, ...]]:
+    """Stand-alone review of a single rule, using the same evidence and threshold as the full engine."""
+    window = split_window(ds, history, cfg)
+    return window, tuple(_detect_split_payment(ds, window, cfg))
 
-    判据是"**每一笔单独看都合法**"，所以它不会被任何单笔规则发现。
-    """
-    from ..contracts.documents import normalize_party_name
 
-    requested = ds.payment_request.requested_amount.amount
-    if requested >= cfg.split_approval_line:
-        return []  # 本身就超线，会走正常审批，不算拆分
-
-    supplier = ds.contract.supplier.normalized
-    recent = [
-        r
-        for r in hist.within(ds.as_of, cfg.split_window_days)
-        if r.supplier and normalize_party_name(r.supplier) == supplier
-    ]
-    history_total = sum((r.amount.amount for r in recent), Decimal("0"))
-    total = history_total + requested
-    if total < cfg.split_approval_line or not recent:
+def _detect_split_payment(ds: DocumentSet | SplitRequest, hist: History | SplitWindow, cfg: MatchConfig) -> list[Finding]:
+    """同一供应商跨合同小额累计达线时暂缓，交人工核对审批依据。"""
+    window = hist if isinstance(hist, SplitWindow) else split_window(ds, hist, cfg)
+    requested = ds.payment_request.requested_amount
+    line = cfg.split_approval_line
+    if requested.amount >= line:
         return []
+    paid = window.subtotal("paid")
+    pending = window.subtotal("in_flight")
+    total = paid + pending + requested.amount
+    rows = window.records
+    if total < line and not window.unidentified:
+        return []
+    start = ds.as_of - timedelta(days=cfg.split_window_days)
+    message = (
+        f"同一供应商近 {cfg.split_window_days} 天（{start} 至 {ds.as_of}，含两端，{requested.currency}），"
+        f"历史已付 {paid:.2f} + 在途 {pending:.2f} + 本次 {requested.amount:.2f} = {total:.2f}"
+    )
+    if total >= line:
+        message += f"，达到审批线 {line}"
+    else:
+        # 无申请号的旧账本仍提示潜在风险，但不能把未去重的金额报成确定值。
+        unknown_paid = window.subtotal("paid", unverified=True)
+        unknown_pending = window.subtotal("in_flight", unverified=True)
+        possible = total + unknown_paid + unknown_pending
+        if possible < line:
+            return []
+        rows += window.unidentified
+        message += (f"。另有缺申请号记录待核实（已付 {unknown_paid:.2f}、在途 {unknown_pending:.2f}），"
+                    f"若均为独立申请，合计 {possible:.2f}，可能达到审批线 {line}")
 
     return [
         _mk(
             AnomalyCode.SPLIT_PAYMENT,
             field_path="payment_request.requested_amount",
-            expected=f"< {cfg.split_approval_line}",
+            expected=f"< {line}",
             actual=str(total),
-            delta=str(total - cfg.split_approval_line),
-            message=(
-                f"同一供应商近 {cfg.split_window_days} 天已付 {history_total} + 本次 {requested} "
-                f"= {total}，达到审批线 {cfg.split_approval_line}，疑似拆分规避"
-            ),
-            evidence=tuple(r.request_no for r in recent if r.request_no),
+            delta=str(total - line) if total >= line else None,
+            message=message + "，请人工复核是否拆分付款及审批依据",
+            evidence=tuple(payment_evidence(r, ds.contract.contract_no) for r in rows),
         )
     ]
 
@@ -533,15 +549,28 @@ def evaluate(
     ds: DocumentSet,
     history: History | None = None,
     config: MatchConfig | None = None,
+    *,
+    payees: PayeeBook | None = None,
+    obligations: ContractObligationBook | None = None,
+    budgets: BudgetBook | None = None,
+    budget_context: BudgetContext | None = None,
 ) -> Verdict:
     """跑完所有检测器，返回 Verdict。"""
-    return evaluate_with_coverage(ds, history, config)[0]
+    return evaluate_with_coverage(
+        ds, history, config, payees=payees, obligations=obligations,
+        budgets=budgets, budget_context=budget_context,
+    )[0]
 
 
 def evaluate_with_coverage(
     ds: DocumentSet,
     history: History | None = None,
     config: MatchConfig | None = None,
+    *,
+    payees: PayeeBook | None = None,
+    obligations: ContractObligationBook | None = None,
+    budgets: BudgetBook | None = None,
+    budget_context: BudgetContext | None = None,
 ) -> tuple[Verdict, tuple[RuleCheck, ...]]:
     cfg = config or default_config()
     hist = resolve_history(ds, history)
@@ -553,10 +582,67 @@ def evaluate_with_coverage(
         ledger = None
         issue = _mk(AnomalyCode.DATA_INVALID, field_path="history.records", message=f"{exc}，请人工复核")
         seen[issue.key()] = issue
+    ob_review: ObligationReview | None = (
+        review_obligations(ds, hist, ledger, obligations, cfg) if obligations is not None else None
+    )
+    if ob_review is not None and ob_review.applies:
+        for f in ob_review.findings:
+            seen.setdefault(f.key(), f)
+    if budgets is not None:
+        # 预算额度与合同额度独立核算，并行判定、互不替代。
+        for f in review_budget(ds, budgets, budget_context).findings:
+            seen.setdefault(f.key(), f)
+    split = split_window(ds, hist, cfg)
     for code, detector in DETECTORS.items():
+        if code == AnomalyCode.PAYEE_MISMATCH and payees is not None:
+            review = review_payee(ds, payees)
+            checks.append(RuleCheck(code=code.value, title=spec(code).title, status=review.status,
+                                    reason=review.reason, hit=review.issue == code))
+            if review.issue:
+                finding = _mk(review.issue, field_path="payment_request.payee_account",
+                              message=review.reason, evidence=(ds.contract.doc_id, ds.payment_request.doc_id))
+                seen[finding.key()] = finding
+            continue
+        if ob_review is not None and ob_review.applies and code == AnomalyCode.CUMULATIVE_OVER_CONTRACT:
+            hit = any(f.code == code.value for f in ob_review.findings)
+            checks.append(RuleCheck(code=code.value, title=spec(code).title, status=ob_review.cumulative_status,
+                                    reason=ob_review.cumulative_reason, hit=hit))
+            continue
+        if ob_review is not None and ob_review.applies and code == AnomalyCode.PAYMENT_TERM_VIOLATION:
+            hit = any(f.code == code.value for f in ob_review.findings)
+            checks.append(RuleCheck(code=code.value, title=spec(code).title, status=ob_review.term_status,
+                                    reason=ob_review.term_reason, hit=hit))
+            continue
+        if ob_review is not None and ob_review.applies and code == AnomalyCode.MISSING_ACCEPTANCE:
+            if not ob_review.requires_acceptance:
+                checks.append(RuleCheck(code=code.value, title=spec(code).title,
+                                        status="not_applicable", reason="已确认合同义务不要求验收", hit=False))
+                continue
+            receipts = ds.all_goods_receipts()
+            total_acc = sum((g.total_accepted for g in receipts), Decimal("0"))
+            hits = []
+            if not receipts or total_acc == 0:
+                first_clause = next((n.clause_no for n in ob_review.nodes if n.requires_acceptance and n.clause_no), None)
+                hits = [_mk(
+                    AnomalyCode.MISSING_ACCEPTANCE,
+                    field_path="goods_receipt",
+                    expected="验收记录",
+                    actual="无" if not receipts else "实收 0",
+                    clause_no=first_clause,
+                    message="生效合同义务要求验收，但无有效验收记录",
+                )]
+            checks.append(RuleCheck(code=code.value, title=spec(code).title, status="checked", reason="", hit=bool(hits)))
+            for f in hits:
+                seen.setdefault(f.key(), f)
+            continue
         # 查重和供应商拆分检查仍须跨合同检索，只有额度检查使用合同快照。
         context = ledger if detector in (_detect_cumulative, _detect_payment_term) else hist
-        status, reason = scope(code, ds, hist, cfg, ledger is not None)
+        if code == AnomalyCode.SPLIT_PAYMENT:
+            context = split
+        status, reason = scope(code, ds, hist, cfg, ledger is not None, split=split)
+        if code == AnomalyCode.PAYMENT_TERM_VIOLATION and ob_review is not None and ob_review.warnings:
+            extra = "；".join(ob_review.warnings)
+            reason = f"{reason}；{extra}" if reason else extra
         hits = detector(ds, context, cfg) if status in ("checked", "partial") and context is not None else []
         checks.append(RuleCheck(code=code.value, title=spec(code).title, status=status,
                                 reason=reason, hit=bool(hits)))

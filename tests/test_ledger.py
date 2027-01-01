@@ -89,6 +89,26 @@ def test_missing_empty_stale_and_cross_contract(company):
         audit(scenario="empty")
 
 
+def test_split_evidence_crosses_contracts_without_spending_their_limits(company):
+    rows = (f"DEMO-C01,OLD,A,模拟供应商乙,{TODAY},已付,500.01\n"
+            f"OTHER,OLD,B,模拟供应商乙,{TODAY},在途,599.99\n"
+            f"OTHER,LARGE,C,模拟供应商乙,{TODAY},已付,2400")
+    ledger.import_csv(company, body(rows))
+    ids = docs(company)
+    draft = company.get(ids["payment_request"])
+    company.confirm(draft.sid, {**draft.confirmed, "requested_amount": "900"}, revision=draft.revision)
+    report = ingest_api.audit_bundle(ids, store=company)
+    assert report["actual"] == ["split_payment"] and not report["can_pay"]
+    assert report["ledger"]["paid"] == "500.01" and report["ledger"]["in_flight"] == "0.00"
+    assert report["ledger"]["projected"] == "9899.99"
+    key = company.archive(report)
+    saved = company.read_report(key)
+    assert "已付 500.01 + 在途 599.99 + 本次 900.00 = 2000.00" in saved["report"]
+    assert len(saved["evidence"]) == 2 and "LARGE" not in saved["report"]
+    with pytest.raises(WorkspaceError):
+        ledger.reserve(company, key)
+
+
 def test_demo_never_uses_company_history(company):
     ledger.import_csv(company, body(ROW))
     ids = docs(company, True)
