@@ -34,12 +34,7 @@ from spendguard.match.engine import default_config, evaluate_with_coverage
 from test_payees import A, B, decision, proposal
 
 H = "c" * 64
-BASELINE_CSV = (
-    Path(__file__).resolve().parents[3]
-    / "126-SpendGuard-新版开发规划"
-    / "参考资料"
-    / "拆单基线20例.csv"
-)
+BASELINE_CSV = Path(__file__).resolve().parent / "fixtures" / "split_payment.csv"
 
 
 def _split_ds(requested: str, *, contract_no: str = "C1", request_no: str = "REQ-CUR", as_of: date = date(2026, 5, 20)) -> DocumentSet:

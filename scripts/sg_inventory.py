@@ -15,7 +15,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 PDFS = ("fujian_frame_goods.pdf", "shaanxi_lease_scan.pdf", "fujian_lab.pdf")
-TOP = {"启动SpendGuard.cmd", "AGENTS.md", "BACKLOG.md", "README.md", "ROADMAP.md", "requirements.txt",
+TOP = {"tests/fixtures/split_payment.csv", "启动SpendGuard.cmd", "AGENTS.md", "BACKLOG.md", "README.md", "ROADMAP.md", "requirements.txt",
        "pyproject.toml", "render.yaml", ".gitattributes", ".gitignore"}
 EXTENSIONS = {
     "src": {".py", ".json"}, "tests": {".py", ".cjs", ".json", ".jsonl"},
